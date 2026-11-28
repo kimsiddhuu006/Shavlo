@@ -1058,7 +1058,7 @@
           },
           security: {
             masterPinHash: hashPin('1234'),
-            dailyLimit: 25000,
+            dailyLimit: 5000,
             secretChatIds: {},
             readReceipts: true,
             blockedIds: {},
@@ -3367,6 +3367,7 @@
             customWallpaperUrl: safeImgUrl(state.customWallpaperUrl) || '',
             upiBarcodeUrl: safeImgUrl(state.userProfile && state.userProfile.upiBarcodeUrl) || '',
             bankAccount: (state.userProfile && state.userProfile.bankAccount) || null,
+            wallet: state.wallet ? { balance: Number(state.wallet.balance || 0), maxLimit: 5000, updatedAt: Number(state.wallet.updatedAt || 0) } : null,
             masterPinHash: state.security.masterPinHash || '',
             masterPinUpdatedAt: Number(state.security.masterPinUpdatedAt || 0),
             disappearTimers: state.security.disappearTimers || {},
@@ -3507,7 +3508,7 @@
             : '?select=id,room_id,author_id,author_name,payload,created_at,expires_at&order=created_at.desc&limit=150';
 
           const vidEnc = encodeURIComponent(activeVaultId);
-          const [users, reqs, friends, groups, msgsRaw, statuses, statusViewsRows, calls, readReceipts, upiTxns, upiContactsRows, blocksRows, sessRows, vaultRows, prefsRows, openRoomsRows, bankRows] = await Promise.all([
+          const [users, reqs, friends, groups, msgsRaw, statuses, statusViewsRows, calls, readReceipts, upiTxns, upiContactsRows, blocksRows, sessRows, vaultRows, prefsRows, openRoomsRows, bankRows, walletRows, walletTxnsRows] = await Promise.all([
             fetchUsers ? supaFetch('rpc/shavlo_get_contacts_profiles', 'POST', '', { p_vault_id: activeVaultId }).catch(() => supaFetch('shavlo_users', 'GET', '?select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,pub_key,updated_at,last_seen_at').catch(() => null)) : Promise.resolve(null),
             supaFetch('shavlo_requests', 'GET', `?select=id,from_id,from_name,from_code,to_id,to_name,to_code,created_time&or=(from_id.eq.${vidEnc},to_id.eq.${vidEnc})`).catch(() => null),
             supaFetch('shavlo_friendships', 'GET', `?select=id,user_a,user_b,since&or=(user_a.eq.${vidEnc},user_b.eq.${vidEnc})`).catch(() => null),
@@ -3524,7 +3525,9 @@
             (forceFull || supaSyncTickCount === 1) ? supaFetch('shavlo_vault_items', 'GET', `?select=id,vault_id,payload,created_at&vault_id=eq.${vidEnc}&order=created_at.desc&limit=50`).catch(() => null) : Promise.resolve(null),
             (forceFull || supaSyncTickCount === 1) ? supaFetch('shavlo_user_prefs', 'GET', `?select=vault_id,prefs,updated_at&vault_id=eq.${vidEnc}`).catch(() => null) : Promise.resolve(null),
             supaFetch('shavlo_open_rooms', 'GET', '?is_live=eq.true&order=created_at.desc&limit=30').catch(() => null),
-            (forceFull || supaSyncTickCount === 1) ? supaFetch('shavlo_bank_accounts', 'GET', `?select=vault_id,bank_name,holder_name,account_number,ifsc,upi_id,updated_at&vault_id=eq.${vidEnc}&limit=1`).catch(() => null) : Promise.resolve(null)
+            (forceFull || supaSyncTickCount === 1) ? supaFetch('shavlo_bank_accounts', 'GET', `?select=vault_id,bank_name,holder_name,account_number,ifsc,upi_id,updated_at&vault_id=eq.${vidEnc}&limit=1`).catch(() => null) : Promise.resolve(null),
+            supaFetch('shavlo_wallets', 'GET', `?select=vault_id,balance,max_limit,updated_at&vault_id=eq.${vidEnc}&limit=1`).catch(() => null),
+            supaFetch('shavlo_wallet_txns', 'GET', `?select=id,sender_id,receiver_id,amount,tx_type,note,created_at&or=(sender_id.eq.${vidEnc},receiver_id.eq.${vidEnc})&order=created_at.desc&limit=40`).catch(() => null)
           ]);
           const msgs = (!forceFull && lastSupaMsgCreatedAt > 0) ? (msgsRaw || []) : (msgsRaw || []).slice().reverse();
           if (msgs.length > 0) {
@@ -3829,6 +3832,28 @@
               }
             }
           }
+          if (state) {
+            ensureWalletDefaults();
+            if (Array.isArray(walletRows) && walletRows[0]) {
+              const wr = walletRows[0];
+              if (Number(wr.updated_at || 0) >= Number(state.wallet.updatedAt || 0)) {
+                state.wallet.balance = Math.max(0, Math.min(5000, Number(wr.balance || 0)));
+                state.wallet.maxLimit = Number(wr.max_limit || 5000);
+                state.wallet.updatedAt = Number(wr.updated_at || Date.now());
+              }
+            }
+            if (Array.isArray(walletTxnsRows)) {
+              state.wallet.txns = walletTxnsRows.map(t => ({
+                id: t.id,
+                senderId: t.sender_id,
+                receiverId: t.receiver_id,
+                amount: Number(t.amount || 0),
+                type: t.tx_type || 'transfer',
+                note: t.note || '',
+                createdAt: Number(t.created_at || 0)
+              }));
+            }
+          }
           if (Array.isArray(bankRows) && bankRows[0] && bankRows[0].account_number && state && state.userProfile) {
             const br = bankRows[0];
             const curTs = Number((state.userProfile.bankAccount && state.userProfile.bankAccount.updatedAt) || 0);
@@ -3849,6 +3874,13 @@
               if (pr.customWallpaperUrl) state.customWallpaperUrl = pr.customWallpaperUrl;
               if (pr.upiBarcodeUrl && state.userProfile) state.userProfile.upiBarcodeUrl = pr.upiBarcodeUrl;
               if (pr.bankAccount !== undefined && state.userProfile) state.userProfile.bankAccount = pr.bankAccount;
+              if (pr.wallet && typeof pr.wallet.balance === 'number') {
+                ensureWalletDefaults();
+                if (Number(pr.wallet.updatedAt || 0) > Number(state.wallet.updatedAt || 0)) {
+                  state.wallet.balance = Math.max(0, Math.min(5000, Number(pr.wallet.balance || 0)));
+                  state.wallet.updatedAt = Number(pr.wallet.updatedAt || 0);
+                }
+              }
               if (typeof pr.userBio === 'string' && state.userProfile) { state.userProfile.bio = pr.userBio; state.userProfile.status = pr.userBio || 'Available'; }
               ensureSecurityDefaults();
               if (pr.disappearTimers) state.security.disappearTimers = Object.assign({}, state.security.disappearTimers, pr.disappearTimers);
@@ -4217,6 +4249,43 @@
                 } catch (_) {}
                 scheduleSupaSync(300);
               })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_wallets' }, (change) => {
+                try {
+                  const row = change && change.new;
+                  if (row && row.vault_id === activeVaultId && state) {
+                    ensureWalletDefaults();
+                    state.wallet.balance = Math.max(0, Math.min(5000, Number(row.balance || 0)));
+                    state.wallet.updatedAt = Number(row.updated_at || Date.now());
+                    persistCurrentVault();
+                    if (ui.modal === 'upi') renderModal();
+                  }
+                } catch (_) {}
+              })
+              .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'shavlo_wallet_txns' }, (change) => {
+                try {
+                  const row = change && change.new;
+                  if (row && (row.sender_id === activeVaultId || row.receiver_id === activeVaultId) && state) {
+                    ensureWalletDefaults();
+                    if (!state.wallet.txns.some(x => x.id === row.id)) {
+                      state.wallet.txns.unshift({
+                        id: row.id,
+                        senderId: row.sender_id,
+                        receiverId: row.receiver_id,
+                        amount: Number(row.amount || 0),
+                        type: row.tx_type || 'transfer',
+                        note: row.note || '',
+                        createdAt: Number(row.created_at || Date.now())
+                      });
+                      persistCurrentVault();
+                      if (row.receiver_id === activeVaultId && row.sender_id !== activeVaultId) {
+                        showToast(`Received ${formatRupees(row.amount)} in Wallet`);
+                        playSubtleTone('pay');
+                      }
+                      if (ui.modal === 'upi') renderModal();
+                    }
+                  }
+                } catch (_) {}
+              })
               .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_upi_txns' }, (change) => {
                 try {
                   const row = change && change.new;
@@ -4560,6 +4629,22 @@
                   ui.activeCall.peerCamOff = payload.camOn === false;
                   renderCallOverlay();
                 }
+              })
+              .on('broadcast', { event: 'wallet_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || payload.senderId === activeVaultId || payload.receiverId !== activeVaultId || !state) return;
+                  ensureWalletDefaults();
+                  const amt = Number(payload.amount || 0);
+                  if (!state.wallet.txns.some(x => x.id === payload.id)) {
+                    state.wallet.balance = Math.min(5000, Math.round((state.wallet.balance + amt) * 100) / 100);
+                    state.wallet.updatedAt = Number(payload.createdAt || Date.now());
+                    state.wallet.txns.unshift(payload);
+                    persistCurrentVault();
+                    showToast(`${payload.senderName || 'Friend'} sent ${formatRupees(amt)} to your Wallet`);
+                    playSubtleTone('pay');
+                    if (ui.modal === 'upi') renderModal();
+                  }
+                } catch (_) {}
               })
               .on('broadcast', { event: 'upi_fast' }, ({ payload }) => {
                 try {
@@ -5562,7 +5647,7 @@
       function ensureSecurityDefaults() {
         if (!state) return;
         if (!state.security) {
-          state.security = { masterPinHash: hashPin('1234'), dailyLimit: 25000, secretChatIds: {}, readReceipts: true, blockedIds: {}, verifiedContacts: {}, disappearTimers: {} };
+          state.security = { masterPinHash: hashPin('1234'), dailyLimit: 5000, secretChatIds: {}, readReceipts: true, blockedIds: {}, verifiedContacts: {}, disappearTimers: {} };
         }
         if (!state.security.masterPinHash) {
           state.security.masterPinHash = state.security.upiPinHash || state.security.appPinHash || hashPin('1234');
@@ -7359,6 +7444,188 @@
         return upi;
       }
 
+      const SHAVLO_PAY_CAP = 5000;
+      function ensureWalletDefaults() {
+        if (!state) return;
+        if (!state.wallet || typeof state.wallet !== 'object') {
+          state.wallet = { balance: 0, maxLimit: 5000, txns: [], updatedAt: 0 };
+        }
+        state.wallet.balance = Math.max(0, Math.min(5000, Math.round(Number(state.wallet.balance || 0) * 100) / 100));
+        state.wallet.maxLimit = 5000;
+        if (!Array.isArray(state.wallet.txns)) state.wallet.txns = [];
+      }
+
+      async function walletTopup(amount, note) {
+        ensureWalletDefaults();
+        const num = Math.round(Number(amount) * 100) / 100;
+        if (!Number.isFinite(num) || num <= 0) {
+          ui.pinError = 'Enter a valid amount greater than ₹0.';
+          renderModal();
+          return false;
+        }
+        if (num > SHAVLO_PAY_CAP) {
+          ui.pinError = 'Maximum payment limit is ₹5,000.';
+          renderModal();
+          return false;
+        }
+        if (num > SHAVLO_PAY_CAP) {
+          ui.pinError = 'Maximum transfer limit is ₹5,000.';
+          renderModal();
+          return false;
+        }
+        const nextBal = Math.round((state.wallet.balance + num) * 100) / 100;
+        if (nextBal > 5000) {
+          ui.pinError = `Wallet limit is ₹5,000 (you can add up to ${formatRupees(Math.max(0, 5000 - state.wallet.balance))}).`;
+          renderModal();
+          return false;
+        }
+        ui.pinError = '';
+        const nowTs = Date.now();
+        let txId = 'WLT' + nowTs;
+        let finalBal = nextBal;
+        if (activeVaultId && getSupaCfg()) {
+          try {
+            const res = await supaFetch('rpc/shavlo_wallet_topup', 'POST', '', {
+              p_vault_id: activeVaultId,
+              p_amount: num,
+              p_note: note || 'Wallet Top-up'
+            });
+            if (res && res.ok === false) {
+              ui.pinError = res.error || 'Could not add money to wallet.';
+              renderModal();
+              return false;
+            }
+            if (res && res.ok) {
+              finalBal = Number(res.balance ?? nextBal);
+              txId = res.txn_id || txId;
+            }
+          } catch (_) {
+            supaWriteReliable('shavlo_wallets', 'POST', '?on_conflict=vault_id', { vault_id: activeVaultId, balance: finalBal, max_limit: 5000, updated_at: nowTs });
+            supaWriteReliable('shavlo_wallet_txns', 'POST', '?on_conflict=id', { id: txId, sender_id: activeVaultId, receiver_id: activeVaultId, amount: num, tx_type: 'topup', note: note || 'Wallet Top-up', created_at: nowTs });
+          }
+        }
+        state.wallet.balance = Math.max(0, Math.min(5000, finalBal));
+        state.wallet.updatedAt = nowTs;
+        state.wallet.txns.unshift({ id: txId, senderId: activeVaultId || 'me', receiverId: activeVaultId || 'me', amount: num, type: 'topup', note: note || 'Wallet Top-up', createdAt: nowTs });
+        persistCurrentVault();
+        scheduleUserPrefsSync(true);
+        playSubtleTone('pay');
+        renderModal();
+        showToast(`Added ${formatRupees(num)} to Wallet`);
+        return true;
+      }
+
+      async function walletTransfer(amount, note, targetChatId) {
+        ensureWalletDefaults();
+        const num = Math.round(Number(amount) * 100) / 100;
+        if (!Number.isFinite(num) || num <= 0) {
+          ui.pinError = 'Enter a valid amount greater than ₹0.';
+          renderModal();
+          return false;
+        }
+        if (num > SHAVLO_PAY_CAP) {
+          ui.pinError = 'Maximum payment limit is ₹5,000.';
+          renderModal();
+          return false;
+        }
+        if (num > state.wallet.balance) {
+          ui.pinError = `Insufficient Wallet balance (${formatRupees(state.wallet.balance)} available).`;
+          renderModal();
+          return false;
+        }
+        const pre = ui.upiPrefill || {};
+        const rawTarget = String(targetChatId || pre.chatId || state.selectedChatId || '');
+        const extVpa = rawTarget.startsWith('__ext__') ? rawTarget.slice(7) : '';
+        const chat = extVpa ? null : (getMergedChats().find(c => c.id === rawTarget) || null);
+        const peerId = (chat && chat.peerVaultId) || extVpa || (chat && chat.id) || 'external';
+        const peerName = (pre.pn && String(pre.pn).trim()) || (chat ? chat.name : (extVpa || 'UPI Payee'));
+        const peerUpi = (pre.pa && String(pre.pa).trim()) || extVpa || (chat && chat.upiId) || 'wallet@shavlo';
+
+        ui.pinError = '';
+        const nowTs = Date.now();
+        let txId = 'WLP' + nowTs;
+        let nextBal = Math.round((state.wallet.balance - num) * 100) / 100;
+
+        if (activeVaultId && getSupaCfg() && chat && chat.isPeer && chat.peerVaultId) {
+          try {
+            const res = await supaFetch('rpc/shavlo_wallet_transfer', 'POST', '', {
+              p_sender_id: activeVaultId,
+              p_receiver_id: chat.peerVaultId,
+              p_amount: num,
+              p_note: note || 'Wallet Pay'
+            });
+            if (res && res.ok === false) {
+              ui.pinError = res.error || 'Wallet transfer failed.';
+              renderModal();
+              return false;
+            }
+            if (res && res.ok) {
+              nextBal = Number(res.sender_balance ?? nextBal);
+              txId = res.txn_id || txId;
+            }
+          } catch (_) {
+            supaWriteReliable('shavlo_wallets', 'POST', '?on_conflict=vault_id', { vault_id: activeVaultId, balance: nextBal, max_limit: 5000, updated_at: nowTs });
+            supaWriteReliable('shavlo_wallet_txns', 'POST', '?on_conflict=id', { id: txId, sender_id: activeVaultId, receiver_id: chat.peerVaultId, amount: num, tx_type: 'transfer', note: note || 'Wallet Pay', created_at: nowTs });
+          }
+        } else if (activeVaultId && getSupaCfg()) {
+          supaWriteReliable('shavlo_wallets', 'POST', '?on_conflict=vault_id', { vault_id: activeVaultId, balance: nextBal, max_limit: 5000, updated_at: nowTs });
+          supaWriteReliable('shavlo_wallet_txns', 'POST', '?on_conflict=id', { id: txId, sender_id: activeVaultId, receiver_id: peerId, amount: num, tx_type: 'transfer', note: note || 'Wallet Pay', created_at: nowTs });
+        }
+
+        state.wallet.balance = Math.max(0, Math.min(5000, nextBal));
+        state.wallet.updatedAt = nowTs;
+        const txItem = { id: txId, senderId: activeVaultId || 'me', receiverId: peerId, amount: num, type: 'transfer', note: note || `To ${peerName}`, createdAt: nowTs, senderName: (state.userProfile && state.userProfile.name) || 'Friend' };
+        state.wallet.txns.unshift(txItem);
+
+        const receiptSig = 'WLT-' + syncHash(`${txId}:${num}:${peerUpi}:${activeVaultId}`).slice(0, 10);
+        const msgTime = nowTime();
+        if (chat) {
+          pushMessageToChat(chat, {
+            id: 'm_' + nowTs,
+            sender: 'me',
+            senderName: 'You',
+            type: 'upi',
+            amount: num,
+            upiId: peerUpi,
+            note: (note || 'Wallet Pay') + ' • Wallet',
+            txnId: txId,
+            receiptSig,
+            escrow: false,
+            escrowStatus: 'settled',
+            direction: 'sent',
+            time: msgTime,
+            status: 'sent',
+            reactions: [],
+            starred: false
+          });
+          if (chat.isPeer) sendRoomBroadcast(chat.id, 'wallet_fast', txItem);
+        }
+        state.upiHistory = state.upiHistory || [];
+        state.upiHistory.unshift({
+          id: 'tx_' + nowTs,
+          name: peerName,
+          upiId: peerUpi,
+          amount: num,
+          direction: 'sent',
+          note: (note || 'Wallet Pay') + ' • Wallet',
+          status: 'Settled',
+          receiptSig,
+          date: 'Today, ' + msgTime,
+          txnId: txId
+        });
+        persistCurrentVault();
+        scheduleUserPrefsSync(true);
+        ui.modal = null;
+        ui.upiPrefill = null;
+        ui.pinError = '';
+        render();
+        renderModal();
+        scrollToBottom();
+        playSubtleTone('pay');
+        showToast(`Paid ${formatRupees(num)} from Wallet`);
+        return true;
+      }
+
       function buildUpiPayUri(pa, pn, am, tn, tr) {
         return `upi://pay?pa=${encodeURIComponent(pa)}&pn=${encodeURIComponent(pn || 'Shavlo User')}&am=${encodeURIComponent(Number(am).toFixed(2))}&cu=INR&tn=${encodeURIComponent(tn || 'Shavlo Payment')}&tr=${encodeURIComponent(tr || '')}`;
       }
@@ -7369,6 +7636,11 @@
         const num = Math.round(Number(amount) * 100) / 100;
         if (!Number.isFinite(num) || num <= 0) {
           ui.pinError = 'Enter a valid amount greater than ₹0.';
+          renderModal();
+          return false;
+        }
+        if (num > SHAVLO_PAY_CAP) {
+          ui.pinError = 'Maximum payment limit is ₹5,000.';
           renderModal();
           return false;
         }
@@ -7431,11 +7703,10 @@
           pre: ui.upiPrefill ? { ...ui.upiPrefill } : {}
         };
         ui.pinError = '';
-        ui.modal = 'upiLaunch';
-        renderModal();
-        if (/Android/i.test(navigator.userAgent || '')) {
+        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
           try { window.location.href = upiUri; } catch (e) {}
         }
+        finalizePendingUpiPay('', true);
         return true;
       }
 
@@ -7510,7 +7781,7 @@
           date: 'Today, ' + msgTime,
           txnId: p.txnId
         });
-        if (p.pre && (p.pre.requestMsgId || p.pre.splitMsgId)) {
+        if (chat && p.pre && (p.pre.requestMsgId || p.pre.splitMsgId)) {
           if (chat.isPeer) {
             const net = getNetwork();
             const list = net.peerChats[chat.id] || [];
@@ -7540,6 +7811,11 @@
         const num = Math.round(Number(amount) * 100) / 100;
         if (!Number.isFinite(num) || num <= 0) {
           ui.pinError = 'Enter a valid amount greater than ₹0.';
+          renderModal();
+          return false;
+        }
+        if (num > SHAVLO_PAY_CAP) {
+          ui.pinError = 'Maximum payment limit is ₹5,000.';
           renderModal();
           return false;
         }
@@ -7630,6 +7906,7 @@
       function sendMoneyRequest(amount, note, targetChatId) {
         const num = Number(amount);
         if (!num || num <= 0) { showToast('Enter a valid amount'); return; }
+        if (num > SHAVLO_PAY_CAP) { showToast('Maximum request limit is ₹5,000'); return; }
         const chat = getMergedChats().find(c => c.id === (targetChatId || state.selectedChatId));
         if (!chat) return;
         pushMessageToChat(chat, {
@@ -8240,7 +8517,7 @@
         ];
         return `
           <div id="mobile-dock-wrap" style="bottom:max(1.35rem, env(safe-area-inset-bottom)); transform:translateZ(0); will-change:transform;" class="md:hidden fixed inset-x-3 z-30 pointer-events-none flex justify-center">
-            <nav id="mobile-dock-nav" style="touch-action:none;" class="relative pointer-events-auto w-[372px] max-w-[94vw] grid grid-cols-5 items-center gap-0.5 p-1 rounded-full bg-white/72 dark:bg-[#1C1C20]/72 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.14]">
+            <nav id="mobile-dock-nav" style="touch-action:none;" class="relative pointer-events-auto w-[372px] max-w-[94vw] grid grid-cols-5 items-center gap-0.5 p-1 rounded-full bg-white/90 dark:bg-[#1C1C20]/90 backdrop-blur-xl border border-black/[0.09] dark:border-white/[0.14] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.18)]">
               ${items.map(it => {
                 const active = state.activeNav === it.id;
                 const youPhoto = it.isProfile ? safeImgUrl(state.userProfile.avatarUrl) : '';
@@ -8603,61 +8880,100 @@
         return combined.length > 0 ? combined : starterReels;
       }
 
+      function formatPostTimeAgo(ts) {
+        const diff = Math.max(0, Date.now() - Number(ts || Date.now()));
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return 'Just now';
+        if (mins < 60) return mins + 'm';
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return hrs + 'h';
+        const days = Math.floor(hrs / 24);
+        return days + 'd';
+      }
+
       function renderScrollTab() {
         const reels = getScrollReelsList();
-        const muted = ui.reelMuted !== false;
+        const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
         return `
-          <div class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#09090C] text-white overflow-hidden">
-            <div style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-30 px-5 sm:px-7 pb-3 flex items-center justify-between bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none">
-              <div class="flex items-center gap-2.5 pointer-events-auto">
-                <h1 class="title-display text-[26px] font-extrabold tracking-[-0.03em] text-white drop-shadow">Social</h1>
-                <span class="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md text-[10.5px] font-bold tracking-wider uppercase text-[#C6A76D]">Reels</span>
+          <div class="flex-1 flex flex-col h-full min-h-0 bg-[#FAFAFC] dark:bg-[#0B0B0D] text-ink dark:text-white overflow-hidden">
+            <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FAFAFC]/90 dark:bg-[#0B0B0D]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] z-20">
+              <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <h1 class="title-display text-[30px] sm:text-[34px] font-extrabold tracking-[-0.035em] leading-[1.08] text-ink dark:text-white">Social</h1>
+                  <span class="px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[11px] font-bold text-muted">Feed</span>
+                </div>
+                <button type="button" data-action="open-modal" data-modal="socialComposer" class="h-9 px-4 rounded-full bg-[#3F89F6] hover:opacity-90 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+                  ${icon('plus', 'w-4 h-4')}
+                  <span>Post</span>
+                </button>
               </div>
-              <button type="button" data-action="open-modal" data-modal="socialComposer" class="pointer-events-auto h-9 px-3.5 rounded-full bg-white/18 hover:bg-white/28 backdrop-blur-xl border border-white/25 text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition">
-                ${icon('plus', 'w-4 h-4')}
-                <span>Post</span>
-              </button>
-            </div>
-            <main id="scroll-reels-feed" class="flex-1 min-h-0 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar">
-              ${reels.map((r, idx) => `
-                <section class="relative w-full h-full min-h-full snap-start flex items-end overflow-hidden bg-gradient-to-br ${escapeHtml(r.bg || 'from-[#09090C] to-[#18181B]')}">
-                  ${r.videoUrl ? `
-                    <video src="${escapeHtml(r.videoUrl)}" playsinline webkit-playsinline loop autoplay ${muted ? 'muted' : ''} onclick="this.paused ? this.play() : this.pause()" class="absolute inset-0 w-full h-full object-cover cursor-pointer"></video>
-                  ` : r.photoUrl ? `
-                    <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" class="absolute inset-0 w-full h-full object-cover" />
-                  ` : `
-                    <div class="absolute inset-0 flex items-center justify-center px-8 pointer-events-none">
-                      <p class="title-display text-[22px] sm:text-[26px] font-extrabold leading-snug text-center text-white drop-shadow-lg">${escapeHtml(r.caption || 'Social')}</p>
-                    </div>
-                  `}
-                  <div class="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none"></div>
-                  <div style="padding-bottom:max(5.5rem, calc(env(safe-area-inset-bottom) + 4.5rem));" class="relative z-20 w-full px-5 sm:px-8 flex items-end justify-between gap-4">
-                    <div class="min-w-0 flex-1 space-y-2">
-                      <div class="flex items-center gap-2.5">
-                        ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-9 h-9 text-[13px]', 'bg-white/20 text-white')}
-                        <span class="title-display text-[15px] font-bold text-white drop-shadow truncate">${escapeHtml(r.authorName || 'Creator')}</span>
-                      </div>
-                      <p class="text-[13.5px] leading-snug text-white/90 line-clamp-3 drop-shadow">${escapeHtml(r.caption || '')}</p>
-                    </div>
-                    <div class="flex flex-col items-center gap-4 shrink-0">
-                      <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" class="flex flex-col items-center gap-1 active:scale-90 transition">
-                        <span class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl border border-white/20 flex items-center justify-center text-[19px] ${r.likedByMe ? 'text-rose-500' : 'text-white'}">${r.likedByMe ? '❤️' : '🤍'}</span>
-                        <span class="text-[11px] font-bold tabular-nums text-white/90">${Number(r.likes || 0)}</span>
-                      </button>
-                      ${r.videoUrl ? `
-                        <button type="button" data-action="toggle-reel-mute" class="flex flex-col items-center gap-1 active:scale-90 transition">
-                          <span class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl border border-white/20 flex items-center justify-center text-[16px] text-white">${muted ? '🔇' : '🔊'}</span>
-                          <span class="text-[11px] font-semibold text-white/85">${muted ? 'Muted' : 'Sound'}</span>
+            </header>
+            <main id="scroll-reels-feed" style="padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll">
+              <div class="w-full max-w-2xl mx-auto divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                <form id="x-quick-post-form" class="px-4 sm:px-6 py-3.5 flex items-start gap-3 bg-white/60 dark:bg-white/[0.02]">
+                  ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-10 h-10 text-[14px] shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                  <div class="flex-1 min-w-0 space-y-2.5">
+                    <input name="caption" type="text" maxlength="280" placeholder="What's happening?" class="w-full bg-transparent text-[15.5px] font-normal text-ink dark:text-white placeholder:text-muted/75 focus:outline-none py-1.5" />
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-black/[0.05] dark:border-white/[0.06]">
+                      <div class="flex items-center gap-1">
+                        <button type="button" data-action="open-modal" data-modal="socialComposer" title="Add Photo or Video" class="h-8 px-2.5 rounded-full hover:bg-[#3F89F6]/10 text-[#3F89F6] text-[12px] font-semibold inline-flex items-center gap-1.5 transition">
+                          ${icon('photo', 'w-4 h-4')}
+                          <span>Photo / Video</span>
                         </button>
-                      ` : ''}
-                      <button type="button" data-action="share-reel" data-caption="${escapeHtml(r.caption || 'Check out this Reel on shavlo')}" class="flex flex-col items-center gap-1 active:scale-90 transition">
-                        <span class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-xl border border-white/20 flex items-center justify-center text-white">${icon('forward', 'w-5 h-5')}</span>
-                        <span class="text-[11px] font-semibold text-white/85">Share</span>
-                      </button>
+                      </div>
+                      <button type="submit" class="h-8 px-4 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12.5px] font-bold hover:opacity-90 active:scale-95 transition">Post</button>
                     </div>
                   </div>
-                </section>
-              `).join('')}
+                </form>
+                ${reels.length === 0 ? `
+                  <div class="px-6 py-14 text-center space-y-2">
+                    <div class="title-display text-[17px] font-bold text-ink dark:text-white">No posts yet</div>
+                    <p class="text-[13.5px] text-muted">Share your first thought, photo, or reel above.</p>
+                  </div>
+                ` : reels.map(r => {
+                  const isMine = r.authorId && r.authorId === activeVaultId && !String(r.id || '').startsWith('st_reel_');
+                  const handle = '@' + String(r.authorName || 'shavlo').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14);
+                  return `
+                    <article class="px-4 sm:px-6 py-4 flex items-start gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
+                      ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-10 h-10 text-[14px] shrink-0', 'bg-zinc-200 dark:bg-zinc-800 text-ink dark:text-white')}
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-bold text-[14.5px] text-ink dark:text-white truncate">${escapeHtml(r.authorName || 'Creator')}</span>
+                            <span class="text-[13px] text-muted truncate">${escapeHtml(handle)}</span>
+                            <span class="text-[12.5px] text-muted shrink-0">· ${formatPostTimeAgo(r.createdAt)}</span>
+                          </div>
+                          ${isMine ? `
+                            <button type="button" data-action="delete-social-post" data-id="${escapeHtml(r.id)}" title="Delete post" class="w-7 h-7 rounded-full hover:bg-rose-500/10 text-muted hover:text-rose-500 flex items-center justify-center shrink-0 transition">
+                              ${icon('close', 'w-3.5 h-3.5')}
+                            </button>
+                          ` : ''}
+                        </div>
+                        ${r.caption ? `<p class="mt-1 text-[15px] leading-[1.45] text-ink dark:text-zinc-100 whitespace-pre-wrap break-words">${escapeHtml(r.caption)}</p>` : ''}
+                        ${r.videoUrl ? `
+                          <div class="mt-2.5 rounded-2xl overflow-hidden border border-black/[0.07] dark:border-white/[0.1] bg-black">
+                            <video src="${escapeHtml(r.videoUrl)}" controls playsinline webkit-playsinline class="w-full max-h-[380px] object-contain"></video>
+                          </div>
+                        ` : r.photoUrl ? `
+                          <div class="mt-2.5 rounded-2xl overflow-hidden border border-black/[0.07] dark:border-white/[0.1] bg-black/5 dark:bg-black">
+                            <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" data-action="view-media" data-kind="photo" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" class="w-full max-h-[380px] object-cover cursor-pointer" />
+                          </div>
+                        ` : ''}
+                        <div class="mt-3 flex items-center gap-6 text-muted">
+                          <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${r.likedByMe ? 'text-rose-500' : 'hover:text-rose-500'} active:scale-95 transition">
+                            <span>${r.likedByMe ? '❤️' : '🤍'}</span>
+                            <span class="tabular-nums">${Number(r.likes || 0)}</span>
+                          </button>
+                          <button type="button" data-action="share-reel" data-caption="${escapeHtml(r.caption || 'Check out this post on shavlo')}" class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold hover:text-[#3F89F6] active:scale-95 transition">
+                            ${icon('forward', 'w-4 h-4')}
+                            <span>Share</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
             </main>
           </div>
         `;
@@ -11483,13 +11799,68 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 </div>
               </form>
             ` : ''}
-            <div class="grid grid-cols-3 p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07] mb-4">
-              <button type="button" data-action="upi-tab" data-tab="send" class="py-2 rounded-full text-[12.5px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'send' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">Send</button>
-              <button type="button" data-action="upi-tab" data-tab="request" class="py-2 rounded-full text-[12.5px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'request' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">Request</button>
-              <button type="button" data-action="upi-tab" data-tab="history" class="py-2 rounded-full text-[12.5px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'history' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">History</button>
+            ${(() => { ensureWalletDefaults(); return ''; })()}
+            <div class="grid grid-cols-4 p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07] mb-4">
+              <button type="button" data-action="upi-tab" data-tab="send" class="py-2 rounded-full text-[12px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'send' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">Send</button>
+              <button type="button" data-action="upi-tab" data-tab="request" class="py-2 rounded-full text-[12px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'request' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">Request</button>
+              <button type="button" data-action="upi-tab" data-tab="wallet" class="py-2 rounded-full text-[12px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'wallet' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">Wallet</button>
+              <button type="button" data-action="upi-tab" data-tab="history" class="py-2 rounded-full text-[12px] font-semibold tracking-[-0.01em] transition ${ui.upiTab === 'history' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">History</button>
             </div>
-            <div class="${ui.upiTab === 'history' || (ui.upiTab === 'request' && Number(ui.requestQrAmt || 0) > 0) ? 'min-h-[320px] ' : ''}flex flex-col justify-between">
-            ${ui.upiTab === 'history' ? `
+            <div class="${ui.upiTab === 'history' || ui.upiTab === 'wallet' || (ui.upiTab === 'request' && Number(ui.requestQrAmt || 0) > 0) ? 'min-h-[320px] ' : ''}flex flex-col justify-between">
+            ${ui.upiTab === 'wallet' ? `
+              <div class="flex-1 min-h-0 flex flex-col gap-3">
+                <div class="p-4 rounded-[26px] bg-[#09090C] text-white border border-[#C6A76D]/35 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-white/65">shavlo Wallet</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#C6A76D]/20 text-[#C6A76D] text-[10.5px] font-bold tabular-nums">Limit ₹5,000</span>
+                  </div>
+                  <div class="title-display text-[30px] font-extrabold tabular-nums leading-none">${formatRupees(state.wallet.balance)}</div>
+                  <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+                    <div class="h-full bg-[#C6A76D] transition-all" style="width:${Math.min(100, Math.round((state.wallet.balance / 5000) * 100))}%"></div>
+                  </div>
+                  <div class="text-[11.5px] text-white/70 tabular-nums">${formatRupees(Math.max(0, 5000 - state.wallet.balance))} capacity remaining</div>
+                </div>
+                ${ui.pinError ? `<div class="px-3.5 py-2 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[12px] font-medium text-center">${escapeHtml(ui.pinError)}</div>` : ''}
+                <form id="wallet-topup-form" class="p-3 rounded-[22px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/10 space-y-2.5">
+                  ${(() => {
+                    const src = ui.walletTopupSource || ((bankAcc && bankAcc.accountNumber) ? 'bank' : 'upi');
+                    const hasBank = Boolean(bankAcc && bankAcc.accountNumber);
+                    return `
+                      <div class="grid grid-cols-2 p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07]">
+                        <button type="button" data-action="wallet-topup-source" data-src="bank" class="py-1.5 rounded-full text-[11.5px] font-semibold truncate px-2 transition ${src === 'bank' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">${hasBank ? `${escapeHtml(bankAcc.bankName || 'Bank')} ••${escapeHtml(String(bankAcc.accountNumber).slice(-4))}` : 'From Bank'}</button>
+                        <button type="button" data-action="wallet-topup-source" data-src="upi" class="py-1.5 rounded-full text-[11.5px] font-semibold truncate px-2 transition ${src === 'upi' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">From UPI</button>
+                      </div>
+                      <input type="hidden" name="source" value="${src}" />
+                      ${src === 'bank' && !hasBank ? `
+                        <button type="button" data-action="toggle-edit-bank" class="w-full py-2 rounded-full bg-[#C6A76D]/18 text-[#C6A76D] text-[12px] font-bold hover:opacity-90 transition">+ Link Bank Account First</button>
+                      ` : ''}
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 flex items-center h-10 px-3 rounded-full bg-white dark:bg-zinc-900 border border-black/[0.07] dark:border-white/10">
+                          <span class="font-bold text-muted mr-1">₹</span>
+                          <input id="wallet-topup-input" name="amount" type="number" min="1" max="${Math.max(1, Math.floor(5000 - state.wallet.balance))}" step="any" required placeholder="Up to ₹5,000" class="w-full bg-transparent text-[13.5px] font-bold tabular-nums text-ink dark:text-white focus:outline-none" />
+                        </div>
+                        <button type="submit" class="h-10 px-4 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12px] font-bold shrink-0 hover:opacity-90 transition">${src === 'bank' ? 'Add from Bank' : 'Add via UPI'}</button>
+                      </div>
+                    `;
+                  })()}
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${[500, 1000, 2000].map(v => `<button type="button" data-action="wallet-preset" data-val="${v}" class="px-3 py-1 rounded-full bg-white dark:bg-zinc-900 border border-black/[0.08] dark:border-white/15 text-[11.5px] font-semibold tabular-nums text-ink dark:text-white hover:bg-[#09090C] hover:text-white transition">+₹${v}</button>`).join('')}
+                    ${state.wallet.balance < 5000 ? `<button type="button" data-action="wallet-preset" data-val="${Math.max(0, Math.round((5000 - state.wallet.balance) * 100) / 100)}" class="px-3 py-1 rounded-full bg-[#C6A76D]/18 text-[#C6A76D] text-[11.5px] font-bold tabular-nums">Fill ₹5k</button>` : ''}
+                  </div>
+                </form>
+                <div class="max-h-36 overflow-y-auto thin-scroll space-y-1.5 pr-0.5">
+                  ${state.wallet.txns.length === 0 ? `<div class="text-center text-[12px] text-muted py-3">No wallet activity yet</div>` : state.wallet.txns.slice(0, 10).map(tx => {
+                    const isCredit = tx.type === 'topup' || tx.receiverId === activeVaultId;
+                    return `
+                      <div class="px-3 py-2 rounded-2xl bg-black/[0.025] dark:bg-white/[0.04] flex items-center justify-between gap-2 text-[12.5px]">
+                        <span class="truncate font-medium text-ink dark:text-white">${escapeHtml(tx.note || (tx.type === 'topup' ? 'Wallet Top-up' : 'Wallet Transfer'))}</span>
+                        <span class="font-bold tabular-nums shrink-0 ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-ink dark:text-white'}">${isCredit ? '+' : '-'}${formatRupees(tx.amount)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ui.upiTab === 'history' ? `
               <div class="flex-1 min-h-0 flex flex-col justify-between gap-3">
                 <div class="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-2 pr-0.5">
                   ${(!state.upiHistory || state.upiHistory.length === 0) ? `
@@ -11538,7 +11909,13 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       ${savedExt.map(ec => `<option value="__ext__${escapeHtml(ec.vpa)}">${escapeHtml(ec.label || ec.vpa)} • ${escapeHtml(ec.vpa)}</option>`).join('')}
                     </select>
                   `}
-                  <input type="hidden" name="mode" value="instant" />
+                  ${ui.upiTab === 'send' ? `
+                    <div class="grid grid-cols-2 p-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/10">
+                      <button type="button" data-action="upi-pay-source" data-src="upi" class="py-1.5 rounded-full text-[12px] font-semibold transition ${(ui.upiPaySource || 'upi') === 'upi' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">UPI App</button>
+                      <button type="button" data-action="upi-pay-source" data-src="wallet" class="py-1.5 rounded-full text-[12px] font-semibold tabular-nums transition ${ui.upiPaySource === 'wallet' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted'}">Wallet • ${formatRupees(state.wallet.balance)}</button>
+                    </div>
+                  ` : ''}
+                  <input type="hidden" name="mode" value="${ui.upiPaySource === 'wallet' ? 'wallet' : 'instant'}" />
                   <input type="hidden" id="upi-note-input" name="note" value="${escapeHtml(pre.note || (pre.scannedQr ? 'QR Scan Pay' : 'UPI Payment'))}" />
                   ${ui.pinError ? `<div class="px-3.5 py-2 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[12px] font-medium text-center">${escapeHtml(ui.pinError)}</div>` : ''}
                   ${pre.scannedQr ? `
@@ -11550,8 +11927,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                   <div class="p-4 rounded-[26px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/10 text-center">
                     <div class="flex items-center justify-center gap-1">
                       <span class="title-display text-[28px] font-extrabold text-ink dark:text-white">₹</span>
-                      <input id="upi-amount-input" name="amount" type="number" min="1" step="any" required value="${escapeHtml(pre.amount || '')}" placeholder="500" class="w-36 bg-transparent title-display text-[32px] font-extrabold tabular-nums tracking-[-0.02em] text-center text-ink dark:text-white placeholder:text-zinc-300 dark:placeholder:text-zinc-600 focus:outline-none" />
+                      <input id="upi-amount-input" name="amount" type="number" min="1" max="5000" step="any" required value="${escapeHtml(pre.amount || '')}" placeholder="500" class="w-36 bg-transparent title-display text-[32px] font-extrabold tabular-nums tracking-[-0.02em] text-center text-ink dark:text-white placeholder:text-zinc-300 dark:placeholder:text-zinc-600 focus:outline-none" />
                     </div>
+                    <div class="text-[11px] font-medium text-muted mt-1">Cap: ₹5,000 per send or receive</div>
                   </div>
                   ${(bankAcc && bankAcc.accountNumber) ? `
                     <button type="button" data-action="toggle-edit-bank" class="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/10 text-left hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition">
@@ -15216,6 +15594,17 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
           renderModal();
           showToast('Bank account removed from database');
+        } else if (action === 'upi-pay-source') {
+          ui.upiPaySource = btn.dataset.src === 'wallet' ? 'wallet' : 'upi';
+          ui.pinError = '';
+          renderModal();
+        } else if (action === 'wallet-topup-source') {
+          ui.walletTopupSource = btn.dataset.src === 'upi' ? 'upi' : 'bank';
+          ui.pinError = '';
+          renderModal();
+        } else if (action === 'wallet-preset') {
+          const inp = document.getElementById('wallet-topup-input');
+          if (inp) { inp.value = btn.dataset.val; inp.focus(); }
         } else if (action === 'upi-preset') {
           const inp = document.getElementById('upi-amount-input');
           if (inp) { inp.value = btn.dataset.val; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); }
@@ -15242,7 +15631,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         } else if (action === 'req-generate-qr') {
           const inp = document.getElementById('upi-amount-input');
           const amt = Number((inp && inp.value) || (ui.upiPrefill && ui.upiPrefill.amount) || 0);
-          if (amt > 0) {
+          if (amt > SHAVLO_PAY_CAP) {
+            showToast('Maximum request limit is ₹5,000');
+          } else if (amt > 0) {
             ui.requestQrAmt = amt;
             ui.upiPrefill = { ...(ui.upiPrefill || {}), amount: String(amt) };
             renderModal();
@@ -15799,7 +16190,46 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
       });
 
       document.addEventListener('submit', (e) => {
-        if (e.target.id === 'social-post-form') {
+        if (e.target.id === 'x-quick-post-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const caption = String(fd.get('caption') || '').trim();
+          if (!caption) return;
+          const nowPost = Date.now();
+          const postObj = {
+            id: 'reel_' + nowPost,
+            authorId: activeVaultId,
+            authorName: (state && state.userProfile && state.userProfile.name) || 'You',
+            avatarText: getInitial((state && state.userProfile && state.userProfile.name) || 'Y'),
+            avatarUrl: (state && state.userProfile && state.userProfile.avatarUrl) || '',
+            caption,
+            photoUrl: '',
+            videoUrl: '',
+            likes: 0,
+            likedBy: [],
+            likedByMe: false,
+            createdAt: nowPost,
+            bg: 'from-[#111827] via-[#09090C] to-[#1E1B4B]'
+          };
+          const net = getNetwork();
+          net.reels = Array.isArray(net.reels) ? net.reels : [];
+          net.reels.unshift(postObj);
+          saveNetwork(net, 'social_post');
+          if (activeVaultId && getSupaCfg()) {
+            supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
+              id: postObj.id,
+              author_id: activeVaultId,
+              author_name: postObj.authorName,
+              payload: postObj,
+              likes_count: 0,
+              created_at: nowPost
+            });
+            sendRoomBroadcast('shavlo_global', 'social_fast', postObj);
+          }
+          e.target.reset();
+          render();
+          showToast('Posted to Social');
+        } else if (e.target.id === 'social-post-form') {
           e.preventDefault();
           const fd = new FormData(e.target);
           const caption = String(fd.get('caption') || '').trim();
@@ -16028,9 +16458,26 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const fd = new FormData(e.target);
           if (ui.upiTab === 'request') {
             sendMoneyRequest(fd.get('amount'), fd.get('note'), fd.get('chatId'));
+          } else if (fd.get('mode') === 'wallet' || ui.upiPaySource === 'wallet') {
+            walletTransfer(fd.get('amount'), fd.get('note'), fd.get('chatId'));
           } else {
             launchRealUpiPayment(fd.get('amount'), fd.get('note'), fd.get('chatId'), '', fd.get('mode'));
           }
+        } else if (e.target.id === 'wallet-topup-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const src = String(fd.get('source') || ui.walletTopupSource || 'upi');
+          const bankAcc = state && state.userProfile && state.userProfile.bankAccount;
+          if (src === 'bank' && !(bankAcc && bankAcc.accountNumber)) {
+            ui.editingBankAccount = true;
+            renderModal();
+            showToast('Link your bank account or switch to UPI');
+            return;
+          }
+          const note = src === 'bank'
+            ? `Added from ${bankAcc.bankName || 'Bank'} ••${String(bankAcc.accountNumber).slice(-4)}`
+            : `Added via UPI (${(state && state.userProfile && (state.userProfile.upiId || state.userProfile.upiHandle)) || 'UPI'})`;
+          walletTopup(fd.get('amount'), note);
         } else if (e.target.id === 'supabase-cfg-form') {
           e.preventDefault();
           const fd = new FormData(e.target);
