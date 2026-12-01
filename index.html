@@ -835,7 +835,7 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
-      animation: shavloXSplashBg 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: shavloXSplashBg 2.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     #shavlo-launch-splash .shavlo-launch-wordmark {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -844,17 +844,24 @@
       letter-spacing: -0.04em;
       color: #FFFFFF;
       will-change: transform, opacity;
-      animation: shavloXScaleOut 0.85s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+      animation: shavloXScaleOut 2.0s cubic-bezier(0.65, 0, 0.85, 0.2) forwards;
     }
     #app.shavlo-launch-anim {
-      animation: shavloXFeedPop 0.65s 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: shavloXFeedPop 1.15s 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .scroll-low-bar {
+      padding-bottom: max(4.1rem, calc(env(safe-area-inset-bottom) + 3.2rem));
+      transition: padding-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dock-shrunk .scroll-low-bar {
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom)) !important;
     }
   </style>
 </head>
 <body class="font-sans bg-white dark:bg-[#0B0B0D] text-ink dark:text-[#F4F4F6] selection:bg-brand-100 dark:selection:bg-brand-600/40">
   <div id="shavlo-launch-splash" aria-hidden="true"><div class="shavlo-launch-wordmark">shavlo</div></div>
   <div id="app" class="shavlo-launch-anim fixed top-0 left-0 right-0 h-full w-full flex flex-col md:flex-row overflow-hidden"></div>
-  <script>setTimeout(function(){var s=document.getElementById('shavlo-launch-splash');if(s)s.remove();var a=document.getElementById('app');if(a)a.classList.remove('shavlo-launch-anim');},920);</script>
+  <script>setTimeout(function(){var s=document.getElementById('shavlo-launch-splash');if(s)s.remove();var a=document.getElementById('app');if(a)a.classList.remove('shavlo-launch-anim');},2050);</script>
   <div id="mobile-dock-root"></div>
   <div id="modal-root"></div>
   <div id="call-root"></div>
@@ -3971,7 +3978,7 @@
             : '?select=id,room_id,author_id,author_name,payload,created_at,expires_at&order=created_at.desc&limit=150';
 
           const vidEnc = encodeURIComponent(activeVaultId);
-          const [users, reqs, friends, groups, msgsRaw, statuses, statusViewsRows, calls, readReceipts, upiTxns, upiContactsRows, blocksRows, sessRows, vaultRows, prefsRows, openRoomsRows, bankRows, walletRows, walletTxnsRows] = await Promise.all([
+          const [users, reqs, friends, groups, msgsRaw, statuses, statusViewsRows, calls, readReceipts, streakRows, upiTxns, upiContactsRows, blocksRows, sessRows, vaultRows, prefsRows, openRoomsRows, bankRows, walletRows, walletTxnsRows] = await Promise.all([
             fetchUsers ? supaFetch('rpc/shavlo_get_contacts_profiles', 'POST', '', { p_vault_id: activeVaultId }).catch(() => supaFetch('shavlo_users', 'GET', '?select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at,last_seen_at').catch(() => supaFetch('shavlo_users', 'GET', '?select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,pub_key,updated_at,last_seen_at').catch(() => null))) : Promise.resolve(null),
             supaFetch('shavlo_requests', 'GET', `?select=id,from_id,from_name,from_code,to_id,to_name,to_code,created_time&or=(from_id.eq.${vidEnc},to_id.eq.${vidEnc})`).catch(() => null),
             supaFetch('shavlo_friendships', 'GET', `?select=id,user_a,user_b,since&or=(user_a.eq.${vidEnc},user_b.eq.${vidEnc})`).catch(() => null),
@@ -3981,6 +3988,7 @@
             fetchStatuses ? supaFetch('shavlo_status_views', 'GET', '?select=status_id,viewer_id,viewer_name').catch(() => []) : Promise.resolve(null),
             supaFetch('shavlo_calls', 'GET', `?select=room_id,caller_id,caller_name,callee_id,callee_name,call_type,status,started_at&or=(caller_id.eq.${vidEnc},callee_id.eq.${vidEnc})`).catch(() => []),
             supaFetch('shavlo_read_receipts', 'GET', '?select=room_id,user_id,last_delivered_at,last_read_at').catch(() => []),
+            supaFetch('shavlo_streaks', 'GET', '?select=room_id,streak_count,last_mutual_ts,me_last_media_ts,other_last_media_ts,is_gold,expiring_soon,restored_at,restored_until,updated_at').catch(() => null),
             supaFetch('shavlo_upi_txns', 'GET', `?select=id,room_id,sender_id,receiver_id,amount,note,status,tx_type,utr,receipt_sig,confirmed_by_receiver,created_at&or=(sender_id.eq.${vidEnc},receiver_id.eq.${vidEnc})&order=created_at.desc&limit=80`).catch(() => []),
             supaFetch('shavlo_upi_contacts', 'GET', `?select=vpa,label,last_paid_at&owner_id=eq.${vidEnc}&order=last_paid_at.desc&limit=30`).catch(() => []),
             supaFetch('shavlo_blocks', 'GET', `?select=id,blocker_id,blocked_id,created_at&or=(blocker_id.eq.${vidEnc},blocked_id.eq.${vidEnc})`).catch(() => []),
@@ -3993,6 +4001,9 @@
             supaFetch('shavlo_wallet_txns', 'GET', `?select=id,sender_id,receiver_id,amount,tx_type,note,created_at&or=(sender_id.eq.${vidEnc},receiver_id.eq.${vidEnc})&order=created_at.desc&limit=40`).catch(() => null)
           ]);
           const msgs = (!forceFull && lastSupaMsgCreatedAt > 0) ? (msgsRaw || []) : (msgsRaw || []).slice().reverse();
+          if (Array.isArray(streakRows)) {
+            streakRows.forEach(sr => applyServerStreakRow(sr));
+          }
           if (msgs.length > 0) {
             const maxTs = Math.max(...msgs.map(m => Number(m.created_at || 0)));
             if (maxTs > lastSupaMsgCreatedAt) lastSupaMsgCreatedAt = maxTs;
@@ -5002,6 +5013,24 @@
                   }
                 } catch (_) {}
               })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_streaks' }, (change) => {
+                try {
+                  if (change && change.new && change.new.room_id) {
+                    applyServerStreakRow(change.new);
+                    persistCurrentVault();
+                    render();
+                  }
+                } catch (_) {}
+              })
+              .on('broadcast', { event: 'streak_fast' }, ({ payload }) => {
+                try {
+                  if (payload && payload.room_id) {
+                    applyServerStreakRow(payload);
+                    persistCurrentVault();
+                    render();
+                  }
+                } catch (_) {}
+              })
               .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_read_receipts' }, (change) => {
                 try {
                   if (change && change.new && change.new.room_id && change.new.user_id) {
@@ -5051,6 +5080,7 @@
                   const isOpenNow = (!document.hidden && state && state.activeNav === 'messages' && state.selectedChatId === row.room_id && (window.innerWidth >= 768 || state.mobileView === 'chat'));
                   if (isOpenNow) markRoomRead(row.room_id); else markRoomDelivered(row.room_id);
                   syncFromNetwork();
+                  if (isStreakMediaMsg(mapped)) setTimeout(() => syncChatStreakToBackend(row.room_id), 120);
                 } catch (_) {}
               })
               .on('broadcast', { event: 'rr_fast' }, ({ payload }) => {
@@ -7710,6 +7740,9 @@
             }
             supaWriteReliable('shavlo_messages', 'POST', '?on_conflict=id', msgRow);
           }
+          if (isStreakMediaMsg(fullMsg)) {
+            setTimeout(() => syncChatStreakToBackend(chat), 90);
+          }
         } else {
           const targetChat = state.chats.find(x => x.id === chat.id) || chat;
           targetChat.messages = targetChat.messages || [];
@@ -9361,7 +9394,7 @@
         let dockScrollTarget = null;
         document.addEventListener('scroll', (ev) => {
           const el = ev.target;
-          if (!el || el.nodeType !== 1 || el.id === 'message-feed' || el.id === 'scroll-tab-snap' || (typeof state !== 'undefined' && state && state.activeNav === 'scroll')) return;
+          if (!el || el.nodeType !== 1 || el.id === 'message-feed') return;
           dockScrollTarget = el;
           if (dockScrollRaf) return;
           dockScrollRaf = requestAnimationFrame(() => {
@@ -9393,7 +9426,7 @@
         document.addEventListener('touchmove', (e) => {
           if (!e.touches || !e.touches[0]) return;
           const t = e.target;
-          if (!t || !t.closest || t.closest('#modal-root') || t.closest('#mobile-dock-wrap') || t.closest('#message-feed') || t.closest('#scroll-tab-snap') || (typeof state !== 'undefined' && state && state.activeNav === 'scroll')) return;
+          if (!t || !t.closest || t.closest('#modal-root') || t.closest('#mobile-dock-wrap') || t.closest('#message-feed')) return;
           const dy = e.touches[0].clientY - dockTouchY;
           if (dy < -24) {
             dockTouchY = e.touches[0].clientY;
@@ -9648,8 +9681,8 @@
                     <div class="relative w-14 h-14">
                       <button type="button" ${myStatuses.length > 0 ? `data-action="open-status" data-id="${myStatuses[0].id}"` : 'data-action="open-status-shelf"'} class="w-14 h-14 rounded-full block cursor-pointer active:scale-95 transition">
                         ${renderSegmentedStatusRing(myStatuses.length, false)}
-                        <div class="w-14 h-14 rounded-full overflow-hidden ${myStatuses.length > 0 ? 'p-[1.5px] bg-[#FFFFFF] dark:bg-[#000000]' : ''}">
-                          ${renderAvatar(getInitial(me.name || 'Y'), (myStatuses.length > 0 && safeImgUrl(myStatuses[0].photoUrl)) ? myStatuses[0].photoUrl : me.avatarUrl, 'w-full h-full text-[15px] font-bold', 'bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA]')}
+                        <div class="w-14 h-14 rounded-full overflow-hidden">
+                          ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || (myStatuses.length > 0 ? safeImgUrl(myStatuses[0].photoUrl) : ''), 'w-full h-full text-[15px] font-bold', 'bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA]')}
                         </div>
                       </button>
                       <button type="button" data-action="open-status-shelf" title="Add Status" aria-label="Add Status" class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white text-[13px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-black active:scale-90 transition cursor-pointer">+</button>
@@ -9659,12 +9692,14 @@
 
                   ${authorGroups.map(grp => {
                     const st = grp.latest;
+                    const dirUser = (typeof getNetwork === 'function' && st.authorId) ? (getNetwork().directory || {})[st.authorId] : null;
+                    const stAv = safeImgUrl((dirUser && dirUser.avatarUrl) || st.avatarUrl || (st.authorId === activeVaultId ? me.avatarUrl : '') || st.photoUrl);
                     return `
                       <button type="button" data-action="open-status" data-id="${grp.openId}" class="flex flex-col items-center gap-1.5 w-16 shrink-0 cursor-pointer">
                         <div class="relative w-14 h-14">
                           ${renderSegmentedStatusRing(grp.seenStates)}
-                          <div class="w-14 h-14 rounded-full overflow-hidden p-[1.5px] bg-[#FFFFFF] dark:bg-[#000000]">
-                            ${renderAvatar(st.avatarText, safeImgUrl(st.photoUrl) || st.avatarUrl, 'w-full h-full text-[15px] font-bold', 'bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA]')}
+                          <div class="w-14 h-14 rounded-full overflow-hidden">
+                            ${renderAvatar(st.avatarText || getInitial(st.authorName || 'S'), stAv, 'w-full h-full text-[15px] font-bold', 'bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA]')}
                           </div>
                         </div>
                         <span class="text-[11.5px] font-medium text-[#536471] dark:text-[#71767B] truncate w-full text-center">${escapeHtml((st.authorName || 'Friend').split(' ')[0])}</span>
@@ -9710,13 +9745,15 @@
                       const st = grp.latest;
                       const cnt = grp.items.length;
                       const previewImg = safeImgUrl(st.photoUrl);
+                      const dirUser = (typeof getNetwork === 'function' && st.authorId) ? (getNetwork().directory || {})[st.authorId] : null;
+                      const profileAv = safeImgUrl((dirUser && dirUser.avatarUrl) || st.avatarUrl || (st.authorId === activeVaultId ? me.avatarUrl : '') || previewImg);
                       const hasUnseen = grp.seenStates.some(s => !s);
                       return `
                         <button data-action="open-status" data-id="${grp.openId}" data-status-swipe="${escapeHtml(grp.items.map(s => s.id).join(','))}" style="touch-action:pan-y; will-change:transform,opacity;" class="w-full px-4 sm:px-6 py-3.5 flex items-start gap-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition">
                           <div class="relative shrink-0 w-12 h-12 mt-0.5">
                             ${renderSegmentedStatusRing(grp.seenStates)}
-                            <div class="w-12 h-12 rounded-full overflow-hidden p-[1.5px] bg-[#FFFFFF] dark:bg-[#000000]">
-                              ${renderAvatar(st.avatarText, previewImg || st.avatarUrl, 'w-full h-full text-[14px] font-bold', 'bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA]')}
+                            <div class="w-12 h-12 rounded-full overflow-hidden">
+                              ${renderAvatar(st.avatarText || getInitial(st.authorName || 'S'), profileAv, 'w-full h-full text-[14px] font-bold', 'bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA]')}
                             </div>
                           </div>
                           <div class="flex-1 min-w-0 space-y-1.5">
@@ -9946,18 +9983,77 @@
         return Math.max(0, 2 - used);
       }
 
-      function computeChatStreak(chat) {
+      function isStreakMediaMsg(m) {
+        if (!m) return false;
+        const t = String(m.type || '').toLowerCase();
+        return t === 'image' || t === 'photo' || t === 'video' || t === 'media' || Boolean(m.imageUrl || m.photoUrl || m.videoUrl || m.mediaUrl);
+      }
+
+      function applyServerStreakRow(row) {
+        if (!row || !row.room_id || !state) return;
+        state.serverStreaks = state.serverStreaks || {};
+        state.serverStreaks[row.room_id] = {
+          room_id: row.room_id,
+          streak_count: Number(row.streak_count || 0),
+          last_mutual_ts: Number(row.last_mutual_ts || 0),
+          me_last_media_ts: Number(row.me_last_media_ts || 0),
+          other_last_media_ts: Number(row.other_last_media_ts || 0),
+          is_gold: Boolean(row.is_gold),
+          expiring_soon: Boolean(row.expiring_soon),
+          restored_at: Number(row.restored_at || 0),
+          restored_until: Number(row.restored_until || 0),
+          updated_at: Number(row.updated_at || Date.now())
+        };
+      }
+
+      function syncChatStreakToBackend(chatOrId) {
+        try {
+          if (!state || typeof getMergedChats !== 'function') return;
+          const chat = (typeof chatOrId === 'string') ? getMergedChats().find(x => x.id === chatOrId) : chatOrId;
+          if (!chat || !chat.id) return;
+          const st = computeChatStreak(chat, true);
+          const msgs = Array.isArray(chat.messages) ? chat.messages : [];
+          let meLast = 0, otherLast = 0;
+          msgs.forEach(m => {
+            if (!isStreakMediaMsg(m)) return;
+            const ts = Number(m.createdAt || 0);
+            if (m.sender === 'me' && ts > meLast) meLast = ts;
+            if (m.sender !== 'me' && ts > otherLast) otherLast = ts;
+          });
+          const restoredEntry = (state.streakRestores && state.streakRestores[chat.id]) || null;
+          const row = {
+            room_id: chat.id,
+            streak_count: Number(st.count || 0),
+            last_mutual_ts: Number(st.lastMutualTs || 0),
+            me_last_media_ts: meLast,
+            other_last_media_ts: otherLast,
+            is_gold: Boolean(st.isGold),
+            expiring_soon: Boolean(st.expiringSoon),
+            restored_at: Number((restoredEntry && restoredEntry.restoredAt) || 0),
+            restored_until: Number((restoredEntry && restoredEntry.untilTs) || 0),
+            updated_by: activeVaultId || '',
+            updated_at: Date.now()
+          };
+          applyServerStreakRow(row);
+          if (typeof supaWriteReliable === 'function' && chat.isPeer) {
+            supaWriteReliable('shavlo_streaks', 'POST', '?on_conflict=room_id', row);
+          }
+          if (supaRealtimeChan && chat.isPeer) {
+            try { supaRealtimeChan.send({ type: 'broadcast', event: 'streak_fast', payload: row }); } catch (_) {}
+          }
+        } catch (_) {}
+      }
+
+      function computeChatStreak(chat, localOnly) {
         if (!chat || !state || (state.security && state.security.streaksEnabled === false)) {
-          return { count: 0, canRestore: false, expiredCount: 0, expiringSoon: false, isGold: false };
+          return { count: 0, canRestore: false, expiredCount: 0, expiringSoon: false, isGold: false, lastMutualTs: 0 };
         }
-        const msgs = Array.isArray(chat.messages) ? chat.messages : [];
-        if (msgs.length === 0) {
-          return { count: 0, canRestore: false, expiredCount: 0, expiringSoon: false, isGold: false };
-        }
-        const dayMap = new Map();
         const now = Date.now();
+        const srv = (!localOnly && state.serverStreaks && state.serverStreaks[chat.id]) ? state.serverStreaks[chat.id] : null;
+        const msgs = Array.isArray(chat.messages) ? chat.messages : [];
+        const dayMap = new Map();
         msgs.forEach((m, idx) => {
-          if (!m) return;
+          if (!isStreakMediaMsg(m)) return;
           const ts = Number(m.createdAt || (now - (msgs.length - idx) * 60000));
           const d = new Date(ts);
           const dayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -9971,48 +10067,75 @@
           .filter(([, v]) => v.me && v.other)
           .map(([k, v]) => ({ key: k, ts: new Date(k + 'T12:00:00').getTime(), lastTs: v.lastTs }))
           .sort((a, b) => a.ts - b.ts);
-        if (mutualDays.length === 0) {
-          return { count: 0, canRestore: false, expiredCount: 0, expiringSoon: false, isGold: false };
-        }
         const restoredMap = (state.streakRestores && typeof state.streakRestores === 'object') ? state.streakRestores : {};
         const restoredEntry = restoredMap[chat.id];
-        let run = 1;
-        for (let i = 1; i < mutualDays.length; i++) {
-          const gapHours = (mutualDays[i].ts - mutualDays[i - 1].ts) / 3600000;
-          if (gapHours <= 36 || (restoredEntry && mutualDays[i].ts <= Number(restoredEntry.untilTs || 0))) {
-            run += 1;
+        let localRes = { count: 0, pending: false, canRestore: false, expiredCount: 0, expiringSoon: false, isGold: false, lastMutualTs: 0 };
+        let hasRecentMedia = false;
+        msgs.forEach((m, idx) => {
+          if (!isStreakMediaMsg(m)) return;
+          const ts = Number(m.createdAt || (now - (msgs.length - idx) * 60000));
+          if ((now - ts) / 3600000 <= 36) hasRecentMedia = true;
+        });
+        if (mutualDays.length > 0) {
+          let run = 1;
+          for (let i = 1; i < mutualDays.length; i++) {
+            const gapHours = (mutualDays[i].ts - mutualDays[i - 1].ts) / 3600000;
+            if (gapHours <= 36 || (restoredEntry && mutualDays[i].ts <= Number(restoredEntry.untilTs || 0))) {
+              run += 1;
+            } else {
+              run = 1;
+            }
+          }
+          const lastMutual = mutualDays[mutualDays.length - 1];
+          const hoursSinceLast = (now - lastMutual.lastTs) / 3600000;
+          if (hoursSinceLast <= 36) {
+            localRes = {
+              count: run,
+              canRestore: false,
+              expiredCount: 0,
+              expiringSoon: hoursSinceLast >= 20 && hoursSinceLast <= 36,
+              isGold: run >= 7,
+              lastMutualTs: lastMutual.lastTs
+            };
+          } else if (restoredEntry && Number(restoredEntry.restoredAt || 0) >= now - 36 * 3600000) {
+            const rc = Math.max(run, Number(restoredEntry.count || 0));
+            localRes = {
+              count: rc,
+              canRestore: false,
+              expiredCount: 0,
+              expiringSoon: false,
+              isGold: rc >= 7,
+              lastMutualTs: lastMutual.lastTs
+            };
           } else {
-            run = 1;
+            const canRestore = run >= 2 && hoursSinceLast <= 84 && getRemainingStreakRestores() > 0;
+            localRes = {
+              count: 0,
+              canRestore,
+              expiredCount: canRestore ? run : 0,
+              expiringSoon: false,
+              isGold: false,
+              lastMutualTs: lastMutual.lastTs
+            };
           }
         }
-        const lastMutual = mutualDays[mutualDays.length - 1];
-        const hoursSinceLast = (now - lastMutual.lastTs) / 3600000;
-        if (hoursSinceLast <= 36) {
-          return {
-            count: run,
-            canRestore: false,
-            expiredCount: 0,
-            expiringSoon: hoursSinceLast >= 20 && hoursSinceLast <= 36,
-            isGold: run >= 7
-          };
+        if (srv && Number(srv.streak_count || 0) > 0) {
+          const srvHours = srv.last_mutual_ts ? (now - Number(srv.last_mutual_ts)) / 3600000 : 999;
+          const srvRestored = Number(srv.restored_at || 0) >= now - 36 * 3600000;
+          if ((srvHours <= 36 || srvRestored) && Number(srv.streak_count) >= localRes.count) {
+            const cnt = Number(srv.streak_count);
+            return {
+              count: cnt,
+              canRestore: false,
+              expiredCount: 0,
+              expiringSoon: !srvRestored && srvHours >= 20 && srvHours <= 36,
+              isGold: cnt >= 7 || Boolean(srv.is_gold),
+              lastMutualTs: Number(srv.last_mutual_ts || localRes.lastMutualTs || 0)
+            };
+          }
         }
-        if (restoredEntry && Number(restoredEntry.restoredAt || 0) >= now - 36 * 3600000) {
-          return {
-            count: Math.max(run, Number(restoredEntry.count || 0)),
-            canRestore: false,
-            expiredCount: 0,
-            expiringSoon: false,
-            isGold: run >= 7
-          };
-        }
-        const canRestore = run >= 2 && hoursSinceLast <= 84 && getRemainingStreakRestores() > 0;
-        return {
-          count: 0,
-          canRestore,
-          expiredCount: canRestore ? run : 0,
-          expiringSoon: false,
-          isGold: false
-        };
+        localRes.pending = localRes.count === 0 && hasRecentMedia;
+        return localRes;
       }
 
       const SOCIAL_MUSIC_PRESETS = [
@@ -10415,7 +10538,7 @@
                 `;
               })()}
               <main id="scroll-reels-feed" data-scroll-host="scroll-reels-feed" style="padding-top:calc(max(0.95rem, env(safe-area-inset-top)) + 90px); padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll">
-              <div id="social-feed-list" class="w-full max-w-2xl mx-auto divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+              <div id="social-feed-list" class="w-full max-w-2xl mx-auto">
                 
                 ${reels.length === 0 ? `
                   <div class="px-6 py-14 text-center space-y-2">
@@ -10429,13 +10552,13 @@
                   const isReplyOpen = ui.activeSocialReplyId === r.id;
                   const isSaved = Boolean(savedMap[r.id]);
                   return `
-                    <article data-post-id="${escapeHtml(r.id)}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${r.editedAt||0}:${r.caption||''}`)}" class="relative social-post-card pl-2.5 pr-3 sm:px-4 py-3 flex items-start gap-2 hover:bg-black/[0.015] dark:hover:bg-white/[0.02]">
+                    <article data-post-id="${escapeHtml(r.id)}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${r.editedAt||0}:${r.caption||''}`)}" class="relative social-post-card pl-2.5 pr-3 sm:px-4 py-3 flex items-start gap-2.5 bg-[#FFFFFF] dark:bg-[#000000] hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
                       ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-11 h-11 text-[16px] shrink-0', 'bg-zinc-200 dark:bg-zinc-800 text-ink dark:text-white')}
                       <div class="flex-1 min-w-0">
                         ${r.repostedFromAuthor ? `<div class="flex items-center gap-1.5 text-[12px] font-bold text-[#536471] dark:text-[#71767B] mb-1"><svg class="w-3.5 h-3.5 text-[#00BA7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Reposted from ${escapeHtml(r.repostedFromAuthor)}</span></div>` : ''}
                         <div class="flex items-center justify-between gap-1.5 leading-none">
                           <div class="flex items-center gap-1 min-w-0 leading-[1.15]">
-                            <span class="font-medium text-[15px] tracking-[-0.005em] leading-[1.15] text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(r.authorName || 'Creator')}</span>
+                            <span class="font-semibold text-[15px] tracking-[-0.01em] leading-[1.15] text-[#050507] dark:text-[#FFFFFF] truncate">${escapeHtml(r.authorName || 'Creator')}</span>
                             <span class="text-[14px] font-normal leading-[1.15] text-[#536471] dark:text-[#71767B] tracking-[-0.01em] truncate">${escapeHtml(handle)}</span>
                             <span class="text-[14px] font-normal leading-[1.15] text-[#536471] dark:text-[#71767B] tabular-nums shrink-0">· ${formatPostTimeAgo(r.createdAt)}</span>
                           </div>
@@ -10487,21 +10610,10 @@
                         ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[1.35] tracking-[-0.01em] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
                           <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 relative rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black cursor-pointer group">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}" preload="${postIdx < 2 ? 'auto' : 'metadata'}" muted loop playsinline webkit-playsinline ontimeupdate="const el=this._ccEl||(this._ccEl=this.parentElement.querySelector('[data-vid-cc]')); if(el && el.dataset.ccOn==='1'){ const cues=el._cues||(el._cues=JSON.parse(el.dataset.cues||'[]')); const t=this.currentTime||0; const hit=cues.find(c=>t>=c.start && t<c.end)||cues[0]; const txt=hit?hit.text:''; if(el.textContent!==txt) el.textContent=txt; }" class="w-full h-auto max-h-[580px] object-contain bg-black block pointer-events-none"></video>
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}" preload="metadata" muted loop playsinline webkit-playsinline class="w-full h-auto max-h-[580px] object-contain bg-black block pointer-events-none"></video>
                             <span class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center shadow-lg group-hover:scale-105 transition">
                               <svg class="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                             </span>
-                            ${(() => {
-                              const cues = Array.isArray(r.videoCaptions) && r.videoCaptions.length ? r.videoCaptions : (r.caption ? buildAutoVideoCaptions(r.caption, '') : []);
-                              if (!cues.length) return '';
-                              const ccOn = !(ui.socialCcOff && ui.socialCcOff[r.id]);
-                              return `
-                                <button type="button" data-action="toggle-video-cc" data-id="${escapeHtml(r.id)}" onclick="event.stopPropagation()" class="absolute top-2.5 right-2.5 h-6 px-2 rounded-md text-[10.5px] font-extrabold tracking-wider ${ccOn ? 'bg-white text-[#09090C]' : 'bg-black/75 text-white/85'} shadow-sm">CC</button>
-                                <div data-vid-cc data-cc-on="${ccOn ? '1' : '0'}" data-cues="${escapeHtml(JSON.stringify(cues))}" class="${ccOn ? '' : 'hidden'} pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 max-w-[90%] px-3 py-1 rounded-xl bg-black/80 text-white text-[12.5px] font-medium text-center leading-snug">
-                                  ${escapeHtml(cues[0].text)}
-                                </div>
-                              `;
-                            })()}
                           </div>
                         ` : (Array.isArray(r.photoUrls) && r.photoUrls.length > 1) ? `
                           ${(() => {
@@ -11007,21 +11119,30 @@
                           </div>
                         </div>
                         <div class="flex-1 min-w-0">
-                          <div class="flex items-center justify-between gap-2">
+                          <div class="grid grid-cols-[minmax(0,1fr)_64px_62px] items-center gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
                               <span data-chat-name="${c.id}" class="text-[15.5px] font-medium tracking-[-0.005em] text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(c.name)}</span>
                               ${c.verified ? '<svg class="w-4 h-4 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>' : ''}
-                              ${(() => {
-                                const st = computeChatStreak(c);
-                                if (!st || st.count <= 0) return '';
-                                return `<span title="${st.count}-day streak" class="px-1.5 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums shrink-0 ${st.isGold ? 'bg-[#C6A76D]/18 text-[#9A7B3E] dark:text-[#E2C992]' : 'bg-[#EFF3F4] dark:bg-white/[0.08] text-[#0F1419] dark:text-white'}">🔥 ${st.count}${st.expiringSoon ? ' ⌛' : ''}</span>`;
-                              })()}
                               ${lockedMap[c.id] ? `<span title="Locked with Master Passcode" class="text-[#1D9BF0]">${icon('lock', 'w-3.5 h-3.5')}</span>` : ''}
                               ${isBlocked ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold">Blocked</span>' : ''}
                               ${isChatPinned(c) ? `<span class="text-[#1D9BF0]">${icon('pin', 'w-3 h-3')}</span>` : ''}
                               ${isMuted ? `<span class="text-[#536471] dark:text-[#71767B]">${icon('mute', 'w-3 h-3')}</span>` : ''}
                             </div>
-                            <span data-chat-time="${c.id}" class="text-[12.5px] tabular-nums shrink-0 ${c.unread > 0 ? 'font-bold text-[#1D9BF0]' : 'font-normal text-[#536471] dark:text-[#71767B]'}">${escapeHtml(c.lastTime)}</span>
+                            <div class="flex justify-end items-center">
+                              ${(() => {
+                                if (state && state.security && state.security.streaksEnabled === false) return '';
+                                const st = computeChatStreak(c);
+                                const boltSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" class="shrink-0"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>';
+                                if (st && st.count > 0) {
+                                  return `<span title="${st.count}-day photo/video streak" class="inline-flex items-center justify-center gap-1 min-w-[54px] h-5 px-2 rounded-full text-[11px] font-extrabold tabular-nums whitespace-nowrap shrink-0 bg-[#FEF0DA] text-[#D97706] dark:bg-[#FBBF24]/18 dark:text-[#FBBF24]">${boltSvg}${st.count}${st.expiringSoon ? ' ⌛' : ''}</span>`;
+                                }
+                                if (st && st.pending) {
+                                  return `<span title="Photo/video sent — waiting for reply to start streak" class="inline-flex items-center justify-center gap-1 min-w-[54px] h-5 px-2 rounded-full text-[11px] font-extrabold tabular-nums whitespace-nowrap shrink-0 bg-[#FEF0DA] text-[#D97706] dark:bg-[#FBBF24]/18 dark:text-[#FBBF24] opacity-85">${boltSvg}1</span>`;
+                                }
+                                return `<span title="Send a photo or video to start a streak" class="inline-flex items-center justify-center gap-1 min-w-[54px] h-5 px-2 rounded-full text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 bg-[#FEF0DA] text-[#D97706] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]">${boltSvg}0</span>`;
+                              })()}
+                            </div>
+                            <span data-chat-time="${c.id}" class="text-[12px] text-right whitespace-nowrap tabular-nums shrink-0 ${c.unread > 0 ? 'font-bold text-[#1D9BF0]' : 'font-normal text-[#536471] dark:text-[#71767B]'}">${escapeHtml(c.lastTime)}</span>
                           </div>
                           <div class="flex items-center justify-between gap-2.5 mt-0.5">
                             <p data-chat-preview="${c.id}" class="leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${c.unread > 0 ? 'text-[15px] font-bold text-[#0F1419] dark:text-white' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}">${lockedMap[c.id] ? '<span class="italic text-[#1D9BF0]/85">Locked chat • Passcode required</span>' : (((c.messages && c.messages.length && c.messages[c.messages.length - 1].sender === 'me') ? renderTicks(c.messages[c.messages.length - 1].status, false) : '') + '<span class="truncate">' + escapeHtml(getLastPreview(c)) + '</span>')}</p>
@@ -11170,7 +11291,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 return `
                   <div class="mb-2 flex justify-center">
                     <button type="button" data-action="restore-chat-streak" data-id="${escapeHtml(chat.id)}" data-count="${st.expiredCount}" class="h-8 px-3.5 rounded-full bg-[#C6A76D] text-[#09090C] text-[12.5px] font-bold shadow-md inline-flex items-center gap-1.5 hover:opacity-90 active:scale-95 transition">
-                      <span>Restore 🔥 ${st.expiredCount}</span>
+                      <span>Restore ⚡ ${st.expiredCount}</span>
                       <span class="opacity-75 text-[11px]">(${left} free left)</span>
                     </button>
                   </div>
@@ -12340,22 +12461,18 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       <video data-st-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); const tm=s.querySelector('[data-st-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
                     </div>
 
-                    <div style="padding-bottom:max(4.5rem, calc(env(safe-area-inset-bottom) + 3.6rem)); background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%);" class="relative z-10 pt-10 px-4 space-y-2 md:pb-4">
-                      <div class="flex items-center justify-between gap-3">
-                        <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2.5 min-w-0 text-left">
-                          ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-9 h-9 text-[13px] shrink-0', 'bg-zinc-800 text-white')}
-                          <div class="min-w-0">
-                            <div class="flex items-center gap-1 min-w-0">
-                              <span class="text-[14.5px] font-medium tracking-[-0.005em] text-white truncate">${escapeHtml(r.authorName || 'Creator')}</span>
-                              <svg class="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
-                            </div>
-                            <div class="text-[12px] text-white/70 truncate">${escapeHtml(handle)}</div>
+                    <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 55%, rgba(0,0,0,0) 100%);" class="scroll-low-bar relative z-10 pt-8 px-3.5 space-y-1.5 md:pb-4">
+                      <div class="flex items-center justify-between gap-2.5">
+                        <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left flex-1">
+                          ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-7 h-7 text-[11px] shrink-0', 'bg-zinc-800 text-white')}
+                          <div class="min-w-0 flex items-center gap-1.5">
+                            <span class="text-[13.5px] font-medium tracking-[-0.005em] text-white shrink-0">${escapeHtml(r.authorName || 'Creator')}</span>
+                            <svg class="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                            ${r.caption ? `<span class="text-[12.5px] text-white/75 truncate">· ${escapeHtml(r.caption)}</span>` : ''}
                           </div>
                         </button>
-                        <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-7 px-3.5 rounded-full bg-white text-black text-[12px] font-extrabold shrink-0 active:scale-95 transition">Follow</button>
+                        <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-6 px-3 rounded-full bg-white text-black text-[11.5px] font-bold shrink-0 active:scale-95 transition">Follow</button>
                       </div>
-
-                      ${r.caption ? `<p class="text-[13.5px] leading-snug text-white/95 line-clamp-2">${escapeHtml(r.caption)}</p>` : ''}
 
                       <div class="flex items-center justify-between gap-2">
                         <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white active:scale-95 transition">
@@ -17914,7 +18031,6 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           if (btn.dataset.nav === 'you') ui._justOpenedYouAt = Date.now();
           state.activeNav = btn.dataset.nav;
           if (state.activeNav === 'calls' && typeof syncSocialFromSupabase === 'function') syncSocialFromSupabase();
-          if (state.activeNav === 'calls') setTimeout(initFeedInlineVideoObserver, 30);
           if (state.activeNav === 'scroll') setTimeout(initScrollTabObserver, 20);
           if (state.activeNav === 'notifications' && typeof scheduleSupaSync === 'function') scheduleSupaSync(10);
           if (state.activeNav === 'library' && typeof syncLibraryFromSupabase === 'function') syncLibraryFromSupabase();
@@ -18691,6 +18807,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               : { month: mk, count: 1 };
             state.streakRestores = state.streakRestores || {};
             state.streakRestores[cid] = { count: cnt, untilTs: Date.now() + 86400000, restoredAt: Date.now() };
+            setTimeout(() => syncChatStreakToBackend(cid), 60);
             persistCurrentVault();
             scheduleUserPrefsSync(true);
             if (ui.modal === 'contactMenu') renderModal();
