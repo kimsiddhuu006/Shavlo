@@ -207,17 +207,17 @@
       transition: opacity 160ms ease, transform 200ms ease;
     }
     #social-top-header {
-      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.88) 45%, rgba(255, 255, 255, 0.60) 78%, rgba(255, 255, 255, 0) 100%);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
-      padding-bottom: 10px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.36) 24%, rgba(255, 255, 255, 0.10) 56%, rgba(255, 255, 255, 0) 100%);
+      backdrop-filter: blur(14px) saturate(190%);
+      -webkit-backdrop-filter: blur(14px) saturate(190%);
+      mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+      padding-bottom: 2px;
     }
     .dark #social-top-header {
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.86) 45%, rgba(0, 0, 0, 0.58) 78%, rgba(0, 0, 0, 0) 100%);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.38) 24%, rgba(0, 0, 0, 0.10) 56%, rgba(0, 0, 0, 0) 100%);
+      backdrop-filter: blur(14px) saturate(190%);
+      -webkit-backdrop-filter: blur(14px) saturate(190%);
     }
     body.dock-shrunk [data-social-tabs-hide] {
       max-height: 0 !important;
@@ -230,11 +230,15 @@
       transform: scale(0.85);
       pointer-events: none !important;
     }
-    #mobile-dock-nav {
-      background: linear-gradient(to top, rgba(255, 255, 255, 0.99) 58%, rgba(255, 255, 255, 0.85) 84%, rgba(255, 255, 255, 0) 100%);
+    .dock-glossy-fill {
+      background: rgba(255,255,255,0.20);
+      border: 1.2px solid rgba(255,255,255,0.70);
+      box-shadow: 0 10px 30px -6px rgba(0,0,0,0.20), inset 0 2px 4px rgba(255,255,255,0.90), inset 0 -1px 3px rgba(255,255,255,0.48);
     }
-    .dark #mobile-dock-nav {
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.98) 58%, rgba(0, 0, 0, 0.84) 84%, rgba(0, 0, 0, 0) 100%);
+    .dark .dock-glossy-fill {
+      background: rgba(18,18,26,0.20);
+      border: 1.2px solid rgba(255,255,255,0.26);
+      box-shadow: 0 10px 30px -6px rgba(0,0,0,0.52), inset 0 1.5px 3px rgba(255,255,255,0.34);
     }
     #mobile-dock-nav [data-dock-btn] svg {
       transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
@@ -6705,7 +6709,10 @@
             muted: !!(state.security && state.security.mutedChatIds && state.security.mutedChatIds[roomId]),
             disappearing: false,
             unread: (() => {
-              const myReadAt = (net.readReceipts && net.readReceipts[roomId] && net.readReceipts[roomId][activeVaultId]) || 0;
+              if (lastMsg && lastMsg.sender === 'me') return 0;
+              const srvRead = (net.readReceipts && net.readReceipts[roomId] && net.readReceipts[roomId][activeVaultId]) || 0;
+              const localSeen = (state && state.lastSeenChatAt && state.lastSeenChatAt[roomId]) || 0;
+              const myReadAt = Math.max(Number(srvRead || 0), Number(localSeen || 0));
               return rawMsgs.filter(m => m.sender === 'other' && Number(m.createdAt || 0) > myReadAt).length;
             })(),
             upiId: other.upiId || 'friend@upi',
@@ -7054,20 +7061,30 @@
           ? Object.values(net.directory).find(u => u && u.friendCode === code)
           : Object.values(net.directory).find(u => u && u.vaultId !== activeVaultId && (normalizeUsername(u.username || '') === uname || normalizeUsername(u.name || '') === uname));
 
-        // Live Supabase lookup by friend_code OR @username
+        // Live Supabase lookup by friend_code, vault_id, @username, or display name
         if (!target && getSupaCfg()) {
           try {
+            const rawNoAt = rawStr.replace(/^@+/, '').trim();
+            const safePattern = encodeURIComponent('*' + rawNoAt + '*');
+            const unamePattern = encodeURIComponent('*' + uname + '*');
             let rows = [];
             if (isCode) {
-              rows = await supaFetch('shavlo_users', 'GET', `?friend_code=eq.${encodeURIComponent(code)}&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=1`).catch(() =>
-                supaFetch('shavlo_users', 'GET', `?friend_code=eq.${encodeURIComponent(code)}&select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=1`)
+              rows = await supaFetch('shavlo_users', 'GET', `?or=(friend_code.ilike.${encodeURIComponent(code)},vault_id.eq.${encodeURIComponent(rawStr)})&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=3`).catch(() =>
+                supaFetch('shavlo_users', 'GET', `?friend_code=ilike.${encodeURIComponent(code)}&select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,updated_at&limit=3`).catch(() => [])
               );
             } else {
-              rows = await supaFetch('shavlo_users', 'GET', `?or=(username.ilike.${encodeURIComponent(uname)},name.ilike.${encodeURIComponent(uname)})&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=5`).catch(() =>
-                supaFetch('shavlo_users', 'GET', `?name=ilike.${encodeURIComponent(uname)}&select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=5`)
+              rows = await supaFetch('shavlo_users', 'GET', `?or=(username.ilike.${unamePattern},name.ilike.${safePattern},name.ilike.${unamePattern},friend_code.ilike.${encodeURIComponent(code)})&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=15`).catch(() =>
+                supaFetch('shavlo_users', 'GET', `?or=(name.ilike.${safePattern},friend_code.ilike.${encodeURIComponent(code)})&select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,updated_at&limit=15`).catch(() => [])
               );
               if (Array.isArray(rows)) {
-                rows = rows.filter(r => r && r.vault_id !== activeVaultId && (normalizeUsername(r.username || '') === uname || normalizeUsername(r.name || '') === uname));
+                const rawLow = rawNoAt.toLowerCase();
+                rows = rows.filter(r => r && r.vault_id !== activeVaultId && (
+                  normalizeUsername(r.username || '') === uname ||
+                  normalizeUsername(r.name || '') === uname ||
+                  String(r.name || '').toLowerCase() === rawLow ||
+                  String(r.friend_code || '').toUpperCase() === code ||
+                  String(r.name || '').toLowerCase().includes(rawLow)
+                ));
               }
             }
             if (Array.isArray(rows) && rows.length > 0) {
@@ -9178,33 +9195,24 @@
       function renderAuthScreen() {
         const mode = authState.mode === 'login' ? 'login' : 'signup';
         return `
-          <div class="relative h-dvh w-full bg-[#FFFFFF] dark:bg-[#0B0B0D] overflow-hidden flex flex-col justify-between">
-            <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
-              <div class="absolute -top-28 -left-24 w-80 h-80 rounded-full bg-[#3F89F6]/15 dark:bg-[#3F89F6]/20 blur-3xl"></div>
-              <div class="absolute -bottom-32 -right-24 w-96 h-96 rounded-full bg-[#C6A76D]/18 dark:bg-[#C6A76D]/16 blur-3xl"></div>
-            </div>
-
-            <main class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-5 py-6 overflow-y-auto thin-scroll">
-              <div class="w-full max-w-[410px] animate-fade my-auto space-y-6">
-                <div class="text-center space-y-2.5">
-                  <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.09] text-[11px] font-bold uppercase tracking-[0.12em] text-[#C6A76D]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#C6A76D]"></span>
-                    <span>Private Vault</span>
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="relative min-h-[100dvh] h-[100dvh] w-full bg-[#FFFFFF] dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] overflow-hidden flex flex-col justify-between">
+            <main style="padding-top:max(1.25rem, env(safe-area-inset-top)); padding-bottom:max(1.25rem, env(safe-area-inset-bottom));" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-6 overflow-y-auto thin-scroll">
+              <div class="w-full max-w-[400px] animate-fade my-auto space-y-5">
+                <div class="text-center space-y-2">
+                  <div class="title-display text-[44px] sm:text-[50px] font-extrabold tracking-[-0.04em] leading-none text-[#0F1419] dark:text-white">
+                    shavlo
                   </div>
-                  <div class="title-display text-[48px] sm:text-[54px] font-extrabold tracking-[-0.05em] leading-none text-ink dark:text-white">
-                    shavlo<span class="text-[#C6A76D]">.</span>
-                  </div>
-                  <h1 class="title-display text-[19px] sm:text-[21px] font-bold tracking-[-0.025em] text-ink/85 dark:text-white/90">
-                    Social, rooms, chats &amp; UPI
+                  <h1 class="text-[16px] sm:text-[17px] font-semibold tracking-[-0.015em] text-[#536471] dark:text-[#71767B]">
+                    Private chats, spaces &amp; feed
                   </h1>
                   <div class="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
-                    <span class="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-semibold text-muted">Encrypted</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-semibold text-muted">8-Word Key</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-semibold text-muted">₹5k Wallet</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#EFF3F4] dark:bg-[#16181C] text-[11px] font-semibold text-[#536471] dark:text-[#71767B]">Encrypted</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#EFF3F4] dark:bg-[#16181C] text-[11px] font-semibold text-[#536471] dark:text-[#71767B]">8-Word Key</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-[#EFF3F4] dark:bg-[#16181C] text-[11px] font-semibold text-[#536471] dark:text-[#71767B]">Private Vault</span>
                   </div>
                 </div>
 
-                <div class="ios-card bg-white/90 dark:bg-[#121216]/90 backdrop-blur-2xl rounded-[32px] border border-black/[0.06] dark:border-white/[0.1] p-5 sm:p-6 shadow-[0_28px_72px_-24px_rgba(9,9,12,0.18)]">
+                <div class="bg-[#FFFFFF] dark:bg-[#0B0B0D] rounded-[24px] border border-black/[0.08] dark:border-white/[0.12] p-5 sm:p-6">
                   <div class="grid grid-cols-2 p-1 rounded-full bg-black/[0.045] dark:bg-white/[0.07] border border-black/[0.05] dark:border-white/[0.08] mb-5">
                     <button type="button" data-action="auth-mode" data-mode="signup" class="py-2 rounded-full text-[13px] font-bold tracking-[-0.01em] transition-all duration-200 ${mode === 'signup' ? 'bg-[#09090C] text-white dark:bg-white dark:text-[#09090C] shadow-sm' : 'text-muted hover:text-ink dark:hover:text-white'}">
                       Sign Up
@@ -9510,15 +9518,14 @@
           { id: 'messages', label: 'Chats', ico: 'messages', badge: unreadTotal }
         ];
         return `
-          <div id="mobile-dock-wrap" style="transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 220ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 pointer-events-auto">
-            <nav id="mobile-dock-nav" style="touch-action:none; padding-bottom:max(0.35rem, env(safe-area-inset-bottom));" class="relative w-full grid grid-cols-5 items-center pt-2.5 px-2">
+          <div id="mobile-dock-wrap" style="padding-bottom:max(0.65rem, env(safe-area-inset-bottom)); transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 240ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 flex justify-center px-3.5 pointer-events-none">
+            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(18px) saturate(200%); backdrop-filter:blur(18px) saturate(200%);" class="dock-glossy-fill pointer-events-auto relative w-full max-w-[390px] grid grid-cols-5 items-center px-1.5 h-[60px] rounded-full border border-white/75 dark:border-white/20">
               ${items.map(it => {
                 const active = state.activeNav === it.id;
                 return `
-                  <button type="button" data-action="nav" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative flex flex-col items-center justify-center w-full h-11 rounded-xl transition-all duration-200 active:scale-90 ${active ? 'text-ink dark:text-white scale-105' : 'text-ink/45 dark:text-white/45 hover:text-ink/80 dark:hover:text-white/80'}">
-                    ${icon(it.ico, 'w-[26px] h-[26px]')}
-                    <span data-dock-dot="${it.id}" class="${active ? 'opacity-100 scale-100' : 'opacity-0 scale-0'} w-1 h-1 rounded-full bg-[#3F89F6] mt-0.5 transition-all duration-200"></span>
-                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? '' : 'hidden '}absolute top-1 right-[calc(50%-18px)] min-w-[16px] h-[16px] px-1 rounded-full bg-[#3F89F6] text-white text-[9.5px] font-extrabold flex items-center justify-center">${it.badge > 99 ? '99+' : it.badge}</span>
+                  <button type="button" data-action="nav" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative flex items-center justify-center w-full h-[48px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}">
+                    ${icon(it.ico, 'w-[25px] h-[25px]')}
+                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? '' : 'hidden '}absolute top-2.5 right-[calc(50%-16px)] w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white/80 dark:ring-[#1C1C22]"></span>
                   </button>
                 `;
               }).join('')}
@@ -9560,19 +9567,13 @@
               }
             }
           } else {
-            const wantCls = `relative flex flex-col items-center justify-center w-full h-11 rounded-xl transition-all duration-200 active:scale-90 ${active ? 'text-ink dark:text-white scale-105' : 'text-ink/45 dark:text-white/45 hover:text-ink/80 dark:hover:text-white/80'}`;
+            const wantCls = `relative flex items-center justify-center w-full h-[48px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}`;
             if (btn.className !== wantCls) btn.className = wantCls;
-            const dEl = btn.querySelector(`[data-dock-dot="${id}"]`);
-            if (dEl) {
-              const dCls = `${active ? 'opacity-100 scale-100' : 'opacity-0 scale-0'} w-1 h-1 rounded-full bg-[#3F89F6] mt-0.5 transition-all duration-200`;
-              if (dEl.className !== dCls) dEl.className = dCls;
-            }
             const bEl = btn.querySelector(`[data-dock-badge="${id}"]`);
             if (bEl) {
               const cnt = badges[id] || 0;
-              const txt = cnt > 99 ? '99+' : String(cnt);
-              if (bEl.textContent !== txt) bEl.textContent = txt;
-              const bCls = `${cnt > 0 ? '' : 'hidden '}absolute top-1.5 right-[calc(50%-18px)] min-w-[16px] h-[16px] px-1 rounded-full bg-[#3F89F6] text-white text-[9.5px] font-extrabold flex items-center justify-center`;
+              if (bEl.textContent !== '') bEl.textContent = '';
+              const bCls = `${cnt > 0 ? '' : 'hidden '}absolute top-2.5 right-[calc(50%-16px)] w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white/80 dark:ring-[#1C1C22]`;
               if (bEl.className !== bCls) bEl.className = bCls;
             }
           }
@@ -9702,7 +9703,7 @@
 
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] overflow-hidden">
-            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl z-20">
+            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/45 dark:bg-[#000000]/45 backdrop-blur-lg z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3">
                 <button type="button" data-action="open-modal" data-modal="profileDrawer" title="Your Profile" class="w-9 h-9 rounded-full overflow-hidden shrink-0 active:scale-95 transition">
                   ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-9 h-9 text-[13px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
@@ -10465,7 +10466,7 @@
       function renderScrollTab() {
         const allReels = getScrollReelsList();
         const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
-        const sTab = ui.socialFeedTab || 'all';
+        const sTab = 'all';
         const sq = (ui.socialSearchQuery || '').trim().toLowerCase();
         const savedMap = (state && state.savedSocialIds && typeof state.savedSocialIds === 'object') ? state.savedSocialIds : {};
         const algo = ensureAlgorithmDefaults();
@@ -10560,14 +10561,6 @@
                 <h1 id="social-brand-title" data-action="scroll-top" data-target="scroll-reels-feed" title="Tap to scroll to top" class="absolute left-1/2 -translate-x-1/2 title-display text-[19px] font-bold tracking-[-0.02em] text-[#09090C] dark:text-white cursor-pointer select-none">shavlo</h1>
                 <button type="button" data-social-hide-on-scroll data-action="open-modal" data-modal="socialComposer" class="h-8 px-3.5 rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white text-[13.5px] font-bold shrink-0 shadow-sm active:scale-95 transition">Post</button>
               </div>
-              <div data-social-tabs-hide class="w-full max-w-2xl mx-auto grid grid-cols-3">
-                ${[{id:'all',l:'For You'},{id:'following',l:'Following'},{id:'media',l:'Media'}].map(t => `
-                  <button type="button" data-action="social-feed-tab" data-tab="${t.id}" class="relative py-2.5 text-[14px] font-bold transition ${sTab === t.id ? 'text-[#09090C] dark:text-white' : 'text-[#536471] dark:text-[#71767B] hover:text-[#09090C] dark:hover:text-white'}">
-                    <span>${t.l}</span>
-                    ${sTab === t.id ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-[3px] rounded-full bg-[#09090C] dark:bg-white"></span>' : ''}
-                  </button>
-                `).join('')}
-              </div>
             </header>
             <div class="relative flex-1 min-h-0 flex flex-col overflow-hidden">
               ${(() => {
@@ -10596,7 +10589,7 @@
                   </button>
                 `;
               })()}
-              <main id="scroll-reels-feed" data-scroll-host="scroll-reels-feed" style="padding-top:calc(max(0.95rem, env(safe-area-inset-top)) + 90px); padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll">
+              <main id="scroll-reels-feed" data-scroll-host="scroll-reels-feed" style="padding-top:calc(max(0.95rem, env(safe-area-inset-top)) + 52px); padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll">
               <div id="social-feed-list" class="w-full max-w-2xl mx-auto">
                 
                 ${reels.length === 0 ? (_socialSyncInFlight ? `
@@ -11230,6 +11223,9 @@
       function renderMessagesTab() {
         const q = (ui.searchQuery || '').trim().toLowerCase();
         const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
+        const _msgNet = getNetwork();
+        const _myCode = (me && me.friendCode) || '';
+        const incomingMsgReqs = (_msgNet.requests || []).filter(r => r && (r.toId === activeVaultId || (_myCode && r.toCode === _myCode)));
         const lockedMap = (state.security && state.security.secretChatIds) || {};
         const _chatStatusMap = new Map();
         getActiveStatuses().forEach(st => {
@@ -11258,7 +11254,7 @@
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="flex-1 flex h-full min-h-0 overflow-hidden bg-[#FFFFFF] dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA]">
             <!-- X-Style Messages List Column -->
             <section class="${listMobileCls} relative flex-col w-full md:w-[350px] lg:w-[380px] shrink-0 h-full min-h-0 overflow-hidden bg-[#FFFFFF] dark:bg-[#000000]">
-              <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl z-20">
+              <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/45 dark:bg-[#000000]/45 backdrop-blur-lg z-20">
                 <div class="relative px-4 sm:px-5 pb-2.5 flex items-center justify-between gap-2">
                   <div data-msg-filter-wrap class="relative shrink-0">
                     <button type="button" data-action="toggle-msg-filter-menu" title="Messages menu" aria-label="Messages menu" class="w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-95 transition">
@@ -11305,7 +11301,7 @@
                     return `
                       <button type="button" data-action="nav" data-nav="notifications" title="Notifications" aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-[#E7E9EA] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
                         ${icon('bell', 'w-5 h-5')}
-                        ${nCnt > 0 ? `<span class="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#1D9BF0] text-white text-[10px] font-bold tabular-nums flex items-center justify-center ring-2 ring-white dark:ring-black">${nCnt > 9 ? '9+' : nCnt}</span>` : ''}
+                        ${nCnt > 0 ? `<span class="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-r from-[#F6D365] via-[#E2B93B] to-[#C69C2B] text-[#1A1405] text-[10px] font-extrabold tabular-nums flex items-center justify-center ring-2 ring-white dark:ring-black shadow-[0_1px_4px_rgba(212,175,55,0.4)]">${nCnt > 9 ? '9+' : nCnt}</span>` : ''}
                       </button>
                     `;
                   })()}
@@ -11322,6 +11318,39 @@
               </header>
 
               <div id="chats-scroll" data-scroll-host="chats-scroll" class="flex-1 min-h-0 overflow-y-auto thin-scroll pb-32 md:pb-6">
+                ${ui.msgRequestsOpen ? `
+                  <div class="px-4 sm:px-5 py-2 space-y-2">
+                                        <div class="flex items-center justify-between px-1 pb-1">
+                      <span class="text-[12px] font-bold uppercase tracking-wider text-[#536471] dark:text-[#71767B]">Incoming Requests (${incomingMsgReqs.length})</span>
+                      <button type="button" data-action="toggle-msg-requests-view" class="text-[12.5px] font-bold text-[#1D9BF0] hover:underline">‹ Back to Messages</button>
+                    </div>
+                    ${incomingMsgReqs.length === 0 ? `
+                      <div class="py-14 text-center space-y-2">
+                        <div class="text-[16px] font-extrabold text-[#0F1419] dark:text-[#E7E9EA]">No pending requests</div>
+                        <p class="text-[13px] text-[#536471] dark:text-[#71767B] max-w-[240px] mx-auto">New users who send you a message request stay here until you allow them into your chats.</p>
+                      </div>
+                    ` : incomingMsgReqs.map(req => {
+                      const dUser = (_msgNet.directory && _msgNet.directory[req.fromId]) || {};
+                      const rName = dUser.name || req.fromName || 'User';
+                      const rHandle = formatUserHandle(rName, req.fromId);
+                      return `
+                        <div class="p-3.5 rounded-2xl bg-[#F7F9F9] dark:bg-[#16181C] flex items-center justify-between gap-3">
+                          <div class="flex items-center gap-3 min-w-0">
+                            ${renderAvatar(getInitial(rName), dUser.avatarUrl || '', 'w-11 h-11 text-[14px] font-bold shrink-0', 'bg-[#E8F4FD] text-[#1D9BF0]')}
+                            <div class="min-w-0">
+                              <div class="text-[15px] font-bold text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(rName)}</div>
+                              <div class="text-[12.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(rHandle)} · Wants to message you</div>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-action="allow-msg-request" data-id="${escapeHtml(req.id)}" class="h-8 px-3.5 rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white text-[12.5px] font-bold active:scale-95 transition">Allow</button>
+                            <button type="button" data-action="decline-friend" data-id="${escapeHtml(req.id)}" class="h-8 px-3 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#0F1419] dark:text-[#E7E9EA] text-[12px] font-semibold active:scale-95 transition">Decline</button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : `
                 ${(Array.isArray(state.unfriendNotices) && state.unfriendNotices.length > 0) ? `
                   <div class="px-4 py-2.5 space-y-2">
                     ${state.unfriendNotices.map(n => `
@@ -11352,6 +11381,8 @@
                   const isSel = c.id === state.selectedChatId;
                   const isMuted = isChatMuted(c);
                   const isBlocked = isChatBlocked(c.id);
+                  const lastMsg = (c.messages && c.messages.length) ? c.messages[c.messages.length - 1] : null;
+                  const hasIncomingUnread = Number(c.unread || 0) > 0 && (!lastMsg || lastMsg.sender !== 'me');
                   const softAvPalette = [
                     'bg-[#E8F4FD] text-[#1D9BF0] dark:bg-[#1D9BF0]/20 dark:text-[#60A5FA]',
                     'bg-[#EEF6F2] text-[#0D9468] dark:bg-[#00BA7C]/20 dark:text-[#34D399]',
@@ -11392,11 +11423,11 @@
                                 return `<span title="Send a photo or video to start a streak" class="inline-flex items-center justify-center gap-1 min-w-[54px] h-5 px-2 rounded-full text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 bg-[#FEF0DA] text-[#D97706] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]">${boltSvg}0</span>`;
                               })()}
                             </div>
-                            <span data-chat-time="${c.id}" class="text-[12px] text-right whitespace-nowrap tabular-nums shrink-0 ${c.unread > 0 ? 'font-bold text-[#1D9BF0]' : 'font-normal text-[#536471] dark:text-[#71767B]'}">${escapeHtml(c.lastTime)}</span>
+                            <span data-chat-time="${c.id}" class="text-[12px] text-right whitespace-nowrap tabular-nums shrink-0 ${hasIncomingUnread ? 'font-bold text-[#1D9BF0]' : 'font-normal text-[#536471] dark:text-[#71767B]'}">${escapeHtml(c.lastTime)}</span>
                           </div>
                           <div class="flex items-center justify-between gap-2.5 mt-0.5">
-                            <p data-chat-preview="${c.id}" class="leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${c.unread > 0 ? 'text-[15px] font-bold text-[#0F1419] dark:text-white' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}">${lockedMap[c.id] ? '<span class="italic text-[#1D9BF0]/85">Locked chat • Passcode required</span>' : (((c.messages && c.messages.length && c.messages[c.messages.length - 1].sender === 'me') ? renderTicks(c.messages[c.messages.length - 1].status, false) : '') + '<span class="truncate">' + escapeHtml(getLastPreview(c)) + '</span>')}</p>
-                            <span data-chat-unread="${c.id}">${c.unread > 0 ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#1D9BF0] text-white text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0">${c.unread}</span>` : ''}</span>
+                            <p data-chat-preview="${c.id}" class="leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${hasIncomingUnread ? 'text-[15px] font-bold text-[#0F1419] dark:text-white' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}">${lockedMap[c.id] ? '<span class="italic text-[#1D9BF0]/85">Locked chat • Passcode required</span>' : (((lastMsg && lastMsg.sender === 'me') ? renderTicks(lastMsg.status, false) : '') + '<span class="truncate">' + escapeHtml(getLastPreview(c)) + '</span>')}</p>
+                            <span data-chat-unread="${c.id}">${hasIncomingUnread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#1D9BF0] text-white text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0">${c.unread}</span>` : ''}</span>
                           </div>
                         </div>
                       </button>
@@ -11405,6 +11436,7 @@
                 }).join('')}
               </div>
 
+                `}
               <!-- X-Style New Message FAB (Mobile List View) -->
               <button type="button" data-action="open-modal" data-modal="newChatSheet" title="New Chat" aria-label="New Chat" style="bottom:max(6.25rem, calc(env(safe-area-inset-bottom) + 4.8rem));" class="md:hidden fixed right-5 z-20 w-13 h-13 w-[52px] h-[52px] rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white shadow-[0_8px_24px_-4px_rgba(29,155,240,0.55)] flex items-center justify-center active:scale-95 transition">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -12518,7 +12550,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           .filter(g => Array.isArray(g.memberIds) && !g.memberIds.includes(activeVaultId));
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] overflow-hidden">
-            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl z-20">
+            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/45 dark:bg-[#000000]/45 backdrop-blur-lg z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3">
                 <button type="button" data-action="open-modal" data-modal="profileDrawer" title="Your Profile" class="w-9 h-9 rounded-full overflow-hidden shrink-0 active:scale-95 transition">
                   ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-9 h-9 text-[13px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
@@ -12707,8 +12739,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
                 return `
                   <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col justify-end overflow-hidden">
-                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="const s=this.closest('[data-st-slide]'); const v=this.querySelector('video'); const pb=s && s.querySelector('[data-st-playbtn]'); if(v){ if(v.paused){ v.play().catch(()=>{}); if(pb) pb.textContent='❚❚'; } else { v.pause(); if(pb) pb.textContent='▶'; } }">
+                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="const v=this.querySelector('video'); const ind=this.querySelector('[data-mute-flash]'); if(v){ v.muted=!v.muted; if(!v.muted && v.paused) v.play().catch(()=>{}); if(ind){ ind.textContent=v.muted?'🔇 Muted':'🔊 Sound on'; ind.style.opacity='1'; clearTimeout(ind._t); ind._t=setTimeout(()=>{ ind.style.opacity='0'; }, 750); } }">
                       <video data-st-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); const tm=s.querySelector('[data-st-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
+                      <span data-mute-flash style="opacity:0; transition:opacity 200ms ease;" class="pointer-events-none px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[12.5px] font-bold">🔇 Muted</span>
                     </div>
 
                     <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 55%, rgba(0,0,0,0) 100%);" class="scroll-low-bar relative z-10 pt-8 px-3.5 space-y-1.5 md:pb-4">
@@ -12756,7 +12789,6 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                           </div>
                           <div class="flex items-center gap-3.5">
                             <button type="button" onclick="const s=this.closest('[data-st-slide]'); const v=s && s.querySelector('video'); if(v){ const next=v.playbackRate===1?1.5:(v.playbackRate===1.5?2:1); v.playbackRate=next; this.textContent=next+'x'; }" class="tabular-nums">1x</button>
-                            <button type="button" onclick="const s=this.closest('[data-st-slide]'); const v=s && s.querySelector('video'); if(v){ v.muted=!v.muted; this.textContent=v.muted?'🔇':'🔊'; }">🔇</button>
                           </div>
                         </div>
                       </div>
@@ -12882,7 +12914,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const totalAlerts = incomingReqs.length + unreadChats.length;
         return `
           <div class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#0B0B0D] text-ink dark:text-white overflow-hidden">
-            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#0B0B0D]/90 backdrop-blur-xl z-20">
+            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/45 dark:bg-[#0B0B0D]/45 backdrop-blur-lg z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
                 <button type="button" data-action="nav" data-nav="${escapeHtml(ui._prevNav || 'messages')}" title="Back" aria-label="Back" class="w-9 h-9 rounded-full flex items-center justify-center text-ink dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -13480,9 +13512,10 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       </button>
                     </div>
 
-                    <!-- Full-bleed Video -->
-                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="const v=this.querySelector('video'); if(v){ if(v.paused){ v.play().catch(()=>{}); } else { v.pause(); } const pb=this.parentElement.querySelector('[data-xv-playbtn]'); if(pb) pb.textContent=v.paused?'▶':'❚❚'; }">
+                    <!-- Full-bleed Video (Tap screen to Mute/Unmute) -->
+                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="const v=this.querySelector('video'); const ind=this.querySelector('[data-mute-flash]'); if(v){ v.muted=!v.muted; if(!v.muted && v.paused) v.play().catch(()=>{}); if(ind){ ind.textContent=v.muted?'🔇 Muted':'🔊 Sound on'; ind.style.opacity='1'; clearTimeout(ind._t); ind._t=setTimeout(()=>{ ind.style.opacity='0'; }, 750); } }">
                       <video data-xv-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); const tm=s.querySelector('[data-xv-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
+                      <span data-mute-flash style="opacity:0; transition:opacity 200ms ease;" class="pointer-events-none px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[12.5px] font-bold">🔊 Sound on</span>
                     </div>
 
                     <!-- Bottom Author, Actions & Scrubber -->
@@ -13537,7 +13570,6 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                           </div>
                           <div class="flex items-center gap-4">
                             <button type="button" onclick="const s=this.closest('[data-xv-slide]'); const v=s && s.querySelector('video'); if(v){ const next = v.playbackRate===1?1.5:(v.playbackRate===1.5?2:1); v.playbackRate=next; this.textContent=next+'x'; }" class="text-[13px] font-bold tabular-nums">1x</button>
-                            <button type="button" onclick="const s=this.closest('[data-xv-slide]'); const v=s && s.querySelector('video'); if(v){ v.muted=!v.muted; this.textContent=v.muted?'🔇':'🔊'; }" class="text-[15px]">🔊</button>
                           </div>
                         </div>
                       </div>
@@ -15447,7 +15479,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       </span>
                       ${(() => {
                         const nCnt = (net.requests || []).filter(r => r && r.toId === activeVaultId).length;
-                        return nCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#1D9BF0] text-white text-[11px] font-bold tabular-nums">${nCnt}</span>` : '';
+                        return nCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#F6D365] via-[#E2B93B] to-[#C69C2B] text-[#1A1405] text-[11px] font-extrabold tabular-nums shadow-[0_1px_4px_rgba(212,175,55,0.35)]">${nCnt}</span>` : '';
                       })()}
                     </button>
                     <button type="button" data-action="open-upi-wallet" class="w-full py-3 flex items-center justify-between gap-3 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
@@ -18481,10 +18513,22 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           render();
           return;
         }
+        if (action === 'toggle-msg-requests-view') {
+          ui.msgRequestsOpen = !ui.msgRequestsOpen;
+          render();
+          return;
+        }
+        if (action === 'allow-msg-request') {
+          const reqId = btn.dataset.id;
+          if (typeof respondFriendRequest === 'function') respondFriendRequest(reqId, true);
+          ui.msgRequestsOpen = false;
+          render();
+          if (typeof showToast === 'function') showToast('Allowed into your Messages');
+          return;
+        }
         if (action === 'msg-menu-requests') {
           ui.msgFilterMenuOpen = false;
-          state.activeNav = 'notifications';
-          saveUiNavState();
+          ui.msgRequestsOpen = true;
           render();
           return;
         }
@@ -18567,7 +18611,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             state.mobileView = 'chat';
             pinChatBottom(cid);
             const c = getMergedChats().find(x => x.id === cid);
-            if (c) c.unread = 0;
+            if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
             if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); }
             markPeerRoomRead(cid);
             persistCurrentVault();
@@ -25704,6 +25748,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
         }, true);
       })();
+
   </script>
 </body>
 </html>
