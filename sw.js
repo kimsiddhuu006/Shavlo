@@ -1,5 +1,5 @@
 // shavlo Service Worker — Offline Shell Cache + Rich Web Push + Quick Reply + Background Sync
-const CACHE_NAME = 'shavlo-shell-v616';
+const CACHE_NAME = 'shavlo-shell-v637';
 const MEDIA_CACHE = 'shavlo-media-cache-v1';
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -69,22 +69,23 @@ self.addEventListener('push', (event) => {
     return;
   }
 
+  const notifData = { url: data.roomId ? ('./?chat=' + encodeURIComponent(data.roomId)) : (data.url || './'), roomId: data.roomId || '' };
+  const basicOpts = {
+    body: data.body || 'New activity',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: roomTag,
+    data: notifData
+  };
+  const richOpts = Object.assign({}, basicOpts, {
+    renotify: true,
+    vibrate: data.isCall ? [220, 120, 220, 120, 220] : [90, 40, 90],
+    actions: data.isCall ? [{ action: 'open', title: 'Answer' }, { action: 'decline', title: 'Decline' }] : []
+  });
   event.waitUntil(
-    self.registration.showNotification(data.title || 'shavlo', {
-      body: data.body || 'New activity',
-      icon: './icon-192.png',
-      badge: './icon-192.png',
-      tag: roomTag,
-      renotify: true,
-      vibrate: data.isCall ? [220, 120, 220, 120, 220] : [90, 40, 90],
-      data: { url: data.roomId ? ('./?chat=' + encodeURIComponent(data.roomId)) : (data.url || './'), roomId: data.roomId || '' },
-      actions: data.isCall
-        ? [{ action: 'open', title: 'Answer' }, { action: 'decline', title: 'Decline' }]
-        : [
-            { action: 'reply', title: 'Quick Reply', type: 'text', placeholder: 'Reply...' },
-            { action: 'mark-read', title: 'Mark Read' }
-          ]
-    })
+    self.registration.showNotification(data.title || 'shavlo', richOpts).catch(() =>
+      self.registration.showNotification(data.title || 'shavlo', basicOpts)
+    )
   );
 });
 
