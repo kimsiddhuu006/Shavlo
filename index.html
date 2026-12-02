@@ -12833,9 +12833,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 const isRepostedByMe = Boolean(r.repostedByMe || (Array.isArray(r.repostedBy) && r.repostedBy.includes(activeVaultId)));
                 const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
                 return `
-                  <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col justify-end overflow-hidden">
-                    <div data-vid-stage class="absolute inset-0 flex items-center justify-center bg-black cursor-pointer" onclick="toggleVideoPlayCenter(this)">
-                      <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="w-full h-full object-contain pointer-events-none"></video>
+                  <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
+                    <div data-vid-stage class="relative flex-1 min-h-0 w-full flex items-center justify-center bg-black overflow-hidden cursor-pointer" onclick="toggleVideoPlayCenter(this)">
+                      <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="w-full h-full object-cover pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
@@ -12843,48 +12843,49 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         <button type="button" data-ov-play onclick="toggleVideoPlayFromOverlay(this, event)" aria-label="Play or Pause" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
                         <button type="button" data-ov-mute onclick="toggleVideoMuteFromOverlay(this, event)" aria-label="Mute or Unmute" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
                       </div>
-                    </div>
+                      <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-44"></div>
+                      <div onclick="event.stopPropagation()" class="absolute inset-x-0 bottom-0 z-10 px-3.5 pb-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2.5">
+                          <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left flex-1">
+                            ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-7 h-7 text-[11px] shrink-0', 'bg-zinc-800 text-white')}
+                            <div class="min-w-0 flex items-center gap-1.5">
+                              <span class="text-[13.5px] font-medium tracking-[-0.005em] text-white shrink-0">${escapeHtml(r.authorName || 'Creator')}</span>
+                              <svg class="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                              ${r.caption ? `<span class="text-[12.5px] text-white/75 truncate">· ${escapeHtml(r.caption)}</span>` : ''}
+                            </div>
+                          </button>
+                          <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-6 px-3 rounded-full bg-white text-black text-[11.5px] font-bold shrink-0 active:scale-95 transition">Follow</button>
+                        </div>
 
-                    <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 55%, rgba(0,0,0,0) 100%);" class="scroll-low-bar relative z-10 pt-8 px-3.5 space-y-1.5 md:pb-4">
-                      <div class="flex items-center justify-between gap-2.5">
-                        <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left flex-1">
-                          ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-7 h-7 text-[11px] shrink-0', 'bg-zinc-800 text-white')}
-                          <div class="min-w-0 flex items-center gap-1.5">
-                            <span class="text-[13.5px] font-medium tracking-[-0.005em] text-white shrink-0">${escapeHtml(r.authorName || 'Creator')}</span>
-                            <svg class="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
-                            ${r.caption ? `<span class="text-[12.5px] text-white/75 truncate">· ${escapeHtml(r.caption)}</span>` : ''}
-                          </div>
-                        </button>
-                        <button type="button" data-action="open-about-account" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-6 px-3 rounded-full bg-white text-black text-[11.5px] font-bold shrink-0 active:scale-95 transition">Follow</button>
-                      </div>
-
-                      <div class="flex items-center justify-between gap-2">
-                        <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white active:scale-95 transition">
-                          ${icon('messages', 'w-4 h-4')}
-                          ${comments.length > 0 ? `<span class="tabular-nums">${comments.length}</span>` : ''}
-                        </button>
-                        <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold ${isRepostedByMe ? 'text-[#00BA7C]' : 'text-white'} active:scale-95 transition">
-                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                          <span class="tabular-nums">${repostCount}</span>
-                        </button>
-                        <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold ${r.likedByMe ? 'text-rose-400' : 'text-white'} active:scale-95 transition">
-                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                          <span class="tabular-nums">${Number(r.likes || 0)}</span>
-                        </button>
-                        <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center justify-center ${isSaved ? 'text-[#1D9BF0]' : 'text-white'} active:scale-95 transition">
-                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                        </button>
-                        <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center justify-center text-white active:scale-95 transition">
-                          ${icon('share', 'w-4 h-4')}
-                        </button>
-                      </div>
-
-                      <div class="pt-1">
-                        <div class="w-full h-[2.5px] rounded-full bg-white/25 overflow-hidden">
-                          <div data-st-bar style="transform:scaleX(0); transform-origin:left; will-change:transform;" class="w-full h-full bg-white"></div>
+                        <div class="flex items-center justify-between gap-2">
+                          <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold text-white active:scale-95 transition">
+                            ${icon('messages', 'w-4 h-4')}
+                            ${comments.length > 0 ? `<span class="tabular-nums">${comments.length}</span>` : ''}
+                          </button>
+                          <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold ${isRepostedByMe ? 'text-[#00BA7C]' : 'text-white'} active:scale-95 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                            <span class="tabular-nums">${repostCount}</span>
+                          </button>
+                          <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" class="h-8 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[12.5px] font-bold ${r.likedByMe ? 'text-rose-400' : 'text-white'} active:scale-95 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            <span class="tabular-nums">${Number(r.likes || 0)}</span>
+                          </button>
+                          <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center justify-center ${isSaved ? 'text-[#1D9BF0]' : 'text-white'} active:scale-95 transition">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                          </button>
+                          <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center justify-center text-white active:scale-95 transition">
+                            ${icon('share', 'w-4 h-4')}
+                          </button>
                         </div>
                       </div>
                     </div>
+
+                    <div class="shrink-0 w-full bg-black">
+                      <div class="w-full h-[2.5px] bg-white/20 backdrop-blur-md overflow-hidden">
+                        <div data-st-bar style="transform:scaleX(0); transform-origin:left; will-change:transform;" class="w-full h-full bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.45)]"></div>
+                      </div>
+                    </div>
+                    <div style="height:max(5.15rem, calc(env(safe-area-inset-bottom) + 4.45rem));" class="shrink-0 w-full bg-gradient-to-b from-black/95 to-black md:h-2"></div>
                   </section>
                 `;
               }).join('')}
@@ -13620,7 +13621,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
                     <!-- Full-bleed Video (Tap screen for Play/Pause + Mute) -->
                     <div data-vid-stage class="absolute inset-0 flex items-center justify-center bg-black cursor-pointer" onclick="toggleVideoPlayCenter(this)">
-                      <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="w-full h-full object-contain pointer-events-none"></video>
+                      <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="w-full h-full object-cover pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
@@ -13672,8 +13673,8 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
                       <!-- Scrubber -->
                       <div class="pt-1">
-                        <div class="w-full h-[2.5px] rounded-full bg-white/25 overflow-hidden">
-                          <div data-xv-bar style="transform:scaleX(0); transform-origin:left; will-change:transform;" class="w-full h-full bg-white"></div>
+                        <div class="w-full h-[2.5px] rounded-full bg-white/20 backdrop-blur-md overflow-hidden">
+                          <div data-xv-bar style="transform:scaleX(0); transform-origin:left; will-change:transform;" class="w-full h-full bg-white/90 shadow-[0_0_8px_rgba(255,255,255,0.45)]"></div>
                         </div>
                       </div>
                     </div>
@@ -15475,7 +15476,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       ` : ''}
                       ${draft.videoUrl ? `
                         <div data-action="open-media-editor" data-kind="video" data-target="social" class="mt-3 relative rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black aspect-[9/12] max-h-72 cursor-pointer group">
-                          <video src="${escapeHtml(draft.videoUrl)}" autoplay muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full h-full object-contain pointer-events-none"></video>
+                          <video src="${escapeHtml(draft.videoUrl)}" autoplay muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full h-full object-cover pointer-events-none"></video>
                           <span class="pointer-events-none absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[12px] font-bold">Edit video</span>
                           <button type="button" data-action="clear-social-media" onclick="event.stopPropagation()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/65 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
                         </div>
@@ -17633,7 +17634,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         host.className = `absolute right-3 sm:right-6 z-30 ${_peekExpanded ? 'w-[300px] sm:w-[360px]' : 'w-[184px] sm:w-[220px]'} rounded-2xl overflow-hidden bg-[#09090C]/90 backdrop-blur-2xl border border-white/20 shadow-[0_18px_42px_-8px_rgba(0,0,0,0.65)] transition-all duration-200`;
         host.innerHTML = `
           <div class="relative aspect-video bg-black">
-            <video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture webkit-playsinline id="screen-peek-video" autoplay playsinline muted class="w-full h-full object-contain pointer-events-none"></video>
+            <video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture webkit-playsinline id="screen-peek-video" autoplay playsinline muted class="w-full h-full object-cover pointer-events-none"></video>
             <div class="absolute top-1.5 left-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-[10px] font-bold text-white">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span class="truncate max-w-[96px]">${_peekIsSharer ? 'Sharing Peek' : escapeHtml(_peekPeerName || 'Live Peek')}</span>
