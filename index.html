@@ -854,7 +854,7 @@
       animation: shavloXFeedPop 1.15s 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .scroll-low-bar {
-      padding-bottom: max(4.1rem, calc(env(safe-area-inset-bottom) + 3.2rem));
+      padding-bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4.95rem));
       transition: padding-bottom 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     body.dock-shrunk .scroll-low-bar {
@@ -9525,7 +9525,7 @@
                 return `
                   <button type="button" data-action="nav" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative flex items-center justify-center w-full h-[48px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}">
                     ${icon(it.ico, 'w-[25px] h-[25px]')}
-                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? '' : 'hidden '}absolute top-2.5 right-[calc(50%-16px)] w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white/80 dark:ring-[#1C1C22]"></span>
+                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-20px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm">${it.badge > 0 ? (it.badge > 99 ? '99+' : it.badge) : ''}</span>
                   </button>
                 `;
               }).join('')}
@@ -9572,8 +9572,9 @@
             const bEl = btn.querySelector(`[data-dock-badge="${id}"]`);
             if (bEl) {
               const cnt = badges[id] || 0;
-              if (bEl.textContent !== '') bEl.textContent = '';
-              const bCls = `${cnt > 0 ? '' : 'hidden '}absolute top-2.5 right-[calc(50%-16px)] w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white/80 dark:ring-[#1C1C22]`;
+              const txt = cnt > 0 ? (cnt > 99 ? '99+' : String(cnt)) : '';
+              if (bEl.textContent !== txt) bEl.textContent = txt;
+              const bCls = `${cnt > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-20px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm`;
               if (bEl.className !== bCls) bEl.className = bCls;
             }
           }
@@ -10674,8 +10675,11 @@
                         </div>
                         ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[1.35] tracking-[-0.01em] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
-                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 relative rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black cursor-pointer group">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}" autoplay preload="metadata" muted loop playsinline webkit-playsinline class="w-full h-auto max-h-[580px] object-contain bg-black block pointer-events-none"></video>
+                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 relative rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black cursor-pointer group min-h-[200px]">
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 6) ? `src="${escapeHtml(r.videoUrl)}" autoplay preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} muted loop playsinline webkit-playsinline style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[580px] object-contain bg-black block pointer-events-none"></video>
+                            <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
+                              <span class="w-8 h-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
+                            </div>
                           </div>
                         ` : (Array.isArray(r.photoUrls) && r.photoUrls.length > 1) ? `
                           ${(() => {
@@ -12708,30 +12712,100 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         `;
       }
 
-      function toggleVideoMuteCenter(boxEl) {
-        if (!boxEl) return;
-        const v = boxEl.querySelector('video');
-        const ind = boxEl.querySelector('[data-mute-flash]');
-        if (!v) return;
-        v.muted = !v.muted;
-        if (!v.muted && v.paused) v.play().catch(() => {});
-        if (ind) {
-          ind.innerHTML = v.muted
+      function syncVideoOverlayIcons(boxEl, v) {
+        if (!boxEl || !v) return;
+        const playBtn = boxEl.querySelector('[data-ov-play]');
+        const muteBtn = boxEl.querySelector('[data-ov-mute]');
+        if (playBtn) {
+          playBtn.innerHTML = v.paused
+            ? '<svg class="w-6 h-6 translate-x-[1px]" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+            : '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+        }
+        if (muteBtn) {
+          muteBtn.innerHTML = v.muted
             ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
             : '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-          ind.style.opacity = '1';
-          ind.style.transform = 'scale(1)';
-          clearTimeout(ind._t);
-          ind._t = setTimeout(() => {
-            ind.style.opacity = '0';
-            ind.style.transform = 'scale(0.8)';
-          }, 750);
         }
       }
 
+      function showVideoOverlay(boxEl, autoHideMs) {
+        if (!boxEl) return;
+        const ov = boxEl.querySelector('[data-center-controls]');
+        const v = boxEl.querySelector('video');
+        if (!ov || !v) return;
+        syncVideoOverlayIcons(boxEl, v);
+        clearTimeout(ov._t);
+        ov.style.opacity = '1';
+        ov.style.transform = 'scale(1)';
+        ov.style.pointerEvents = 'auto';
+        if (autoHideMs > 0) {
+          ov._t = setTimeout(() => {
+            ov.style.opacity = '0';
+            ov.style.transform = 'scale(0.88)';
+            ov.style.pointerEvents = 'none';
+          }, autoHideMs);
+        }
+      }
+
+      function hideVideoOverlay(boxEl, delayMs) {
+        if (!boxEl) return;
+        const ov = boxEl.querySelector('[data-center-controls]');
+        if (!ov) return;
+        clearTimeout(ov._t);
+        const doHide = () => {
+          ov.style.opacity = '0';
+          ov.style.transform = 'scale(0.88)';
+          ov.style.pointerEvents = 'none';
+        };
+        if (delayMs > 0) ov._t = setTimeout(doHide, delayMs);
+        else doHide();
+      }
+
+      function toggleVideoPlayCenter(boxEl) {
+        if (!boxEl) return;
+        const v = boxEl.querySelector('video');
+        if (!v) return;
+        if (v.paused) {
+          v.play().catch(() => {});
+          showVideoOverlay(boxEl, 1500);
+        } else {
+          v.pause();
+          showVideoOverlay(boxEl, 0);
+        }
+      }
+
+      function toggleVideoPlayFromOverlay(btnEl, event) {
+        if (event) { event.stopPropagation(); event.preventDefault(); }
+        const boxEl = btnEl && btnEl.closest('[data-vid-stage]');
+        if (!boxEl) return;
+        const v = boxEl.querySelector('video');
+        if (!v) return;
+        if (v.paused) {
+          v.play().catch(() => {});
+          showVideoOverlay(boxEl, 1100);
+        } else {
+          v.pause();
+          showVideoOverlay(boxEl, 0);
+        }
+      }
+
+      function toggleVideoMuteFromOverlay(btnEl, event) {
+        if (event) { event.stopPropagation(); event.preventDefault(); }
+        const boxEl = btnEl && btnEl.closest('[data-vid-stage]');
+        if (!boxEl) return;
+        const v = boxEl.querySelector('video');
+        if (!v) return;
+        v.muted = !v.muted;
+        if (!v.muted) {
+          v.volume = 1;
+          if (v.paused) v.play().catch(() => {});
+        }
+        syncVideoOverlayIcons(boxEl, v);
+        hideVideoOverlay(boxEl, 220);
+      }
       function renderReelsScrollTab() {
         const allVideos = (typeof getScrollReelsList === 'function') ? getScrollReelsList().filter(x => x && x.videoUrl) : [];
-        const list = allVideos.length > 1 ? [...allVideos, ...allVideos, ...allVideos] : allVideos;
+        const list = allVideos;
         const savedMap = (state && state.savedSocialIds) || {};
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#000000] text-white overflow-hidden">
@@ -12744,7 +12818,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </button>
             </header>
 
-            <div id="scroll-tab-snap" data-st-cycle="${allVideos.length}" class="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory no-scrollbar">
+            <div id="scroll-tab-snap" style="overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;" class="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory no-scrollbar">
               ${list.length === 0 ? `
                 <div class="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-3">
                   <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center">${icon('scroll', 'w-6 h-6')}</div>
@@ -12760,9 +12834,15 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
                 return `
                   <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col justify-end overflow-hidden">
-                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="toggleVideoMuteCenter(this)">
-                      <video data-st-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); const tm=s.querySelector('[data-st-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
-                      <span data-mute-flash style="opacity:0; transform:scale(0.8); transition:opacity 200ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="pointer-events-none w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl text-white flex items-center justify-center"></span>
+                    <div data-vid-stage class="absolute inset-0 flex items-center justify-center bg-black cursor-pointer" onclick="toggleVideoPlayCenter(this)">
+                      <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="w-full h-full object-contain pointer-events-none"></video>
+                      <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
+                      </div>
+                      <div data-center-controls style="opacity:0; transform:scale(0.88); pointer-events:none; transition:opacity 180ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="relative z-10 flex items-center gap-3.5">
+                        <button type="button" data-ov-play onclick="toggleVideoPlayFromOverlay(this, event)" aria-label="Play or Pause" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
+                        <button type="button" data-ov-mute onclick="toggleVideoMuteFromOverlay(this, event)" aria-label="Mute or Unmute" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
+                      </div>
                     </div>
 
                     <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 55%, rgba(0,0,0,0) 100%);" class="scroll-low-bar relative z-10 pt-8 px-3.5 space-y-1.5 md:pb-4">
@@ -12799,18 +12879,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         </button>
                       </div>
 
-                      <div class="space-y-1.5 pt-0.5">
-                        <div class="w-full h-[2px] rounded-full bg-white/25 overflow-hidden">
-                          <div data-st-bar style="width:0%" class="h-full bg-white transition-[width] duration-100"></div>
-                        </div>
-                        <div class="flex items-center justify-between text-[12px] font-bold text-white/90">
-                          <div class="flex items-center gap-3">
-                            <button type="button" data-st-playbtn onclick="const s=this.closest('[data-st-slide]'); const v=s && s.querySelector('video'); if(v){ if(v.paused){ v.play().catch(()=>{}); this.textContent='❚❚'; } else { v.pause(); this.textContent='▶'; } }" class="w-5 h-5 flex items-center justify-center text-[11px]">❚❚</button>
-                            <span data-st-time class="tabular-nums text-white/75">-0:00</span>
-                          </div>
-                          <div class="flex items-center gap-3.5">
-                            <button type="button" onclick="const s=this.closest('[data-st-slide]'); const v=s && s.querySelector('video'); if(v){ const next=v.playbackRate===1?1.5:(v.playbackRate===1.5?2:1); v.playbackRate=next; this.textContent=next+'x'; }" class="tabular-nums">1x</button>
-                          </div>
+                      <div class="pt-1">
+                        <div class="w-full h-[2.5px] rounded-full bg-white/25 overflow-hidden">
+                          <div data-st-bar style="transform:scaleX(0); transform-origin:left; will-change:transform;" class="w-full h-full bg-white"></div>
                         </div>
                       </div>
                     </div>
@@ -12822,10 +12893,26 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         `;
       }
 
+      function hydrateLazyVideo(v, auto) {
+        if (!v) return;
+        if (!v.getAttribute('src') && v.dataset && v.dataset.src) {
+          v.preload = auto ? 'auto' : 'metadata';
+          v.src = v.dataset.src;
+        }
+        if (v.readyState >= 2) {
+          const l = v.parentElement && v.parentElement.querySelector('[data-vid-loader]');
+          if (l) l.style.display = 'none';
+        }
+      }
+
       function initFeedInlineVideoObserver() {
         if (window._feedInlineObs) {
           try { window._feedInlineObs.disconnect(); } catch (_) {}
           window._feedInlineObs = null;
+        }
+        if (window._feedHydrateObs) {
+          try { window._feedHydrateObs.disconnect(); } catch (_) {}
+          window._feedHydrateObs = null;
         }
         const feed = document.getElementById('scroll-reels-feed');
         if (!feed) return;
@@ -12838,6 +12925,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             v.playsInline = true;
             const r = v.getBoundingClientRect();
             if (r.height > 0 && r.bottom > feedRect.top + 10 && r.top < feedRect.bottom - 10) {
+              hydrateLazyVideo(v, true);
               v.play().catch(() => {});
             } else {
               try { v.pause(); } catch (_) {}
@@ -12850,25 +12938,35 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           feed.addEventListener('touchstart', playVisible, { passive: true, once: true });
         }
         if (typeof IntersectionObserver !== 'undefined') {
+          const hObs = new IntersectionObserver((entries) => {
+            entries.forEach(en => {
+              if (en.isIntersecting) hydrateLazyVideo(en.target, true);
+            });
+          }, { root: feed, rootMargin: '450px 0px', threshold: 0.01 });
           const obs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
               const v = en.target;
               if (en.isIntersecting && en.intersectionRatio >= 0.25) {
                 v.muted = true;
                 v.playsInline = true;
+                hydrateLazyVideo(v, true);
                 v.play().catch(() => {});
               } else {
                 try { v.pause(); } catch (_) {}
               }
             });
-          }, { root: feed, threshold: [0.25] });
-          vids.forEach(v => obs.observe(v));
+          }, { root: feed, threshold: [0, 0.25, 0.6] });
+          vids.forEach(v => { hObs.observe(v); obs.observe(v); });
+          window._feedHydrateObs = hObs;
           window._feedInlineObs = obs;
         }
       }
-
       function initScrollTabObserver() {
         if (typeof window._setDockShrunk === 'function') window._setDockShrunk(false);
+        if (window._scrollTabObs) {
+          try { window._scrollTabObs.disconnect(); } catch (_) {}
+          window._scrollTabObs = null;
+        }
         const scroller = document.getElementById('scroll-tab-snap');
         if (!scroller) return;
         const slides = Array.from(scroller.querySelectorAll('[data-st-slide]'));
@@ -12876,22 +12974,24 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const obs = new IntersectionObserver((entries) => {
           entries.forEach(en => {
             const v = en.target.querySelector('video');
-            const pb = en.target.querySelector('[data-st-playbtn]');
             if (!v) return;
             if (en.isIntersecting && en.intersectionRatio >= 0.65) {
+              hydrateLazyVideo(v, true);
               v.play().catch(() => {});
-              if (pb) pb.textContent = '❚❚';
+              const idx = slides.indexOf(en.target);
+              if (idx >= 0) {
+                if (slides[idx + 1]) hydrateLazyVideo(slides[idx + 1].querySelector('video'), true);
+                if (slides[idx + 2]) hydrateLazyVideo(slides[idx + 2].querySelector('video'), false);
+              }
             } else {
-              v.pause();
-              if (pb) pb.textContent = '▶';
+              try { v.pause(); } catch (_) {}
             }
           });
         }, { root: scroller, threshold: [0.65] });
         slides.forEach(sl => obs.observe(sl));
-        const cycleLen = Number(scroller.dataset.stCycle || 0);
+        window._scrollTabObs = obs;
         if (!scroller._boundLoop) {
           scroller._boundLoop = true;
-          let loopTimer = null;
           let lastY = 0;
           scroller.addEventListener('scroll', () => {
             const y = scroller.scrollTop;
@@ -12906,24 +13006,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               }
             }
             lastY = y;
-            if (cycleLen > 1) {
-              clearTimeout(loopTimer);
-              loopTimer = setTimeout(() => {
-                const h = scroller.clientHeight || 0;
-                if (!h) return;
-                const cycleH = cycleLen * h;
-                if (scroller.scrollTop >= cycleH * 2 - (h * 0.25)) {
-                  scroller.style.scrollSnapType = 'none';
-                  scroller.scrollTop -= cycleH;
-                  void scroller.offsetHeight;
-                  scroller.style.scrollSnapType = '';
-                }
-              }, 90);
-            }
           }, { passive: true });
         }
       }
-
       function renderNotificationsTab() {
         const net = getNetwork();
         const myCode = (state && state.userProfile && state.userProfile.friendCode) || '';
@@ -13509,7 +13594,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
         return `
           <div id="x-video-feed-modal" class="fixed inset-0 z-50 bg-black text-white flex flex-col overflow-hidden">
-            <div id="x-video-snap-scroller" class="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory no-scrollbar">
+            <div id="x-video-snap-scroller" style="overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;" class="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory no-scrollbar">
               ${loopList.length === 0 ? `
                 <div class="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-3">
                   <p class="text-[16px] font-bold">No videos available</p>
@@ -13533,10 +13618,16 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       </button>
                     </div>
 
-                    <!-- Full-bleed Video (Tap screen to Mute/Unmute) -->
-                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="toggleVideoMuteCenter(this)">
-                      <video data-xv-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); const tm=s.querySelector('[data-xv-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
-                      <span data-mute-flash style="opacity:0; transform:scale(0.8); transition:opacity 200ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="pointer-events-none w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl text-white flex items-center justify-center"></span>
+                    <!-- Full-bleed Video (Tap screen for Play/Pause + Mute) -->
+                    <div data-vid-stage class="absolute inset-0 flex items-center justify-center bg-black cursor-pointer" onclick="toggleVideoPlayCenter(this)">
+                      <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="transform:translate3d(0,0,0);" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="w-full h-full object-contain pointer-events-none"></video>
+                      <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
+                      </div>
+                      <div data-center-controls style="opacity:0; transform:scale(0.88); pointer-events:none; transition:opacity 180ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="relative z-10 flex items-center gap-3.5">
+                        <button type="button" data-ov-play onclick="toggleVideoPlayFromOverlay(this, event)" aria-label="Play or Pause" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
+                        <button type="button" data-ov-mute onclick="toggleVideoMuteFromOverlay(this, event)" aria-label="Mute or Unmute" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
+                      </div>
                     </div>
 
                     <!-- Bottom Author, Actions & Scrubber -->
@@ -13579,19 +13670,10 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         </button>
                       </div>
 
-                      <!-- Scrubber & Playback Controls -->
-                      <div class="space-y-2 pt-1">
+                      <!-- Scrubber -->
+                      <div class="pt-1">
                         <div class="w-full h-[2.5px] rounded-full bg-white/25 overflow-hidden">
-                          <div data-xv-bar style="width:0%" class="h-full bg-white transition-[width] duration-100"></div>
-                        </div>
-                        <div class="flex items-center justify-between text-[13px] font-bold text-white/90">
-                          <div class="flex items-center gap-3.5">
-                            <button type="button" data-xv-playbtn onclick="const s=this.closest('[data-xv-slide]'); const v=s && s.querySelector('video'); if(v){ if(v.paused){ v.play().catch(()=>{}); this.textContent='❚❚'; } else { v.pause(); this.textContent='▶'; } }" class="w-6 h-6 flex items-center justify-center text-[13px]">❚❚</button>
-                            <span data-xv-time class="tabular-nums text-white/75 text-[12.5px]">-0:00</span>
-                          </div>
-                          <div class="flex items-center gap-4">
-                            <button type="button" onclick="const s=this.closest('[data-xv-slide]'); const v=s && s.querySelector('video'); if(v){ const next = v.playbackRate===1?1.5:(v.playbackRate===1.5?2:1); v.playbackRate=next; this.textContent=next+'x'; }" class="text-[13px] font-bold tabular-nums">1x</button>
-                          </div>
+                          <div data-xv-bar style="transform:scaleX(0); transform-origin:left; will-change:transform;" class="w-full h-full bg-white"></div>
                         </div>
                       </div>
                     </div>
@@ -13611,14 +13693,17 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const obs = new IntersectionObserver((entries) => {
           entries.forEach(en => {
             const v = en.target.querySelector('video');
-            const pb = en.target.querySelector('[data-xv-playbtn]');
             if (!v) return;
             if (en.isIntersecting && en.intersectionRatio >= 0.65) {
+              hydrateLazyVideo(v, true);
               v.play().catch(() => {});
-              if (pb) pb.textContent = '❚❚';
+              const idx = slides.indexOf(en.target);
+              if (idx >= 0) {
+                if (slides[idx + 1]) hydrateLazyVideo(slides[idx + 1].querySelector('video'), true);
+                if (slides[idx + 2]) hydrateLazyVideo(slides[idx + 2].querySelector('video'), false);
+              }
             } else {
               v.pause();
-              if (pb) pb.textContent = '▶';
             }
           });
         }, { root: scroller, threshold: [0.65] });
@@ -18759,6 +18844,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           ui.mediaFilter = btn.dataset.filter;
           renderModal();
         } else if (action === 'open-video-feed') {
+          document.querySelectorAll('video[data-feed-inline-video]').forEach(v => { try { v.pause(); } catch (_) {} });
           ui.activeVideoFeedId = btn.dataset.id || '';
           ui.modal = 'videoFeedPlayer';
           renderModal();
