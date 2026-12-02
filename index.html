@@ -12708,6 +12708,27 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         `;
       }
 
+      function toggleVideoMuteCenter(boxEl) {
+        if (!boxEl) return;
+        const v = boxEl.querySelector('video');
+        const ind = boxEl.querySelector('[data-mute-flash]');
+        if (!v) return;
+        v.muted = !v.muted;
+        if (!v.muted && v.paused) v.play().catch(() => {});
+        if (ind) {
+          ind.innerHTML = v.muted
+            ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+            : '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+          ind.style.opacity = '1';
+          ind.style.transform = 'scale(1)';
+          clearTimeout(ind._t);
+          ind._t = setTimeout(() => {
+            ind.style.opacity = '0';
+            ind.style.transform = 'scale(0.8)';
+          }, 750);
+        }
+      }
+
       function renderReelsScrollTab() {
         const allVideos = (typeof getScrollReelsList === 'function') ? getScrollReelsList().filter(x => x && x.videoUrl) : [];
         const list = allVideos.length > 1 ? [...allVideos, ...allVideos, ...allVideos] : allVideos;
@@ -12739,9 +12760,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
                 return `
                   <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col justify-end overflow-hidden">
-                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="const v=this.querySelector('video'); const ind=this.querySelector('[data-mute-flash]'); if(v){ v.muted=!v.muted; if(!v.muted && v.paused) v.play().catch(()=>{}); if(ind){ ind.textContent=v.muted?'🔇 Muted':'🔊 Sound on'; ind.style.opacity='1'; clearTimeout(ind._t); ind._t=setTimeout(()=>{ ind.style.opacity='0'; }, 750); } }">
+                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="toggleVideoMuteCenter(this)">
                       <video data-st-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); const tm=s.querySelector('[data-st-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
-                      <span data-mute-flash style="opacity:0; transition:opacity 200ms ease;" class="pointer-events-none px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[12.5px] font-bold">🔇 Muted</span>
+                      <span data-mute-flash style="opacity:0; transform:scale(0.8); transition:opacity 200ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="pointer-events-none w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl text-white flex items-center justify-center"></span>
                     </div>
 
                     <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 55%, rgba(0,0,0,0) 100%);" class="scroll-low-bar relative z-10 pt-8 px-3.5 space-y-1.5 md:pb-4">
@@ -13513,9 +13534,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                     </div>
 
                     <!-- Full-bleed Video (Tap screen to Mute/Unmute) -->
-                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="const v=this.querySelector('video'); const ind=this.querySelector('[data-mute-flash]'); if(v){ v.muted=!v.muted; if(!v.muted && v.paused) v.play().catch(()=>{}); if(ind){ ind.textContent=v.muted?'🔇 Muted':'🔊 Sound on'; ind.style.opacity='1'; clearTimeout(ind._t); ind._t=setTimeout(()=>{ ind.style.opacity='0'; }, 750); } }">
+                    <div class="absolute inset-0 flex items-center justify-center bg-black" onclick="toggleVideoMuteCenter(this)">
                       <video data-xv-video src="${escapeHtml(r.videoUrl)}" ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" preload="${sIdx < 3 ? 'auto' : 'metadata'}" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); const tm=s.querySelector('[data-xv-time]'); if(bar && this.duration){ bar.style.width=((this.currentTime/this.duration)*100)+'%'; } if(tm && this.duration){ const rem=Math.max(0, Math.ceil(this.duration-this.currentTime)); const m=Math.floor(rem/60); const sec=String(rem%60).padStart(2,'0'); tm.textContent='-'+m+':'+sec; }" class="w-full h-full object-contain pointer-events-none"></video>
-                      <span data-mute-flash style="opacity:0; transition:opacity 200ms ease;" class="pointer-events-none px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[12.5px] font-bold">🔊 Sound on</span>
+                      <span data-mute-flash style="opacity:0; transform:scale(0.8); transition:opacity 200ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="pointer-events-none w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl text-white flex items-center justify-center"></span>
                     </div>
 
                     <!-- Bottom Author, Actions & Scrubber -->
@@ -15443,113 +15464,94 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const net = getNetwork();
           const friendsCnt = (net.friendships || []).filter(f => f && Array.isArray(f.users) && f.users.includes(activeVaultId)).length;
           const postsCnt = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && (!r.authorId || r.authorId === activeVaultId)).length;
+          const pendingReqs = (net.requests || []).filter(r => r && r.toId === activeVaultId).length;
           const handle = '@' + String(u.name || 'shavlo').replace(/\s+/g, '');
           root.innerHTML = `
             <div data-action="close-modal-backdrop" class="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex justify-start overflow-hidden">
-              <aside style="padding-top:max(1.15rem, env(safe-area-inset-top)); padding-bottom:max(1.5rem, env(safe-area-inset-bottom));" class="animate-slide-left w-[82%] max-w-[320px] h-full bg-white dark:bg-[#0B0B0D] text-ink dark:text-white shadow-2xl border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between overflow-y-auto thin-scroll px-6">
+              <aside style="padding-top:max(1.25rem, env(safe-area-inset-top)); padding-bottom:max(1.5rem, env(safe-area-inset-bottom));" class="animate-slide-left w-[82%] max-w-[320px] h-full bg-white/95 dark:bg-[#0B0B0D]/95 backdrop-blur-2xl text-[#0F1419] dark:text-[#E7E9EA] shadow-2xl border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between overflow-y-auto thin-scroll px-6">
                 <div class="space-y-6">
                   <div class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                      <button type="button" data-action="open-modal" data-modal="igProfile" class="w-12 h-12 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 active:scale-95 transition">
+                    <div class="flex items-center justify-between gap-2">
+                      <button type="button" data-action="open-modal" data-modal="igProfile" class="w-12 h-12 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 active:scale-95 transition shrink-0">
                         ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-12 h-12 text-[16px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
                       </button>
-                      <button type="button" data-action="open-friends-hub" title="Friends &amp; Requests" class="w-9 h-9 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-ink dark:text-white flex items-center justify-center transition">
-                        ${icon('userAdd', 'w-5 h-5')}
-                      </button>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" data-action="open-friends-hub" title="Friend Requests &amp; Add Friends" class="relative w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/[0.10] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
+                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/>
+                            <line x1="23" y1="11" x2="17" y2="11"/>
+                          </svg>
+                          ${pendingReqs > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1D9BF0] text-white text-[10.5px] font-extrabold leading-[18px] text-center shadow-sm tabular-nums">${pendingReqs > 9 ? '9+' : pendingReqs}</span>` : ''}
+                        </button>
+                        <button type="button" data-action="toggle-theme" title="${state.darkMode ? 'Light mode' : 'Dark mode'}" class="w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/[0.10] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
+                          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
+                            ${state.darkMode
+                              ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+                              : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'}
+                          </svg>
+                        </button>
+                      </div>
                     </div>
                     <div>
-                      <div class="title-display text-[17.5px] font-extrabold tracking-[-0.02em] text-ink dark:text-white leading-snug truncate">${escapeHtml(u.name || 'Member')}</div>
-                      <div class="text-[13.5px] text-muted truncate">${escapeHtml(handle)}</div>
+                      <div class="title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-white leading-snug truncate">${escapeHtml(u.name || 'Member')}</div>
+                      <div class="text-[13.5px] font-medium text-muted truncate">${escapeHtml(handle)}</div>
                     </div>
                     <div class="flex items-center gap-4 text-[13.5px] pt-0.5">
-                      <span><strong class="font-bold text-ink dark:text-white tabular-nums">${friendsCnt}</strong> <span class="text-muted">Friends</span></span>
-                      <span><strong class="font-bold text-ink dark:text-white tabular-nums">${postsCnt}</strong> <span class="text-muted">Posts</span></span>
+                      <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${friendsCnt}</strong> <span class="text-muted">Friends</span></span>
+                      <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${postsCnt}</strong> <span class="text-muted">Posts</span></span>
                     </div>
                   </div>
 
                   <nav class="space-y-1">
-                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('you', 'w-[22px] h-[22px]')}
+                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Profile</span>
+                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="drawer-nav" data-nav="notifications" class="w-full py-3 flex items-center justify-between gap-3 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      <span class="flex items-center gap-4">
-                        ${icon('bell', 'w-[22px] h-[22px]')}
-                        <span>Notifications</span>
-                      </span>
-                      ${(() => {
-                        const nCnt = (net.requests || []).filter(r => r && r.toId === activeVaultId).length;
-                        return nCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#F6D365] via-[#E2B93B] to-[#C69C2B] text-[#1A1405] text-[11px] font-extrabold tabular-nums shadow-[0_1px_4px_rgba(212,175,55,0.35)]">${nCnt}</span>` : '';
-                      })()}
+                    <button type="button" data-action="open-upi-wallet" class="w-full py-2 flex items-center justify-between gap-3 text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                      <span>UPI</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#FEF0DA] dark:bg-[#FBBF24]/20 text-[#D97706] dark:text-[#FBBF24] text-[11px] font-extrabold tracking-normal">Soon</span>
                     </button>
-                    <button type="button" data-action="open-upi-wallet" class="w-full py-3 flex items-center justify-between gap-3 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      <span class="flex items-center gap-4">
-                        <span class="w-[22px] h-[22px] flex items-center justify-center font-bold text-[19px]">₹</span>
-                        <span>UPI</span>
-                      </span>
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#3F89F6]/12 text-[#3F89F6] text-[11.5px] font-bold tabular-nums">${formatRupees(state.wallet ? state.wallet.balance : 0)}</span>
+                    <button type="button" data-action="open-modal" data-modal="cryptoWallet" class="w-full py-2 flex items-center justify-between gap-3 text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                      <span>Crypto Wallet</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#FEF0DA] dark:bg-[#FBBF24]/20 text-[#D97706] dark:text-[#FBBF24] text-[11px] font-extrabold tracking-normal">Soon</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="cryptoWallet" class="w-full py-3 flex items-center justify-between gap-3 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      <span class="flex items-center gap-4">
-                        <span class="w-[22px] h-[22px] flex items-center justify-center text-[#C6A76D]">
-                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 7v10l8 5 8-5V7l-8-5z"/><path d="M12 22V12"/><path d="M20 7l-8 5-8-5"/></svg>
-                        </span>
-                        <span>Crypto Wallet</span>
-                      </span>
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#C6A76D]/15 text-[#9A7B3E] dark:text-[#E2C992] text-[11px] font-bold">Web3</span>
-                    </button>
-                    <button type="button" data-action="open-upi-history" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('star', 'w-[22px] h-[22px]')}
-                      <span>History</span>
-                    </button>
-                    <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('calls', 'w-[22px] h-[22px]')}
+                    <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Calls</span>
+                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="drawer-nav" data-nav="library" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('book', 'w-[22px] h-[22px]')}
-                      <span>Library</span>
-                    </button>
-                    <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('sparkle', 'w-[22px] h-[22px] text-[#C6A76D]')}
-                      <span>Connections</span>
-                    </button>
-                    <button type="button" data-action="drawer-nav" data-nav="rooms" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('groups', 'w-[22px] h-[22px]')}
-                      <span>Rooms</span>
-                    </button>
-                    <button type="button" data-action="open-secret-vault" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('lock', 'w-[22px] h-[22px]')}
+                    <button type="button" data-action="open-secret-vault" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Secret Vault</span>
+                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full py-3 flex items-center gap-4 text-left text-[17px] font-bold text-ink dark:text-white hover:opacity-75 transition">
-                      ${icon('play', 'w-[22px] h-[22px]')}
+                    <button type="button" data-action="drawer-nav" data-nav="library" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                      <span>Library</span>
+                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                    </button>
+                    <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                      <span>Connections</span>
+                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                    </button>
+                    <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Games</span>
+                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                    </button>
+                    <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full py-2 flex items-center justify-between gap-3 text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                      <span>Gemini</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#E8F4FD] dark:bg-[#1D9BF0]/20 text-[#1D9BF0] text-[11px] font-extrabold tracking-normal">AI</span>
                     </button>
                   </nav>
                 </div>
 
-                <div class="pt-4 mt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-1">
-                  <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full py-2.5 flex items-center justify-between gap-3 text-left text-[15.5px] font-semibold text-ink dark:text-white hover:opacity-75 transition">
-                    <span class="flex items-center gap-4">
-                      <span class="text-[#3F89F6]">${icon('sparkle', 'w-5 h-5')}</span>
-                      <span>Gemini</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full bg-[#3F89F6]/12 text-[#3F89F6] text-[11px] font-bold">AI</span>
-                  </button>
-                  <button type="button" data-action="menu-go-settings" class="w-full py-2.5 flex items-center gap-4 text-left text-[15.5px] font-semibold text-ink dark:text-white hover:opacity-75 transition">
-                    ${icon('settings', 'w-5 h-5')}
-                    <span>Settings and privacy</span>
-                  </button>
-                  <button type="button" data-action="toggle-theme" class="w-full py-2.5 flex items-center gap-4 text-left text-[15.5px] font-semibold text-ink dark:text-white hover:opacity-75 transition">
-                    ${icon(state.darkMode ? 'sun' : 'moon', 'w-5 h-5')}
-                    <span>${state.darkMode ? 'Light mode' : 'Dark mode'}</span>
+                <div class="pt-5 mt-5">
+                  <button type="button" data-action="menu-go-settings" class="w-full h-[44px] rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] text-[14.5px] font-extrabold tracking-[-0.01em] flex items-center justify-center shadow-sm hover:opacity-90 active:scale-[0.98] transition">
+                    Settings &amp; Privacy
                   </button>
                 </div>
               </aside>
             </div>
           `;
-          return;
         } else if (ui.modal === 'geminiChat') {
           const msgs = Array.isArray(ui.geminiMessages) ? ui.geminiMessages : [];
           const hasKey = Boolean(localStorage.getItem('shavlo_gemini_key') || '');
