@@ -231,14 +231,14 @@
       pointer-events: none !important;
     }
     .dock-glossy-fill {
-      background: rgba(255,255,255,0.20);
-      border: 1.2px solid rgba(255,255,255,0.70);
-      box-shadow: 0 10px 30px -6px rgba(0,0,0,0.20), inset 0 2px 4px rgba(255,255,255,0.90), inset 0 -1px 3px rgba(255,255,255,0.48);
+      background: rgba(255,255,255,0.56);
+      border: 1.5px solid rgba(255,255,255,0.88);
+      box-shadow: 0 16px 40px -6px rgba(0,0,0,0.32), inset 0 2px 6px rgba(255,255,255,0.98);
     }
     .dark .dock-glossy-fill {
-      background: rgba(18,18,26,0.20);
-      border: 1.2px solid rgba(255,255,255,0.26);
-      box-shadow: 0 10px 30px -6px rgba(0,0,0,0.52), inset 0 1.5px 3px rgba(255,255,255,0.34);
+      background: rgba(14,14,22,0.58);
+      border: 1.5px solid rgba(255,255,255,0.34);
+      box-shadow: 0 16px 40px -6px rgba(0,0,0,0.72), inset 0 1.5px 4px rgba(255,255,255,0.42);
     }
     #mobile-dock-nav [data-dock-btn] svg {
       transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
@@ -2592,8 +2592,9 @@
             ['data-chat-name', 'data-chat-time', 'data-chat-preview', 'data-chat-unread'].forEach(attr => {
               const curNode = listEl.querySelector(`[${attr}="${cid}"]`);
               const nextNode = nextList.querySelector(`[${attr}="${cid}"]`);
-              if (curNode && nextNode && curNode.innerHTML !== nextNode.innerHTML) {
-                curNode.innerHTML = nextNode.innerHTML;
+              if (curNode && nextNode) {
+                if (curNode.className !== nextNode.className) curNode.className = nextNode.className;
+                if (curNode.innerHTML !== nextNode.innerHTML) curNode.innerHTML = nextNode.innerHTML;
               }
             });
             const curAv = listEl.querySelector(`[data-chat-av-wrap="${cid}"]`);
@@ -2964,10 +2965,18 @@
           }
           if (!blob) return typeof dataUrlOrFile === 'string' ? dataUrlOrFile : '';
           const safeFolder = String(folder || 'chat').replace(/[^a-z0-9_-]/gi, '');
+          let uploadMime = (blob.type || 'application/octet-stream').toLowerCase();
+          if (uploadMime === 'video/quicktime' || uploadMime === 'video/x-m4v' || uploadMime === 'video/3gpp' || (uploadMime.startsWith('video/') && uploadMime !== 'video/mp4' && uploadMime !== 'video/webm')) {
+            uploadMime = 'video/mp4';
+            ext = 'mp4';
+          } else if (uploadMime === 'image/heic' || uploadMime === 'image/heif') {
+            uploadMime = 'image/jpeg';
+            ext = 'jpg';
+          }
           const objPath = `${safeFolder}/${activeVaultId || 'anon'}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-          const headers = { 'apikey': cfg.key, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'true' };
-          if (cfg.key && cfg.key.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + cfg.key;
-          await new Promise((resolve, reject) => {
+          const sendOnce = (mimeType) => new Promise((resolve, reject) => {
+            const headers = { 'apikey': cfg.key, 'Content-Type': mimeType || 'application/octet-stream', 'x-upsert': 'true' };
+            if (cfg.key && cfg.key.startsWith('eyJ')) headers['Authorization'] = 'Bearer ' + cfg.key;
             const xhr = new XMLHttpRequest();
             xhr.open('POST', `${cfg.url}/storage/v1/object/shavlo-media/${objPath}`, true);
             Object.keys(headers).forEach(k => xhr.setRequestHeader(k, headers[k]));
@@ -2983,12 +2992,26 @@
                 if (typeof onProgress === 'function') onProgress(100, blob.size || 0, blob.size || 0);
                 resolve();
               } else {
-                reject(new Error('Storage HTTP ' + xhr.status));
+                const err = new Error('Storage HTTP ' + xhr.status);
+                err.status = xhr.status;
+                reject(err);
               }
             };
             xhr.onerror = () => reject(new Error('Storage upload failed'));
             xhr.send(blob);
           });
+          try {
+            await sendOnce(uploadMime);
+          } catch (upErr) {
+            if (upErr && (upErr.status === 415 || upErr.status === 400)) {
+              await sendOnce('application/octet-stream');
+            } else {
+              if (upErr && upErr.status === 413 && typeof showToast === 'function') {
+                showToast('Video exceeds 25 MB bucket limit');
+              }
+              throw upErr;
+            }
+          }
           const publicUrl = `${cfg.url}/storage/v1/object/public/shavlo-media/${objPath}`;
           try {
             if (typeof caches !== 'undefined' && !(blob && blob.type && blob.type.startsWith('video/'))) {
@@ -9527,13 +9550,13 @@
         ];
         return `
           <div id="mobile-dock-wrap" style="padding-bottom:max(0.65rem, env(safe-area-inset-bottom)); transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 240ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 flex justify-center px-3.5 pointer-events-none">
-            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(18px) saturate(200%); backdrop-filter:blur(18px) saturate(200%);" class="dock-glossy-fill pointer-events-auto relative w-full max-w-[390px] grid grid-cols-5 items-center px-1.5 h-[60px] rounded-full border border-white/75 dark:border-white/20">
+            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(32px) saturate(260%); backdrop-filter:blur(32px) saturate(260%);" class="dock-glossy-fill pointer-events-auto relative w-full max-w-[390px] grid grid-cols-5 items-center px-1.5 h-[66px] rounded-full">
               ${items.map(it => {
                 const active = state.activeNav === it.id;
                 return `
-                  <button type="button" data-action="nav" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative flex items-center justify-center w-full h-[48px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}">
-                    ${icon(it.ico, 'w-[25px] h-[25px]')}
-                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-20px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm">${it.badge > 0 ? (it.badge > 99 ? '99+' : it.badge) : ''}</span>
+                  <button type="button" data-action="nav" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative flex items-center justify-center w-full h-[52px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}">
+                    ${icon(it.ico, 'w-[28px] h-[28px]')}
+                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-21px)] min-w-[19px] h-[19px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm">${it.badge > 0 ? (it.badge > 99 ? '99+' : it.badge) : ''}</span>
                   </button>
                 `;
               }).join('')}
@@ -9575,14 +9598,14 @@
               }
             }
           } else {
-            const wantCls = `relative flex items-center justify-center w-full h-[48px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}`;
+            const wantCls = `relative flex items-center justify-center w-full h-[52px] rounded-full transition-all duration-200 ${active ? 'dock-active-tab bg-black/[0.12] dark:bg-white/[0.18] text-[#000000] dark:text-white' : 'text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'}`;
             if (btn.className !== wantCls) btn.className = wantCls;
             const bEl = btn.querySelector(`[data-dock-badge="${id}"]`);
             if (bEl) {
               const cnt = badges[id] || 0;
               const txt = cnt > 0 ? (cnt > 99 ? '99+' : String(cnt)) : '';
               if (bEl.textContent !== txt) bEl.textContent = txt;
-              const bCls = `${cnt > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-20px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm`;
+              const bCls = `${cnt > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-21px)] min-w-[19px] h-[19px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm`;
               if (bEl.className !== bCls) bEl.className = bCls;
             }
           }
@@ -11707,7 +11730,6 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </div>
               ${ui.attachMenuOpen ? `
                 <div style="padding-bottom:max(1.5rem, env(safe-area-inset-bottom));" class="w-full sm:mx-auto sm:max-w-lg px-5 pt-5 rounded-t-[28px] bg-white/55 dark:bg-[#141419]/65 backdrop-blur-2xl border-t border-white/60 dark:border-white/[0.16] shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_-12px_36px_-8px_rgba(0,0,0,0.22)] attach-shelf-rise">
-                  <input id="direct-gallery-input" type="file" accept="image/*,video/*" class="sr-only" />
                   <input id="chat-doc-input" type="file" accept=".pdf,.doc,.docx,.txt,.csv,.xlsx,.zip,application/pdf,text/plain" class="sr-only" />
                   <div class="grid grid-cols-4 gap-y-5 gap-x-2">
                     <button type="button" data-action="open-gallery-picker" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
@@ -12775,7 +12797,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             p.comments.push(comment);
             saveNetwork(n, 'social_comment');
             if (activeVaultId && getSupaCfg()) {
-              supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: p });
+              supaFetch('rpc/shavlo_add_social_comment', 'POST', '', { p_post_id: rid, p_comment: comment }).catch(() => {
+                supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: p });
+              });
               if (supaRealtimeChan) {
                 try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_comment_fast', payload: { postId: rid, comment } }); } catch (_) {}
               }
@@ -12961,8 +12985,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         }
       }
 
-      function toggleVideoPlayCenter(boxEl) {
+      function toggleVideoPlayCenter(boxEl, ev) {
         if (!boxEl) return;
+        if (ev && ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
         if (boxEl._suppressNextClick) {
           boxEl._suppressNextClick = false;
           return;
@@ -13038,7 +13063,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
                 return `
                   <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
-                    <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this)">
+                    <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
                       <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; transform:translate3d(0,0,0);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
@@ -13048,7 +13073,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         <button type="button" data-ov-mute onclick="toggleVideoMuteFromOverlay(this, event)" aria-label="Mute or Unmute" class="w-[58px] h-[58px] rounded-full bg-black/55 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center shadow-lg active:scale-90 transition"></button>
                       </div>
                       <div style="background:linear-gradient(to top, rgba(10,12,18,0.96) 0%, rgba(16,24,40,0.55) 45%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-40"></div>
-                      <div onclick="event.stopPropagation()" class="absolute inset-x-0 bottom-0 z-10 px-3.5 pb-2.5 space-y-1.5">
+                      <div class="absolute inset-x-0 bottom-0 z-10 px-3.5 pb-2.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2.5">
                           <button type="button" data-action="open-about-account" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left flex-1">
                             ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-7 h-7 text-[11px] shrink-0', 'bg-zinc-800 text-white')}
@@ -13819,7 +13844,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 return `
                   <section data-xv-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
                     <!-- Video Stage (Fits cleanly till the misty progress line) -->
-                    <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this)">
+                    <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
                       <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; transform:translate3d(0,0,0);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
@@ -13830,7 +13855,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       </div>
 
                       <!-- Top Bar: Back & More -->
-                      <div onclick="event.stopPropagation()" style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20 px-4 flex items-center justify-between pointer-events-none">
+                      <div style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20 px-4 flex items-center justify-between pointer-events-none">
                         <button type="button" data-action="close-modal" title="Back" class="pointer-events-auto w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 active:scale-95 transition">
                           ${icon('back', 'w-5 h-5')}
                         </button>
@@ -13841,7 +13866,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
                       <!-- Sample 3 Vignette Mist + Author & Glass Action Pills -->
                       <div style="background:linear-gradient(to top, rgba(10,12,18,0.96) 0%, rgba(16,24,40,0.55) 45%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-48"></div>
-                      <div onclick="event.stopPropagation()" class="absolute inset-x-0 bottom-0 z-20 px-4 pb-3 space-y-2.5">
+                      <div class="absolute inset-x-0 bottom-0 z-20 px-4 pb-3 space-y-2.5">
                         <div class="flex items-center justify-between gap-3">
                           <button type="button" data-action="open-about-account" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2.5 min-w-0 text-left">
                             ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-10 h-10 text-[14px] shrink-0', 'bg-zinc-800 text-white')}
@@ -15763,13 +15788,13 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const pendingReqs = (net.requests || []).filter(r => r && r.toId === activeVaultId).length;
           const handle = '@' + String(u.name || 'shavlo').replace(/\s+/g, '');
           root.innerHTML = `
-            <div data-action="close-modal-backdrop" class="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex justify-start overflow-hidden">
-              <aside style="padding-top:max(1.25rem, env(safe-area-inset-top)); padding-bottom:max(1.5rem, env(safe-area-inset-bottom));" class="animate-slide-left w-[82%] max-w-[320px] h-full bg-white/95 dark:bg-[#0B0B0D]/95 backdrop-blur-2xl text-[#0F1419] dark:text-[#E7E9EA] shadow-2xl border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col justify-between overflow-y-auto thin-scroll px-6">
-                <div class="space-y-6">
-                  <div class="space-y-2.5">
+            <div data-action="close-modal-backdrop" class="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[2px] flex justify-start overflow-hidden">
+              <aside style="padding-top:max(1.1rem, env(safe-area-inset-top)); padding-bottom:max(1.25rem, env(safe-area-inset-bottom));" class="animate-slide-left w-[82%] max-w-[320px] h-[100dvh] max-h-[100dvh] bg-white/95 dark:bg-[#0B0B0D]/95 backdrop-blur-2xl text-[#0F1419] dark:text-[#E7E9EA] shadow-2xl border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col overflow-hidden px-6">
+                <div class="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-4 pr-0.5 pb-2">
+                  <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                      <button type="button" data-action="open-modal" data-modal="igProfile" class="w-12 h-12 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 active:scale-95 transition shrink-0">
-                        ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-12 h-12 text-[16px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                      <button type="button" data-action="open-modal" data-modal="igProfile" class="w-11 h-11 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 active:scale-95 transition shrink-0">
+                        ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-11 h-11 text-[15px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
                       </button>
                       <div class="flex items-center gap-2 shrink-0">
                         <button type="button" data-action="open-friends-hub" title="Friend Requests &amp; Add Friends" class="relative w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/[0.10] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
@@ -15791,56 +15816,56 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       </div>
                     </div>
                     <div>
-                      <div class="title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-white leading-snug truncate">${escapeHtml(u.name || 'Member')}</div>
-                      <div class="text-[13.5px] font-medium text-muted truncate">${escapeHtml(handle)}</div>
+                      <div class="title-display text-[18px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-white leading-snug truncate">${escapeHtml(u.name || 'Member')}</div>
+                      <div class="text-[13px] font-medium text-muted truncate">${escapeHtml(handle)}</div>
                     </div>
-                    <div class="flex items-center gap-4 text-[13.5px] pt-0.5">
+                    <div class="flex items-center gap-4 text-[13px]">
                       <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${friendsCnt}</strong> <span class="text-muted">Friends</span></span>
                       <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${postsCnt}</strong> <span class="text-muted">Posts</span></span>
                     </div>
                   </div>
 
-                  <nav class="space-y-1">
-                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                  <nav class="space-y-0.5">
+                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Profile</span>
-                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="open-upi-wallet" class="w-full py-2 flex items-center justify-between gap-3 text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="open-upi-wallet" class="w-full py-1.5 flex items-center justify-between gap-3 text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>UPI</span>
                       <span class="px-2.5 py-0.5 rounded-full bg-[#FEF0DA] dark:bg-[#FBBF24]/20 text-[#D97706] dark:text-[#FBBF24] text-[11px] font-extrabold tracking-normal">Soon</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="cryptoWallet" class="w-full py-2 flex items-center justify-between gap-3 text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="open-modal" data-modal="cryptoWallet" class="w-full py-1.5 flex items-center justify-between gap-3 text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Crypto Wallet</span>
                       <span class="px-2.5 py-0.5 rounded-full bg-[#FEF0DA] dark:bg-[#FBBF24]/20 text-[#D97706] dark:text-[#FBBF24] text-[11px] font-extrabold tracking-normal">Soon</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Calls</span>
-                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="open-secret-vault" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="open-secret-vault" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Secret Vault</span>
-                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="drawer-nav" data-nav="library" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="drawer-nav" data-nav="library" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Library</span>
-                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Connections</span>
-                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full py-2 flex items-center justify-between text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Games</span>
-                      <span class="text-[20px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full py-2 flex items-center justify-between gap-3 text-left title-display text-[20px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
+                    <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full py-1.5 flex items-center justify-between gap-3 text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Gemini</span>
                       <span class="px-2.5 py-0.5 rounded-full bg-[#E8F4FD] dark:bg-[#1D9BF0]/20 text-[#1D9BF0] text-[11px] font-extrabold tracking-normal">AI</span>
                     </button>
                   </nav>
                 </div>
 
-                <div class="pt-5 mt-5">
+                <div class="shrink-0 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                   <button type="button" data-action="menu-go-settings" class="w-full h-[44px] rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] text-[14.5px] font-extrabold tracking-[-0.01em] flex items-center justify-center shadow-sm hover:opacity-90 active:scale-[0.98] transition">
                     Settings &amp; Privacy
                   </button>
@@ -16425,7 +16450,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const sq = (ui.shareSearchQuery || '').trim().toLowerCase();
           const chats = getMergedChats().filter(c => !sq || String(c.name || '').toLowerCase().includes(sq) || String(c.friendCode || '').toLowerCase().includes(sq));
           root.innerHTML = `
-            <div class="fixed inset-0 z-50 flex items-end justify-center animate-fade">
+            <div class="fixed inset-0 z-[75] flex items-end justify-center animate-fade">
               <div data-action="close-modal" class="absolute inset-0 bg-black/40 backdrop-blur-[2px]"></div>
               <div style="padding-bottom:max(1rem, env(safe-area-inset-bottom));" class="relative z-10 w-full max-w-lg rounded-t-[26px] bg-white dark:bg-[#141419] shadow-[0_-14px_44px_-8px_rgba(0,0,0,0.28)] attach-shelf-rise flex flex-col max-h-[76vh] overflow-hidden">
                 <div class="pt-2.5 pb-2 flex justify-center shrink-0">
@@ -16490,6 +16515,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </div>
             </div>
           `;
+          return;
         } else if (ui.modal === 'editSocialPost') {
           const allR = (typeof getScrollReelsList === 'function') ? getScrollReelsList() : (getNetwork().reels || []);
           const post = allR.find(x => x && x.id === ui.editSocialPostId);
@@ -19075,6 +19101,15 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             if (nowFollowing) state.followingIds[cid] = true;
             else delete state.followingIds[cid];
             persistCurrentVault();
+            if (activeVaultId && getSupaCfg()) {
+              if (nowFollowing) {
+                supaWriteReliable('shavlo_follows', 'POST', '?on_conflict=follower_id,target_id', {
+                  follower_id: activeVaultId, target_id: cid, created_at: Date.now()
+                }).catch(() => {});
+              } else {
+                supaWriteReliable('shavlo_follows', 'DELETE', `?follower_id=eq.${encodeURIComponent(activeVaultId)}&target_id=eq.${encodeURIComponent(cid)}`, null).catch(() => {});
+              }
+            }
             document.querySelectorAll(`[data-action="toggle-follow-creator"][data-id="${cid}"]`).forEach(el => {
               el.textContent = nowFollowing ? 'Following' : 'Follow';
               el.className = el.className
@@ -19263,7 +19298,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               showToast('Reposted to your feed');
             }
             saveNetwork(net, 'reel_repost');
-            supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: found });
+            supaFetch('rpc/shavlo_toggle_social_repost', 'POST', '', { p_post_id: rid, p_user_id: activeVaultId }).catch(() => {
+              supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: found });
+            });
           }
           const rpNow = Boolean(found && found.repostedByMe);
           const rpCnt = Math.max(Number((found && found.reposts) || 0), Array.isArray(found && found.repostedBy) ? found.repostedBy.length : 0);
@@ -19337,6 +19374,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const cap = (post && post.caption) ? post.caption : (ui.sharePostCaption || 'Check out this post on shavlo');
           const authorLabel = post && post.authorName ? `Shared post from ${post.authorName}:\n` : 'Shared from shavlo:\n';
           const photoUrl = post && (post.photoUrl || (Array.isArray(post.photoUrls) && post.photoUrls[0])) ? (post.photoUrl || post.photoUrls[0]) : '';
+          const videoUrl = (post && post.videoUrl) ? post.videoUrl : '';
           const targetIds = action === 'send-post-to-friend'
             ? [btn.dataset.id]
             : Object.keys(ui.shareSelectedChatIds || {}).filter(k => ui.shareSelectedChatIds[k]);
@@ -19350,8 +19388,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               id: 'm_sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
               sender: 'me',
               senderName: 'You',
-              type: photoUrl ? 'photo' : 'text',
-              photoUrl: photoUrl || undefined,
+              type: videoUrl ? 'video' : (photoUrl ? 'photo' : 'text'),
+              videoUrl: videoUrl || undefined,
+              photoUrl: (!videoUrl && photoUrl) ? photoUrl : undefined,
               text: authorLabel + cap,
               time: nowTime(),
               status: 'sent',
@@ -20390,8 +20429,16 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const cInp = document.getElementById('chat-photo-input');
           if (cInp) cInp.click();
         } else if (action === 'open-gallery-picker') {
-          const gInp = document.getElementById('direct-gallery-input');
-          if (gInp) gInp.click();
+          let gInp = document.getElementById('direct-gallery-input');
+          if (!gInp) {
+            gInp = document.createElement('input');
+            gInp.id = 'direct-gallery-input';
+            gInp.type = 'file';
+            gInp.accept = 'image/*,video/*';
+            gInp.className = 'sr-only';
+            document.body.appendChild(gInp);
+          }
+          gInp.click();
         } else if (action === 'open-photo-picker') {
           ui.photoDraft = null;
           ui.modal = 'photoPicker';
@@ -23160,8 +23207,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         } else if (e.target && (e.target.id === 'chat-photo-input' || e.target.id === 'chat-gallery-file-input' || e.target.id === 'direct-gallery-input') && e.target.files && e.target.files[0]) {
           const pickedFile = e.target.files[0];
           e.target.value = '';
-          if (pickedFile.type && pickedFile.type.startsWith('video/')) {
-            if (pickedFile.size > 25 * 1024 * 1024) { showToast('Please pick a video under 25 MB'); return; }
+          const isPickedVid = (pickedFile.type && pickedFile.type.startsWith('video/')) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(pickedFile.name || '');
+          if (isPickedVid) {
+            if (pickedFile.size > 50 * 1024 * 1024) { showToast('Please pick a video under 50 MB'); return; }
             (async () => {
               const chat = getSelectedChat();
               if (!chat) return;
