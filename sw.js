@@ -1,5 +1,5 @@
 // shavlo Service Worker — Offline Shell Cache + Rich Web Push + Quick Reply + Background Sync
-const CACHE_NAME = 'shavlo-shell-v772';
+const CACHE_NAME = 'shavlo-shell-v781';
 const MEDIA_CACHE = 'shavlo-media-cache-v1';
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || req.headers.has('range') || req.destination === 'video') return;
   const url = new URL(req.url);
-  if (url.hostname.endsWith('.supabase.co') && url.pathname.includes('/storage/v1/object/public/shavlo-media/') && !/\.(mp4|mov|webm|m4v)(\?|$)/i.test(url.pathname)) {
+  if (((url.hostname.endsWith('.supabase.co') && url.pathname.includes('/storage/v1/object/public/shavlo-media/')) || (url.hostname === 'res.cloudinary.com' && url.pathname.includes('/image/'))) && !/\.(mp4|mov|webm|m4v)(\?|$)/i.test(url.pathname)) {
     event.respondWith(
       caches.open(MEDIA_CACHE).then((cache) =>
         cache.match(req, { ignoreSearch: true }).then((cached) => {

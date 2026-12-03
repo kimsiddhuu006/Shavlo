@@ -1675,7 +1675,7 @@
       let supaStatus = 'local'; // 'local' | 'connected' | 'realtime' | 'error'
       let supaLastError = '';
 
-      const SUPA_SCHEMA_SQL = "-- shavlo v1.5.1 Production Supabase Schema\n-- Safe to run on both new and existing databases in Supabase -> SQL Editor -> New Query\n\ncreate table if not exists shavlo_users (\n  vault_id text primary key,\n  friend_code text unique not null,\n  name text not null,\n  upi_id text default '',\n  avatar_text text default 'S',\n  avatar_url text default '',\n  updated_at bigint default 0\n);\n\ncreate table if not exists shavlo_requests (\n  id text primary key,\n  from_id text not null,\n  from_name text not null,\n  from_code text not null,\n  to_id text not null,\n  to_name text not null,\n  to_code text not null,\n  created_time text default ''\n);\n\ncreate table if not exists shavlo_friendships (\n  id text primary key,\n  user_a text not null,\n  user_b text not null,\n  since text default ''\n);\n\ncreate table if not exists shavlo_groups (\n  id text primary key,\n  code text unique not null,\n  name text not null,\n  description text default '',\n  creator_id text not null,\n  member_ids jsonb default '[]'::jsonb,\n  created_at bigint default 0\n);\n\ncreate table if not exists shavlo_messages (\n  id text primary key,\n  room_id text not null,\n  author_id text not null,\n  author_name text default '',\n  payload jsonb not null,\n  created_at bigint not null\n);\n\ncreate table if not exists shavlo_statuses (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  expires_at bigint not null\n);\n\ncreate table if not exists shavlo_calls (\n  room_id text primary key,\n  caller_id text not null,\n  caller_name text not null,\n  callee_id text not null,\n  callee_name text not null,\n  call_type text not null,\n  status text not null,\n  started_at bigint not null\n);\n\ncreate table if not exists shavlo_read_receipts (\n  room_id text not null,\n  user_id text not null,\n  last_delivered_at bigint not null default 0,\n  last_read_at bigint not null default 0,\n  primary key (room_id, user_id)\n);\n\nalter table shavlo_read_receipts add column if not exists last_delivered_at bigint not null default 0;\n\ncreate table if not exists shavlo_push_subs (\n  vault_id text primary key,\n  subscription jsonb not null,\n  updated_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_upi_txns (\n  id text primary key,\n  room_id text default '',\n  sender_id text not null,\n  receiver_id text default '',\n  amount numeric not null,\n  note text default '',\n  status text default 'settled',\n  created_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_blocks (\n  id text primary key,\n  blocker_id text not null,\n  blocked_id text not null,\n  created_at bigint not null default 0\n);\n\n-- v1.5.3 Backend Upgrades: Message Expiry, Group Admins, Device Sessions & Anti-Spam\nalter table shavlo_messages add column if not exists expires_at bigint;\ncreate index if not exists idx_shavlo_msgs_exp on shavlo_messages (expires_at) where expires_at is not null;\n\nalter table shavlo_groups add column if not exists admin_ids jsonb default '[]'::jsonb;\n\ncreate table if not exists shavlo_sessions (\n  id text primary key,\n  vault_id text not null,\n  device_name text default '',\n  last_active bigint not null default 0\n);\ncreate index if not exists idx_shavlo_sessions_vault on shavlo_sessions (vault_id, last_active desc);\nalter table shavlo_sessions enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_open_all on shavlo_sessions for all using (true) with check (true);\n\ncreate table if not exists shavlo_user_prefs (\n  vault_id text primary key,\n  prefs jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_user_prefs enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ncreate table if not exists shavlo_vault_items (\n  id text primary key,\n  vault_id text not null,\n  payload jsonb not null,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_vault_vid on shavlo_vault_items (vault_id, created_at desc);\nalter table shavlo_vault_items enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\n-- Complete indexes\ncreate index if not exists idx_shavlo_msgs_created_at on shavlo_messages (created_at desc);\ncreate index if not exists idx_shavlo_msgs_room on shavlo_messages (room_id, created_at desc);\ncreate index if not exists idx_shavlo_req_from on shavlo_requests (from_id);\ncreate index if not exists idx_shavlo_req_to on shavlo_requests (to_id);\ncreate index if not exists idx_shavlo_fr_a on shavlo_friendships (user_a);\ncreate index if not exists idx_shavlo_fr_b on shavlo_friendships (user_b);\ncreate index if not exists idx_shavlo_st_exp on shavlo_statuses (expires_at);\ncreate index if not exists idx_shavlo_calls_caller on shavlo_calls (caller_id);\ncreate index if not exists idx_shavlo_calls_callee on shavlo_calls (callee_id);\ncreate index if not exists idx_shavlo_users_upd on shavlo_users (updated_at desc);\ncreate index if not exists idx_shavlo_rr_room on shavlo_read_receipts (room_id);\ncreate index if not exists idx_shavlo_upi_sender on shavlo_upi_txns (sender_id, created_at desc);\ncreate index if not exists idx_shavlo_blocks_blocker on shavlo_blocks (blocker_id);\n\nalter table shavlo_users enable row level security;\nalter table shavlo_requests enable row level security;\nalter table shavlo_friendships enable row level security;\nalter table shavlo_groups enable row level security;\nalter table shavlo_messages enable row level security;\nalter table shavlo_statuses enable row level security;\nalter table shavlo_calls enable row level security;\nalter table shavlo_read_receipts enable row level security;\nalter table shavlo_push_subs enable row level security;\nalter table shavlo_upi_txns enable row level security;\nalter table shavlo_blocks enable row level security;\n\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['shavlo_users','shavlo_requests','shavlo_friendships','shavlo_groups','shavlo_messages','shavlo_statuses','shavlo_calls','shavlo_read_receipts','shavlo_push_subs','shavlo_upi_txns','shavlo_blocks'] loop\n    execute format('drop policy if exists shavlo_open_all on %I', t);\n    execute format('create policy shavlo_open_all on %I for all using (true) with check (true)', t);\n  end loop;\nend $$;\n\ninsert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues (\n  'shavlo-media',\n  'shavlo-media',\n  true,\n  26214400,\n  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream']\n)\non conflict (id) do update set\n  public = true,\n  file_size_limit = 26214400,\n  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream'];\n\ndrop policy if exists shavlo_media_public_read on storage.objects;\ncreate policy shavlo_media_public_read on storage.objects for select using (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_write on storage.objects;\ncreate policy shavlo_media_public_write on storage.objects for insert with check (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_del on storage.objects;\ncreate policy shavlo_media_public_del on storage.objects for delete using (bucket_id = 'shavlo-media');\n\nalter table shavlo_messages replica identity full;\nalter table shavlo_calls replica identity full;\n\ndo $$\nbegin\n  alter publication supabase_realtime add table shavlo_users;\n  alter publication supabase_realtime add table shavlo_messages;\n  alter publication supabase_realtime add table shavlo_requests;\n  alter publication supabase_realtime add table shavlo_friendships;\n  alter publication supabase_realtime add table shavlo_groups;\n  alter publication supabase_realtime add table shavlo_statuses;\n  alter publication supabase_realtime add table shavlo_calls;\n  alter publication supabase_realtime add table shavlo_read_receipts;\n  alter publication supabase_realtime add table shavlo_upi_txns;\nexception when duplicate_object then\n  null;\nend $$;\n\n-- Optional pg_cron auto-cleanup for expired 24h statuses & stale calls (safe if pg_cron is disabled)\ndo $$\nbegin\n  perform cron.schedule(\n    'shavlo-cleanup-expired',\n    '*/5 * * * *',\n    'delete from shavlo_statuses where expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_messages where expires_at is not null and expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_calls where started_at < ((extract(epoch from now()) * 1000)::bigint - 604800000);'\n  );\nexception when others then\n  null;\nend $$;\n\n-- v1.5.4 Security Hardening: Ownership Columns & Auth-Scoped RLS\nalter table shavlo_users add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_user_prefs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_vault_items add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_sessions add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_push_subs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_blocks add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_upi_txns add column if not exists owner_auth_id uuid default auth.uid();\n\n-- Allow multi-device 8-word seed sync on prefs/vault while keeping device-scoped sessions & push subs locked to auth.uid()\ndrop policy if exists shavlo_prefs_owner on shavlo_user_prefs;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ndrop policy if exists shavlo_vault_owner on shavlo_vault_items;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\ndrop policy if exists shavlo_sessions_owner on shavlo_sessions;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_sessions_owner on shavlo_sessions for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\ndrop policy if exists shavlo_push_owner on shavlo_push_subs;\ndrop policy if exists shavlo_open_all on shavlo_push_subs;\ncreate policy shavlo_push_owner on shavlo_push_subs for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\nalter table shavlo_users add column if not exists pub_key jsonb;\n\n-- User Login / Signup / Logout & Device Telemetry Audit Table\ncreate table if not exists shavlo_user_activity (\n  id text primary key,\n  vault_id text not null,\n  friend_code text default '',\n  user_name text default '',\n  upi_id text default '',\n  event_type text not null,\n  device_id text default '',\n  device_name text default '',\n  platform text default '',\n  browser text default '',\n  screen_size text default '',\n  timezone text default '',\n  language text default '',\n  is_pwa boolean default false,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_activity_vid on shavlo_user_activity (vault_id, created_at desc);\ncreate index if not exists idx_shavlo_activity_evt on shavlo_user_activity (event_type, created_at desc);\nalter table shavlo_user_activity enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_activity;\ncreate policy shavlo_open_all on shavlo_user_activity for all using (true) with check (true);\n\n-- Real-Time Onboarding & Active Users Summary View (visible in Supabase Table Editor -> shavlo_live_stats)\ncreate or replace view shavlo_live_stats as\nselect\n  (select count(*) from shavlo_users) as total_users,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 900000) and event_type <> 'logout') as active_last_15m,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as active_last_24h,\n  (select count(distinct vault_id) from shavlo_user_activity where event_type = 'signup' and created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as signups_last_24h,\n  (select count(*) from shavlo_messages) as total_messages,\n  (select count(*) from shavlo_upi_txns) as total_upi_txns;\n";
+      const SUPA_SCHEMA_SQL = "-- shavlo v1.5.1 Production Supabase Schema\n-- Safe to run on both new and existing databases in Supabase -> SQL Editor -> New Query\n\ncreate table if not exists shavlo_users (\n  vault_id text primary key,\n  friend_code text unique not null,\n  name text not null,\n  upi_id text default '',\n  avatar_text text default 'S',\n  avatar_url text default '',\n  updated_at bigint default 0\n);\n\ncreate table if not exists shavlo_requests (\n  id text primary key,\n  from_id text not null,\n  from_name text not null,\n  from_code text not null,\n  to_id text not null,\n  to_name text not null,\n  to_code text not null,\n  created_time text default ''\n);\n\ncreate table if not exists shavlo_friendships (\n  id text primary key,\n  user_a text not null,\n  user_b text not null,\n  since text default ''\n);\n\ncreate table if not exists shavlo_groups (\n  id text primary key,\n  code text unique not null,\n  name text not null,\n  description text default '',\n  creator_id text not null,\n  member_ids jsonb default '[]'::jsonb,\n  created_at bigint default 0\n);\n\ncreate table if not exists shavlo_messages (\n  id text primary key,\n  room_id text not null,\n  author_id text not null,\n  author_name text default '',\n  payload jsonb not null,\n  created_at bigint not null\n);\n\ncreate table if not exists shavlo_statuses (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  expires_at bigint not null\n);\n\ncreate table if not exists shavlo_calls (\n  room_id text primary key,\n  caller_id text not null,\n  caller_name text not null,\n  callee_id text not null,\n  callee_name text not null,\n  call_type text not null,\n  status text not null,\n  started_at bigint not null\n);\n\ncreate table if not exists shavlo_read_receipts (\n  room_id text not null,\n  user_id text not null,\n  last_delivered_at bigint not null default 0,\n  last_read_at bigint not null default 0,\n  primary key (room_id, user_id)\n);\n\nalter table shavlo_read_receipts add column if not exists last_delivered_at bigint not null default 0;\n\ncreate table if not exists shavlo_push_subs (\n  vault_id text primary key,\n  subscription jsonb not null,\n  updated_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_upi_txns (\n  id text primary key,\n  room_id text default '',\n  sender_id text not null,\n  receiver_id text default '',\n  amount numeric not null,\n  note text default '',\n  status text default 'settled',\n  created_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_blocks (\n  id text primary key,\n  blocker_id text not null,\n  blocked_id text not null,\n  created_at bigint not null default 0\n);\n\n-- v1.5.3 Backend Upgrades: Message Expiry, Group Admins, Device Sessions & Anti-Spam\nalter table shavlo_messages add column if not exists expires_at bigint;\ncreate index if not exists idx_shavlo_msgs_exp on shavlo_messages (expires_at) where expires_at is not null;\n\nalter table shavlo_groups add column if not exists admin_ids jsonb default '[]'::jsonb;\n\ncreate table if not exists shavlo_sessions (\n  id text primary key,\n  vault_id text not null,\n  device_name text default '',\n  last_active bigint not null default 0\n);\ncreate index if not exists idx_shavlo_sessions_vault on shavlo_sessions (vault_id, last_active desc);\nalter table shavlo_sessions enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_open_all on shavlo_sessions for all using (true) with check (true);\n\ncreate table if not exists shavlo_user_prefs (\n  vault_id text primary key,\n  prefs jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_user_prefs enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ncreate table if not exists shavlo_vault_items (\n  id text primary key,\n  vault_id text not null,\n  payload jsonb not null,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_vault_vid on shavlo_vault_items (vault_id, created_at desc);\nalter table shavlo_vault_items enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\n-- Complete indexes\ncreate index if not exists idx_shavlo_msgs_created_at on shavlo_messages (created_at desc);\ncreate index if not exists idx_shavlo_msgs_room on shavlo_messages (room_id, created_at desc);\ncreate index if not exists idx_shavlo_req_from on shavlo_requests (from_id);\ncreate index if not exists idx_shavlo_req_to on shavlo_requests (to_id);\ncreate index if not exists idx_shavlo_fr_a on shavlo_friendships (user_a);\ncreate index if not exists idx_shavlo_fr_b on shavlo_friendships (user_b);\ncreate index if not exists idx_shavlo_st_exp on shavlo_statuses (expires_at);\ncreate index if not exists idx_shavlo_calls_caller on shavlo_calls (caller_id);\ncreate index if not exists idx_shavlo_calls_callee on shavlo_calls (callee_id);\ncreate index if not exists idx_shavlo_users_upd on shavlo_users (updated_at desc);\ncreate index if not exists idx_shavlo_rr_room on shavlo_read_receipts (room_id);\ncreate index if not exists idx_shavlo_upi_sender on shavlo_upi_txns (sender_id, created_at desc);\ncreate index if not exists idx_shavlo_blocks_blocker on shavlo_blocks (blocker_id);\n\nalter table shavlo_users enable row level security;\nalter table shavlo_requests enable row level security;\nalter table shavlo_friendships enable row level security;\nalter table shavlo_groups enable row level security;\nalter table shavlo_messages enable row level security;\nalter table shavlo_statuses enable row level security;\nalter table shavlo_calls enable row level security;\nalter table shavlo_read_receipts enable row level security;\nalter table shavlo_push_subs enable row level security;\nalter table shavlo_upi_txns enable row level security;\nalter table shavlo_blocks enable row level security;\n\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['shavlo_users','shavlo_requests','shavlo_friendships','shavlo_groups','shavlo_messages','shavlo_statuses','shavlo_calls','shavlo_read_receipts','shavlo_push_subs','shavlo_upi_txns','shavlo_blocks'] loop\n    execute format('drop policy if exists shavlo_open_all on %I', t);\n    execute format('create policy shavlo_open_all on %I for all using (true) with check (true)', t);\n  end loop;\nend $$;\n\ninsert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues (\n  'shavlo-media',\n  'shavlo-media',\n  true,\n  26214400,\n  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream']\n)\non conflict (id) do update set\n  public = true,\n  file_size_limit = 26214400,\n  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream'];\n\ndrop policy if exists shavlo_media_public_read on storage.objects;\ncreate policy shavlo_media_public_read on storage.objects for select using (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_write on storage.objects;\ncreate policy shavlo_media_public_write on storage.objects for insert with check (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_del on storage.objects;\ncreate policy shavlo_media_public_del on storage.objects for delete using (bucket_id = 'shavlo-media');\n\nalter table shavlo_messages replica identity full;\nalter table shavlo_statuses replica identity full;\nalter table shavlo_calls replica identity full;\n\ndo $$\nbegin\n  alter publication supabase_realtime add table shavlo_users;\n  alter publication supabase_realtime add table shavlo_messages;\n  alter publication supabase_realtime add table shavlo_requests;\n  alter publication supabase_realtime add table shavlo_friendships;\n  alter publication supabase_realtime add table shavlo_groups;\n  alter publication supabase_realtime add table shavlo_statuses;\n  alter publication supabase_realtime add table shavlo_calls;\n  alter publication supabase_realtime add table shavlo_read_receipts;\n  alter publication supabase_realtime add table shavlo_upi_txns;\nexception when duplicate_object then\n  null;\nend $$;\n\n-- Optional pg_cron auto-cleanup for expired 24h statuses & stale calls (safe if pg_cron is disabled)\ndo $$\nbegin\n  perform cron.schedule(\n    'shavlo-cleanup-expired',\n    '*/5 * * * *',\n    'delete from shavlo_statuses where expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_messages where expires_at is not null and expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_calls where started_at < ((extract(epoch from now()) * 1000)::bigint - 604800000);'\n  );\nexception when others then\n  null;\nend $$;\n\n-- v1.5.4 Security Hardening: Ownership Columns & Auth-Scoped RLS\nalter table shavlo_users add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_user_prefs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_vault_items add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_sessions add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_push_subs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_blocks add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_upi_txns add column if not exists owner_auth_id uuid default auth.uid();\n\n-- Allow multi-device 8-word seed sync on prefs/vault while keeping device-scoped sessions & push subs locked to auth.uid()\ndrop policy if exists shavlo_prefs_owner on shavlo_user_prefs;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ndrop policy if exists shavlo_vault_owner on shavlo_vault_items;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\ndrop policy if exists shavlo_sessions_owner on shavlo_sessions;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_sessions_owner on shavlo_sessions for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\ndrop policy if exists shavlo_push_owner on shavlo_push_subs;\ndrop policy if exists shavlo_open_all on shavlo_push_subs;\ncreate policy shavlo_push_owner on shavlo_push_subs for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\nalter table shavlo_users add column if not exists pub_key jsonb;\n\n-- User Login / Signup / Logout & Device Telemetry Audit Table\ncreate table if not exists shavlo_user_activity (\n  id text primary key,\n  vault_id text not null,\n  friend_code text default '',\n  user_name text default '',\n  upi_id text default '',\n  event_type text not null,\n  device_id text default '',\n  device_name text default '',\n  platform text default '',\n  browser text default '',\n  screen_size text default '',\n  timezone text default '',\n  language text default '',\n  is_pwa boolean default false,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_activity_vid on shavlo_user_activity (vault_id, created_at desc);\ncreate index if not exists idx_shavlo_activity_evt on shavlo_user_activity (event_type, created_at desc);\nalter table shavlo_user_activity enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_activity;\ncreate policy shavlo_open_all on shavlo_user_activity for all using (true) with check (true);\n\n-- Real-Time Onboarding & Active Users Summary View (visible in Supabase Table Editor -> shavlo_live_stats)\ncreate or replace view shavlo_live_stats as\nselect\n  (select count(*) from shavlo_users) as total_users,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 900000) and event_type <> 'logout') as active_last_15m,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as active_last_24h,\n  (select count(distinct vault_id) from shavlo_user_activity where event_type = 'signup' and created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as signups_last_24h,\n  (select count(*) from shavlo_messages) as total_messages,\n  (select count(*) from shavlo_upi_txns) as total_upi_txns;\n";
 
       const SHAVLO_VERSION = 'v1.5.6';
       const SUPA_DEFAULT_URL = 'https://vgtxcwltweprtuhgnabl.supabase.co';
@@ -2261,7 +2261,7 @@
         if (chat.isGroup && Array.isArray(grpMembers) && grpMembers.some(vid => vid !== activeVaultId && ui.offlineGraceUntil && ui.offlineGraceUntil[vid] > now)) return true;
         return false;
       }
-      setInterval(() => { if (activeVaultId && state && !document.hidden) syncOwnPresence(); }, 8000);
+      setInterval(() => { if (activeVaultId && state && !document.hidden) syncOwnPresence(); }, 25000);
       window.addEventListener('beforeunload', () => { syncOwnPresence(true); });
       window.addEventListener('pagehide', () => { syncOwnPresence(true); });
       window.addEventListener('offline', () => { syncOwnPresence(true); });
@@ -3001,9 +3001,52 @@
         });
       }
 
+      const CLOUDINARY_CFG = { cloudName: 'y4kqfesw', uploadPreset: 'W7lb6k78' };
+      function toCloudinaryOptimizedUrl(secureUrl, isMediaTransformable) {
+        const u = String(secureUrl || '');
+        if (!u || !isMediaTransformable) return u;
+        if (u.includes('/upload/f_auto,q_auto/')) return u;
+        return u.replace(/\/(image|video)\/upload\//, '/$1/upload/f_auto,q_auto/');
+      }
+      function uploadBlobToCloudinary(blob, safeFolder, onProgress) {
+        return new Promise((resolve, reject) => {
+          if (!CLOUDINARY_CFG || !CLOUDINARY_CFG.cloudName || !CLOUDINARY_CFG.uploadPreset) {
+            return reject(new Error('Cloudinary not configured'));
+          }
+          const fd = new FormData();
+          fd.append('file', blob);
+          fd.append('upload_preset', CLOUDINARY_CFG.uploadPreset);
+          fd.append('folder', 'shavlo/' + (safeFolder || 'media'));
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUDINARY_CFG.cloudName}/auto/upload`, true);
+          if (xhr.upload && typeof onProgress === 'function') {
+            xhr.upload.onprogress = (ev) => {
+              if (ev.lengthComputable && ev.total > 0) {
+                onProgress(Math.min(99, (ev.loaded / ev.total) * 100), ev.loaded, ev.total);
+              }
+            };
+          }
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                const json = JSON.parse(xhr.responseText || '{}');
+                if (json && json.secure_url) {
+                  const isTransformable = (json.resource_type === 'image' || json.resource_type === 'video');
+                  if (typeof onProgress === 'function') onProgress(100, blob.size || 0, blob.size || 0);
+                  return resolve(toCloudinaryOptimizedUrl(json.secure_url, isTransformable));
+                }
+              } catch (_) {}
+            }
+            reject(new Error('Cloudinary HTTP ' + xhr.status));
+          };
+          xhr.onerror = () => reject(new Error('Cloudinary upload failed'));
+          xhr.send(fd);
+        });
+      }
+
       async function uploadMediaToSupabaseStorage(dataUrlOrFile, folder, extFallback, onProgress) {
         const cfg = getSupaCfg();
-        if (!cfg || !dataUrlOrFile) return typeof dataUrlOrFile === 'string' ? dataUrlOrFile : '';
+        if (!dataUrlOrFile) return '';
         try {
           let blob = null;
           let ext = extFallback || 'jpg';
@@ -3035,6 +3078,18 @@
             uploadMime = 'image/jpeg';
             ext = 'jpg';
           }
+          try {
+            const cldUrl = await uploadBlobToCloudinary(blob, safeFolder, onProgress);
+            if (cldUrl) {
+              try {
+                if (typeof caches !== 'undefined' && !(blob && blob.type && blob.type.startsWith('video/'))) {
+                  caches.open('shavlo-media-cache-v1').then(c => c.put(cldUrl, new Response(blob, { status: 200, headers: { 'Content-Type': blob.type || 'image/jpeg' } }))).catch(() => {});
+                }
+              } catch (_) {}
+              return cldUrl;
+            }
+          } catch (_) {}
+          if (!cfg) return typeof dataUrlOrFile === 'string' ? dataUrlOrFile : '';
           const objPath = `${safeFolder}/${activeVaultId || 'anon'}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
           const sendOnce = (mimeType) => new Promise((resolve, reject) => {
             const headers = { 'apikey': cfg.key, 'Content-Type': mimeType || 'application/octet-stream', 'x-upsert': 'true' };
@@ -3113,7 +3168,7 @@
           if (urls.size === 0) return;
           const cache = await caches.open('shavlo-media-cache-v1');
           for (const u of urls) {
-            if (!u.includes('/storage/v1/object/public/shavlo-media/')) continue;
+            if (!u.includes('/storage/v1/object/public/shavlo-media/') && !u.includes('res.cloudinary.com/y4kqfesw/image/')) continue;
             const hit = await cache.match(u, { ignoreSearch: true }).catch(() => null);
             if (!hit) {
               fetch(u).then(res => { if (res && res.ok) cache.put(u, res.clone()).catch(() => {}); }).catch(() => {});
@@ -3915,6 +3970,58 @@
         return (net.friendships || []).some(f => f && Array.isArray(f.users) && f.users.includes(activeVaultId) && f.users.includes(authorId));
       }
       let _statusSyncInFlight = false;
+      let _statusExpiryTimer = null;
+      let _lastBackendStatusPruneAt = 0;
+      function scheduleNextStatusExpiryPrune() {
+        clearTimeout(_statusExpiryTimer);
+        _statusExpiryTimer = null;
+        if (!state || !activeVaultId) return;
+        const now = Date.now();
+        const net = typeof getNetwork === 'function' ? getNetwork() : null;
+        const list = (net && Array.isArray(net.statuses)) ? net.statuses : [];
+        let minExp = Infinity;
+        list.forEach(st => {
+          const exp = Number(st && st.expiresAt || 0);
+          if (exp > 0 && exp < minExp) minExp = exp;
+        });
+        if (!isFinite(minExp)) return;
+        const delay = Math.max(250, Math.min(2147483647, (minExp - now) + 120));
+        _statusExpiryTimer = setTimeout(() => { pruneExpiredStatusesRealTime(false); }, delay);
+      }
+
+      function pruneExpiredStatusesRealTime(skipBackendDelete) {
+        if (!state || !activeVaultId) return;
+        const now = Date.now();
+        const net = typeof getNetwork === 'function' ? getNetwork() : null;
+        if (!net) return;
+        net.statuses = Array.isArray(net.statuses) ? net.statuses : [];
+        const expired = net.statuses.filter(st => st && Number(st.expiresAt || 0) > 0 && Number(st.expiresAt) <= now);
+        if (expired.length > 0) {
+          const expiredIds = new Set(expired.map(s => s.id));
+          expired.forEach(s => {
+            if (s.id) _deletedStatusIds.add(s.id);
+            if (s.authorId === activeVaultId && typeof deleteMediaFromSupabaseStorage === 'function') {
+              if (s.photoUrl) deleteMediaFromSupabaseStorage(s.photoUrl);
+              if (s.videoUrl) deleteMediaFromSupabaseStorage(s.videoUrl);
+            }
+          });
+          net.statuses = net.statuses.filter(st => !(st && expiredIds.has(st.id)));
+          if (ui && ui.activeStatusId && expiredIds.has(ui.activeStatusId)) {
+            ui.activeStatusId = null;
+            ui.statusViewersOpen = false;
+            if (typeof renderStatusViewer === 'function') renderStatusViewer();
+          }
+          saveNetwork(net, 'status_expired_24h');
+          syncFromNetwork();
+          if (typeof updateMobileBottomBar === 'function') updateMobileBottomBar();
+        }
+        if (!skipBackendDelete && getSupaCfg() && (expired.length > 0 || (now - _lastBackendStatusPruneAt) > 45000)) {
+          _lastBackendStatusPruneAt = now;
+          supaWriteReliable('shavlo_statuses', 'DELETE', `?expires_at=lte.${now}`, null);
+        }
+        scheduleNextStatusExpiryPrune();
+      }
+
       async function syncStatusesFromSupabase() {
         if (!activeVaultId || !state || !getSupaCfg() || _statusSyncInFlight) return;
         _statusSyncInFlight = true;
@@ -3946,6 +4053,7 @@
               return merged;
             })];
             saveNetwork(net, 'status_sync_ind');
+            pruneExpiredStatusesRealTime(false);
             syncFromNetwork();
             if (state && state.activeNav !== 'status') {
               const newFriendSt = net.statuses.find(s => s && s.id && s.authorId && s.authorId !== activeVaultId && !_prevStIds.has(s.id) && (!s.expiresAt || Number(s.expiresAt) > Date.now()));
@@ -5226,6 +5334,7 @@
                       else net.statuses.unshift(mapped);
                     }
                     saveNetwork(net, 'realtime_status');
+                    scheduleNextStatusExpiryPrune();
                     syncFromNetwork();
                     return;
                   }
@@ -6105,7 +6214,10 @@
         let _fastCallPollInFlight = false;
         supaPollTimer = setInterval(() => {
           if (!activeVaultId || !state || !getSupaCfg()) return;
-          if (!document.hidden && !_fastCallPollInFlight) {
+          supaSyncTickCount += 1;
+          const isRt = (supaStatus === 'realtime');
+          const shouldPollCalls = !isRt || (supaSyncTickCount % 5 === 0);
+          if (shouldPollCalls && !document.hidden && !_fastCallPollInFlight) {
             _fastCallPollInFlight = true;
             const vidEnc = encodeURIComponent(activeVaultId);
             supaFetch('shavlo_calls', 'GET', `?select=room_id,caller_id,caller_name,callee_id,callee_name,call_type,status,started_at&or=(caller_id.eq.${vidEnc},callee_id.eq.${vidEnc})`)
@@ -6135,9 +6247,8 @@
               .catch(() => {})
               .finally(() => { _fastCallPollInFlight = false; });
           }
-          supaSyncTickCount += 1;
-          if (supaSyncTickCount % 8 === 0) syncWithSupabase();
-        }, 1500);
+          if (supaSyncTickCount % (isRt ? 12 : 3) === 0) syncWithSupabase();
+        }, 5000);
       }
 
       function stopSupaPolling() {
@@ -7015,6 +7126,7 @@
           seenBy: [activeVaultId]
         });
         saveNetwork(net, 'status_posted');
+        scheduleNextStatusExpiryPrune();
         if (net.statuses[0]) {
           const stObj = net.statuses[0];
           (async () => {
@@ -11039,7 +11151,7 @@
             <header id="social-top-header" style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2 flex items-center justify-between gap-3">
                 <span class="w-10 h-10 shrink-0"></span>
-                <h1 id="social-brand-title" data-action="scroll-top" data-target="scroll-reels-feed" title="Tap to scroll to top" class="absolute left-1/2 -translate-x-1/2 title-display text-[19px] font-bold tracking-[-0.02em] text-[#09090C] dark:text-white cursor-pointer select-none">shavlo</h1>
+                <h1 id="social-brand-title" data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="absolute left-1/2 -translate-x-1/2 title-display text-[19px] font-bold tracking-[-0.02em] text-[#09090C] dark:text-white cursor-pointer select-none active:scale-95 transition">shavlo</h1>
                 ${(() => {
                   const nCnt = ((typeof getNetwork === 'function' ? (getNetwork().requests || []) : []).filter(r => r && r.toId === activeVaultId)).length + (Array.isArray(state && state.notifications) ? state.notifications.filter(n => n && !n.is_read).length : 0);
                   const hasNotif = nCnt > 0;
@@ -11173,7 +11285,7 @@
                         ${r.caption ? `<p class="mt-2 text-[13.5px] font-normal leading-[1.18] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
                           <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="mt-2 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 4) ? `src="${escapeHtml(r.videoUrl)}" ${postIdx === 0 ? 'autoplay preload="auto"' : 'preload="metadata"'}` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata"`} muted defaultMuted autoplay loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 4) ? `src="${escapeHtml(r.videoUrl)}" preload="auto" ${postIdx === 0 ? 'autoplay' : ''}` : `data-src="${escapeHtml(r.videoUrl)}" preload="auto"`} muted defaultMuted autoplay loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
                               <span class="w-8 h-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -13134,9 +13246,11 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           });
         });
         const allTags = Object.values(tagCounts).sort((a, b) => b.count - a.count);
+        const defaultChipTags = ['#shavlo', '#ai', '#music', '#india', '#tech'].map(t => ({ label: t, count: 0 }));
+        const chipTags = (allTags.length > 0 ? allTags : defaultChipTags).slice(0, 10);
         const matchingTags = q
-          ? allTags.filter(tg => tg.label.toLowerCase().includes(qNoHash)).slice(0, 8)
-          : allTags.slice(0, 8);
+          ? allTags.filter(tg => tg.label.toLowerCase().includes(qNoHash)).slice(0, 12)
+          : allTags.slice(0, 12);
         const filteredPosts = allReels.filter(r => {
           if (q) {
             const handle = formatUserHandle(r.authorName || 'shavlo', r.authorId).toLowerCase();
@@ -13172,8 +13286,6 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             String(p.friendCode || '').toLowerCase().includes(qNoAt);
         });
 
-        const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
-        const worldHidden = Boolean(state.security && state.security.hideWorldChat);
         const outerCls = isModal
           ? 'fixed inset-0 z-50 bg-white dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] flex flex-col overflow-hidden'
           : 'fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-white dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] overflow-hidden';
@@ -13183,116 +13295,124 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="${outerCls}">
-            <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 bg-white/95 dark:bg-[#000000]/95 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] z-20">
+            <header style="padding-top:max(0.9rem, env(safe-area-inset-top));" class="shrink-0 bg-white/95 dark:bg-[#000000]/95 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] z-20">
               <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2.5">
                 ${isModal ? `
                   <button type="button" data-action="close-modal" title="Back" class="w-9 h-9 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center shrink-0 active:scale-95 transition">
                     ${icon('back', 'w-5 h-5')}
                   </button>
-                ` : `
-                  <button type="button" data-action="open-modal" data-modal="profileDrawer" title="Your Profile" class="w-9 h-9 rounded-full overflow-hidden shrink-0 active:scale-95 transition">
-                    ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-9 h-9 text-[13px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                  </button>
-                `}
+                ` : ''}
                 <div class="relative flex-1 min-w-0">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#536471] dark:text-[#71767B]">${icon('search', 'w-[16px] h-[16px]')}</span>
-                  <input id="social-search-input" type="text" ${isModal ? 'autofocus' : ''} value="${escapeHtml(ui.socialSearchQuery || '')}" placeholder="Search @username, #tags, or posts" class="w-full h-9 pl-9 pr-8 rounded-full bg-black/[0.05] dark:bg-white/[0.1] text-[14.5px] text-[#0F1419] dark:text-[#E7E9EA] placeholder:text-[#536471] dark:placeholder:text-[#71767B] focus:outline-none" />
-                  ${ui.socialSearchQuery ? `<button type="button" data-action="clear-social-search" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#536471] dark:text-[#71767B]">${icon('close', 'w-3.5 h-3.5')}</button>` : ''}
+                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#536471] dark:text-[#71767B]">${icon('search', 'w-[17px] h-[17px]')}</span>
+                  <input id="social-search-input" type="text" ${isModal ? 'autofocus' : ''} value="${escapeHtml(ui.socialSearchQuery || '')}" placeholder="Search @username, #tags, or posts" class="w-full h-11 pl-11 pr-9 rounded-full bg-[#EFF3F4] dark:bg-[#16181C] text-[15px] text-[#0F1419] dark:text-[#E7E9EA] placeholder:text-[#536471] dark:placeholder:text-[#71767B] focus:outline-none focus:ring-1 focus:ring-[#1D9BF0] focus:bg-white dark:focus:bg-black transition" />
+                  ${ui.socialSearchQuery ? `<button type="button" data-action="clear-social-search" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#536471] dark:text-[#71767B]">${icon('close', 'w-4 h-4')}</button>` : ''}
                 </div>
-
               </div>
               <div class="w-full max-w-2xl mx-auto grid grid-cols-4">
-                ${[{id:'explore',l:'Explore'},{id:'trending',l:'Trending'},{id:'media',l:'Media'},{id:'people',l:'People'}].map(t => `
+                ${[{id:'explore',l:'Explore'},{id:'people',l:'People'},{id:'media',l:'Media'},{id:'tags',l:'Tags'}].map(t => `
                   <button type="button" data-action="social-explore-tab" data-tab="${t.id}" class="relative py-2.5 text-[14px] font-bold transition ${eTab === t.id ? 'text-[#09090C] dark:text-white' : 'text-[#536471] dark:text-[#71767B]'}">
                     <span>${t.l}</span>
-                    ${eTab === t.id ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-[3px] rounded-full bg-[#09090C] dark:bg-white"></span>' : ''}
+                    ${eTab === t.id ? '<span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-11 h-[3px] rounded-full bg-[#09090C] dark:bg-white"></span>' : ''}
                   </button>
                 `).join('')}
               </div>
             </header>
 
             <main ${isModal ? '' : 'id="rooms-scroll" data-scroll-host="rooms-scroll"'} style="${mainPad}" class="flex-1 min-h-0 overflow-y-auto thin-scroll">
-              <div class="w-full max-w-2xl mx-auto divide-y divide-black/[0.08] dark:divide-white/[0.1]">
-                ${eTab === 'people' ? (
-                  peopleList.length === 0 ? `<div class="px-6 py-12 text-center text-[14px] text-[#536471]">No matching @username found</div>` :
-                  peopleList.map(p => `
-                    <div class="px-4 sm:px-6 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition">
-                      <div class="flex items-center gap-3 min-w-0 flex-1">
-                        ${renderAvatar(p.avatarText, p.avatarUrl, 'w-10 h-10 text-[14px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                        <div class="min-w-0 flex-1">
-                          <div class="text-[15px] font-bold truncate">${escapeHtml(p.name)}</div>
-                          <div class="text-[13.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(formatUserHandle(p.name, p.vaultId || p.id))}</div>
-                        </div>
-                      </div>
-                      ${p.isContact ? `
-                        <button type="button" data-action="select-chat" data-id="${escapeHtml(p.id)}" onclick="ui.modal=null;" class="h-8 px-3.5 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12.5px] font-bold shrink-0">Message</button>
-                      ` : `
-                        <button type="button" data-action="social-photo-follow" data-author-id="${escapeHtml(p.vaultId)}" data-author-name="${escapeHtml(p.name)}" class="h-8 px-3.5 rounded-full bg-[#1D9BF0] text-white text-[12.5px] font-bold shrink-0">Add Friend</button>
-                      `}
-                    </div>
-                  `).join('')
-                ) : `
-                  ${(q && peopleList.length > 0 && eTab === 'explore') ? `
-                    <div class="px-4 sm:px-6 py-2.5 space-y-1">
-                      <div class="text-[12px] font-bold uppercase tracking-wider text-[#536471] dark:text-[#71767B]">People</div>
-                      ${peopleList.slice(0, 4).map(p => `
-                        <div class="py-2 flex items-center justify-between gap-3">
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            ${renderAvatar(p.avatarText, p.avatarUrl, 'w-9 h-9 text-[13px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                            <div class="min-w-0">
-                              <div class="text-[14.5px] font-bold truncate">${escapeHtml(p.name)}</div>
-                              <div class="text-[12.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(formatUserHandle(p.name, p.vaultId || p.id))}</div>
-                            </div>
+              <div class="w-full max-w-2xl mx-auto">
+                <!-- Hairline #Tag Chips -->
+                <div class="px-4 sm:px-6 pt-3 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  ${chipTags.map(tg => {
+                    const activeChip = q && q === tg.label.toLowerCase();
+                    return `
+                      <button type="button" data-action="social-tag" data-tag="${escapeHtml(tg.label)}" class="px-3 py-1 rounded-full border text-[12.5px] font-bold whitespace-nowrap transition active:scale-95 ${activeChip ? 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] border-transparent' : 'border-black/[0.09] dark:border-white/[0.14] text-[#0F1419] dark:text-[#E7E9EA] hover:bg-black/[0.03] dark:hover:bg-white/[0.05]'}">${escapeHtml(tg.label)}</button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div class="px-3 sm:px-5 py-2.5 space-y-2.5">
+                  ${eTab === 'people' ? (
+                    peopleList.length === 0 ? `<div class="px-6 py-12 text-center text-[14px] text-[#536471] dark:text-[#71767B]">No matching @username found</div>` :
+                    peopleList.map(p => `
+                      <div class="rounded-2xl border border-black/[0.08] dark:border-white/[0.12] p-3 flex items-center justify-between gap-2.5 bg-white dark:bg-[#000000]">
+                        <button type="button" data-action="open-user-profile" data-id="${escapeHtml(p.vaultId || p.id)}" data-name="${escapeHtml(p.name)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                          ${renderAvatar(p.avatarText, p.avatarUrl, 'w-11 h-11 text-[14.5px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                          <div class="min-w-0 flex-1">
+                            <div class="text-[15px] font-bold truncate">${escapeHtml(p.name)}</div>
+                            <div class="text-[12.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(formatUserHandle(p.name, p.vaultId || p.id))}</div>
                           </div>
-                          ${p.isContact ? `
-                            <button type="button" data-action="select-chat" data-id="${escapeHtml(p.id)}" onclick="ui.modal=null;" class="h-7 px-3 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12px] font-bold shrink-0">Chat</button>
-                          ` : `
-                            <button type="button" data-action="social-photo-follow" data-author-id="${escapeHtml(p.vaultId)}" data-author-name="${escapeHtml(p.name)}" class="h-7 px-3 rounded-full bg-[#1D9BF0] text-white text-[12px] font-bold shrink-0">Add</button>
-                          `}
-                        </div>
-                      `).join('')}
-                    </div>
-                  ` : ''}
-                  ${(eTab === 'explore' || eTab === 'trending') && matchingTags.length > 0 ? `
-                    <div class="px-4 sm:px-6 py-3">
-                      <div class="text-[16px] font-extrabold tracking-[-0.015em] mb-2">${q ? 'Matching #Tags' : 'Trending'}</div>
-                      <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                        </button>
+                        ${p.isContact ? `
+                          <button type="button" data-action="select-chat" data-id="${escapeHtml(p.id)}" onclick="ui.modal=null;" class="h-8 px-3.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] text-[12px] font-bold shrink-0">Message</button>
+                        ` : `
+                          <button type="button" data-action="social-photo-follow" data-author-id="${escapeHtml(p.vaultId)}" data-author-name="${escapeHtml(p.name)}" class="h-8 px-3.5 rounded-full bg-[#1D9BF0] text-white text-[12px] font-bold shrink-0">Add</button>
+                        `}
+                      </div>
+                    `).join('')
+                  ) : eTab === 'tags' ? (
+                    matchingTags.length === 0 ? `<div class="px-6 py-12 text-center text-[14px] text-[#536471] dark:text-[#71767B]">No matching #tags found</div>` : `
+                      <div class="rounded-2xl border border-black/[0.08] dark:border-white/[0.12] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
                         ${matchingTags.map(tg => `
-                          <button type="button" data-action="social-tag" data-tag="${escapeHtml(tg.label)}" class="w-full py-2.5 text-left flex items-center justify-between hover:opacity-75 transition">
+                          <button type="button" data-action="social-tag" data-tag="${escapeHtml(tg.label)}" class="w-full px-4 py-3 text-left flex items-center justify-between hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition">
                             <div>
                               <div class="text-[15px] font-bold text-[#0F1419] dark:text-[#E7E9EA]">${escapeHtml(tg.label)}</div>
-                              <div class="text-[12.5px] text-[#536471] dark:text-[#71767B] tabular-nums">${tg.count} post${tg.count === 1 ? '' : 's'}</div>
+                              <div class="text-[12px] text-[#536471] dark:text-[#71767B] tabular-nums">${tg.count} post${tg.count === 1 ? '' : 's'}</div>
                             </div>
-                            <span class="text-[#536471] dark:text-[#71767B]">···</span>
+                            <span class="text-[#536471] dark:text-[#71767B] font-bold">•</span>
                           </button>
                         `).join('')}
                       </div>
-                    </div>
-                  ` : ''}
-                  ${filteredPosts.length === 0 ? `
-                    <div class="px-6 py-12 text-center text-[14px] text-[#536471] dark:text-[#71767B]">No matching posts</div>
-                  ` : filteredPosts.map(r => `
-                    <div class="px-4 sm:px-6 py-3.5 flex items-start justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
-                      <div class="min-w-0 flex-1 space-y-1">
-                        <div class="flex items-center gap-1.5 text-[13px] text-[#536471] dark:text-[#71767B]">
-                          <span class="font-bold text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(r.authorName || 'Creator')}</span>
-                          <span class="truncate">${escapeHtml(formatUserHandle(r.authorName || 'shavlo', r.authorId))}</span>
-                          <span>· ${formatPostTimeAgo(r.createdAt)}</span>
-                        </div>
-                        <p class="mt-0.5 text-[13.5px] font-normal leading-[1.18] text-[#0F1419] dark:text-[#E7E9EA] line-clamp-2 break-words">${formatSocialCaption(r.caption || (r.videoUrl ? 'Shared a video' : 'Shared a photo'))}</p>
+                    `
+                  ) : `
+                    ${(peopleList.length > 0 && (q || eTab === 'explore')) ? `
+                      <div class="space-y-2">
+                        ${peopleList.slice(0, q ? 4 : 2).map(p => `
+                          <div class="rounded-2xl border border-black/[0.08] dark:border-white/[0.12] p-3 flex items-center justify-between gap-2.5 bg-white dark:bg-[#000000]">
+                            <button type="button" data-action="open-user-profile" data-id="${escapeHtml(p.vaultId || p.id)}" data-name="${escapeHtml(p.name)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                              ${renderAvatar(p.avatarText, p.avatarUrl, 'w-11 h-11 text-[14.5px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                              <div class="min-w-0 flex-1">
+                                <div class="text-[15px] font-bold truncate">${escapeHtml(p.name)}</div>
+                                <div class="text-[12.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(formatUserHandle(p.name, p.vaultId || p.id))}</div>
+                              </div>
+                            </button>
+                            ${p.isContact ? `
+                              <button type="button" data-action="select-chat" data-id="${escapeHtml(p.id)}" onclick="ui.modal=null;" class="h-8 px-3.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] text-[12px] font-bold shrink-0">Message</button>
+                            ` : `
+                              <button type="button" data-action="social-photo-follow" data-author-id="${escapeHtml(p.vaultId)}" data-author-name="${escapeHtml(p.name)}" class="h-8 px-3.5 rounded-full bg-[#1D9BF0] text-white text-[12px] font-bold shrink-0">Add</button>
+                            `}
+                          </div>
+                        `).join('')}
                       </div>
-                      ${r.photoUrl ? `
-                        <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.12] cursor-pointer" />
-                      ` : ''}
-                    </div>
-                  `).join('')}
-                `}
+                    ` : ''}
+                    ${filteredPosts.length === 0 ? `
+                      <div class="px-6 py-12 text-center text-[14px] text-[#536471] dark:text-[#71767B]">No matching posts</div>
+                    ` : filteredPosts.map(r => {
+                      const handle = formatUserHandle(r.authorName || 'shavlo', r.authorId);
+                      return `
+                        <article class="rounded-2xl border border-black/[0.08] dark:border-white/[0.12] p-3.5 space-y-2 bg-white dark:bg-[#000000]">
+                          <button type="button" data-action="open-user-profile" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left">
+                            ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-9 h-9 text-[13px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                            <div class="text-[14.5px] font-bold truncate">${escapeHtml(r.authorName || 'Creator')} <span class="font-normal text-[#536471] dark:text-[#71767B]">${escapeHtml(handle)} · ${formatPostTimeAgo(r.createdAt)}</span></div>
+                          </button>
+                          ${r.caption ? `<p class="text-[13.5px] font-normal leading-[1.18] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
+                          ${r.videoUrl ? `
+                            <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="shavlo-video-frame relative rounded-xl overflow-hidden bg-black cursor-pointer">
+                              <video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}${String(r.videoUrl).includes('#') ? '' : '#t=0.001'}" preload="metadata" muted loop playsinline webkit-playsinline class="w-full h-44 object-cover bg-black block pointer-events-none"></video>
+                              <span class="pointer-events-none absolute top-2 right-2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] flex items-center justify-center">▶</span>
+                            </div>
+                          ` : r.photoUrl ? `
+                            <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" loading="lazy" class="w-full h-48 rounded-xl object-cover cursor-pointer border border-black/[0.06] dark:border-white/[0.1]" />
+                          ` : ''}
+                        </article>
+                      `;
+                    }).join('')}
+                  `}
+                </div>
               </div>
             </main>
           </div>
         `;
       }
-
       function renderRoomsTab() {
         if (ui.worldChatOpen) return renderWorldChatPage();
         return renderSocialExplorePageHtml(false);
@@ -13855,7 +13975,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         if (!boxEl) return;
         const pt = (ev && ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
         if (!pt) return;
-        if (Math.abs(pt.clientX - (boxEl._lpX || 0)) > 12 || Math.abs(pt.clientY - (boxEl._lpY || 0)) > 12) {
+        if (Math.abs(pt.clientX - (boxEl._lpX || 0)) > 22 || Math.abs(pt.clientY - (boxEl._lpY || 0)) > 22) {
           boxEl._lpMoved = true;
           clearTimeout(boxEl._lpTimer);
           boxEl._lpTimer = null;
@@ -14011,12 +14131,12 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
           window._shavloReelsMuted = v.muted;
           const mutedAfter = v.muted;
+          showMuteRippleFeedback(boxEl, mutedAfter);
           clearTimeout(boxEl._tapIconTimer);
           boxEl._tapIconTimer = setTimeout(() => {
             boxEl._lastTapAt = 0;
             boxEl._tapIconTimer = null;
-            showMuteRippleFeedback(boxEl, mutedAfter);
-          }, 210);
+          }, 240);
         }
       }
 
@@ -14132,7 +14252,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 return `
                   <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
                     <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
-                      <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
+                      <video data-st-video ${sIdx < 3 ? `src="${escapeHtml(r.videoUrl)}" preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
@@ -14261,9 +14381,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         if (typeof IntersectionObserver !== 'undefined') {
           const hObs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
-              if (en.isIntersecting) hydrateLazyVideo(en.target, false);
+              if (en.isIntersecting) hydrateLazyVideo(en.target, true);
             });
-          }, { root: feed, rootMargin: '300px 0px', threshold: 0.01 });
+          }, { root: feed, rootMargin: '700px 0px', threshold: 0.01 });
           const obs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
               const v = en.target;
@@ -15010,7 +15130,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                   <section data-xv-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
                     <!-- Video Stage (Fits cleanly till the misty progress line) -->
                     <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
-                      <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
+                      <video data-xv-video ${sIdx < 3 ? `src="${escapeHtml(r.videoUrl)}" preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
@@ -16962,23 +17082,30 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             <div data-action="close-modal-backdrop" class="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[2px] flex justify-start overflow-hidden">
               <aside style="padding-top:max(1.1rem, env(safe-area-inset-top)); padding-bottom:max(1.25rem, env(safe-area-inset-bottom));" class="animate-slide-left w-[82%] max-w-[320px] h-[100dvh] max-h-[100dvh] bg-white/95 dark:bg-[#0B0B0D]/95 backdrop-blur-2xl text-[#0F1419] dark:text-[#E7E9EA] shadow-2xl border-r border-black/[0.06] dark:border-white/[0.08] flex flex-col overflow-hidden px-6">
                 <div class="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-4 pr-0.5 pb-2">
-                  <div class="space-y-2">
+                  <!-- Hairline Shelf Card: Photo + Friend Icon + Profile -->
+                  <div class="rounded-[22px] border border-black/[0.09] dark:border-white/[0.12] p-3.5 space-y-3 bg-white dark:bg-[#111216]">
                     <div class="flex items-center justify-between gap-2">
-                      <button type="button" data-action="open-modal" data-modal="igProfile" class="w-11 h-11 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 active:scale-95 transition shrink-0">
-                        ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-11 h-11 text-[15px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                      <button type="button" data-action="open-modal" data-modal="igProfile" class="flex items-center gap-2.5 min-w-0 text-left active:scale-[0.98] transition">
+                        <div class="w-12 h-12 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 shrink-0">
+                          ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-12 h-12 text-[15.5px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="title-display text-[16px] font-extrabold tracking-[-0.02em] text-[#0F1419] dark:text-white leading-snug truncate">${escapeHtml(u.name || 'Member')}</div>
+                          <div class="text-[12.5px] font-medium text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(handle)}</div>
+                        </div>
                       </button>
-                      <div class="flex items-center gap-2 shrink-0">
-                        <button type="button" data-action="open-friends-hub" title="Friend Requests &amp; Add Friends" class="relative w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/[0.10] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
-                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round">
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-action="open-friends-hub" title="Friend Requests &amp; Add Friends" class="relative w-9 h-9 rounded-full bg-black/[0.05] dark:bg-white/[0.09] hover:bg-black/[0.1] dark:hover:bg-white/[0.15] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
+                          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                             <circle cx="8.5" cy="7" r="4"/>
                             <line x1="20" y1="8" x2="20" y2="14"/>
                             <line x1="23" y1="11" x2="17" y2="11"/>
                           </svg>
-                          ${pendingReqs > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1D9BF0] text-white text-[10.5px] font-extrabold leading-[18px] text-center shadow-sm tabular-nums">${pendingReqs > 9 ? '9+' : pendingReqs}</span>` : ''}
+                          ${pendingReqs > 0 ? `<span class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#1D9BF0] text-white text-[10px] font-extrabold leading-[16px] text-center shadow-sm tabular-nums">${pendingReqs > 9 ? '9+' : pendingReqs}</span>` : ''}
                         </button>
-                        <button type="button" data-action="toggle-theme" title="${state.darkMode ? 'Light mode' : 'Dark mode'}" class="w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/[0.10] hover:bg-black/[0.11] dark:hover:bg-white/[0.16] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
-                          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round">
+                        <button type="button" data-action="toggle-theme" title="${state.darkMode ? 'Light mode' : 'Dark mode'}" class="w-9 h-9 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.09] text-[#0F1419] dark:text-white flex items-center justify-center active:scale-95 transition">
+                          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                             ${state.darkMode
                               ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
                               : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'}
@@ -16986,21 +17113,13 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         </button>
                       </div>
                     </div>
-                    <div>
-                      <div class="title-display text-[18px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-white leading-snug truncate">${escapeHtml(u.name || 'Member')}</div>
-                      <div class="text-[13px] font-medium text-muted truncate">${escapeHtml(handle)}</div>
-                    </div>
-                    <div class="flex items-center gap-4 text-[13px]">
-                      <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${friendsCnt}</strong> <span class="text-muted">Friends</span></span>
-                      <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${postsCnt}</strong> <span class="text-muted">Posts</span></span>
-                    </div>
+                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full pt-2 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px] font-semibold text-[#536471] dark:text-[#71767B] hover:opacity-80 transition">
+                      <span><strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${friendsCnt}</strong> Friends · <strong class="font-extrabold text-[#0F1419] dark:text-white tabular-nums">${postsCnt}</strong> Posts</span>
+                      <span class="text-[#1D9BF0] font-bold">Profile •</span>
+                    </button>
                   </div>
 
                   <nav class="space-y-0.5">
-                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
-                      <span>Profile</span>
-                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
-                    </button>
                     <button type="button" data-action="open-upi-wallet" class="w-full py-1.5 flex items-center justify-between gap-3 text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>UPI</span>
                       <span class="px-2.5 py-0.5 rounded-full bg-[#FEF0DA] dark:bg-[#FBBF24]/20 text-[#D97706] dark:text-[#FBBF24] text-[11px] font-extrabold tracking-normal">Soon</span>
@@ -17011,23 +17130,23 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                     </button>
                     <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Calls</span>
-                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[18px] font-bold text-black/25 dark:text-white/25 leading-none">•</span>
                     </button>
                     <button type="button" data-action="open-secret-vault" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Secret Vault</span>
-                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[18px] font-bold text-black/25 dark:text-white/25 leading-none">•</span>
                     </button>
                     <button type="button" data-action="drawer-nav" data-nav="library" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Library</span>
-                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[18px] font-bold text-black/25 dark:text-white/25 leading-none">•</span>
                     </button>
                     <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Connections</span>
-                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[18px] font-bold text-black/25 dark:text-white/25 leading-none">•</span>
                     </button>
                     <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full py-1.5 flex items-center justify-between text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
                       <span>Games</span>
-                      <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                      <span class="text-[18px] font-bold text-black/25 dark:text-white/25 leading-none">•</span>
                     </button>
                     ${!(state.security && state.security.hideWorldChat) ? `
                       <button type="button" data-action="open-world-rooms" class="w-full py-1.5 flex items-center justify-between gap-3 text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
@@ -17035,7 +17154,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                           <span>World</span>
                           <span class="w-2 h-2 rounded-full bg-[#00BA7C] animate-pulse"></span>
                         </span>
-                        <span class="text-[19px] font-bold text-black/30 dark:text-white/30 leading-none">›</span>
+                        <span class="text-[18px] font-bold text-black/25 dark:text-white/25 leading-none">•</span>
                       </button>
                     ` : ''}
                     <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full py-1.5 flex items-center justify-between gap-3 text-left title-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 active:scale-[0.99] transition">
@@ -17103,7 +17222,15 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           return;
         } else if (ui.modal === 'videoFeedPlayer') {
           root.innerHTML = renderVideoFeedPlayerWindow();
-          setTimeout(initVideoFeedPlayerObserver, 20);
+          const firstVid = root.querySelector('[data-xv-slide="0"] video');
+          if (firstVid) {
+            if (ui._videoStartTime > 0.15) {
+              try { firstVid.currentTime = ui._videoStartTime; } catch (_) {}
+              ui._videoStartTime = 0;
+            }
+            playVideoWithAudioPref(firstVid);
+          }
+          initVideoFeedPlayerObserver();
           return;
         } else if (ui.modal === 'socialPhotoViewer') {
           root.innerHTML = renderSocialPhotoViewerWindow();
@@ -19310,6 +19437,8 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         mountSketchCanvasOverlay();
         if (state && state.activeNav === 'calls' && !ui.scrollReelsOpen) {
           requestAnimationFrame(() => { if (typeof initFeedInlineVideoObserver === 'function') initFeedInlineVideoObserver(); });
+        } else if (state && state.activeNav === 'scroll') {
+          requestAnimationFrame(() => { if (typeof initScrollTabObserver === 'function') initScrollTabObserver(); });
         }
       }
 
@@ -20122,26 +20251,13 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         } else if (action === 'open-video-feed') {
           if (btn._suppressNextClick) { btn._suppressNextClick = false; return; }
           const rid = btn.dataset.id || '';
-          const now = Date.now();
-          if (btn._lastTapAt && (now - btn._lastTapAt) < 280) {
-            clearTimeout(btn._tapTimer);
-            btn._tapTimer = null;
-            btn._lastTapAt = 0;
-            const likedNow = toggleSocialLikeById(rid);
-            if (likedNow !== null) showVideoHeartBurst(btn, likedNow, e);
-            return;
-          }
-          btn._lastTapAt = now;
-          clearTimeout(btn._tapTimer);
-          btn._tapTimer = setTimeout(() => {
-            btn._lastTapAt = 0;
-            btn._tapTimer = null;
-            window._shavloReelsMuted = false;
-            document.querySelectorAll('video[data-feed-inline-video]').forEach(v => { try { v.pause(); } catch (_) {} });
-            ui.activeVideoFeedId = rid;
-            ui.modal = 'videoFeedPlayer';
-            renderModal();
-          }, 240);
+          const inlineV = btn.querySelector('video');
+          ui._videoStartTime = (inlineV && isFinite(inlineV.currentTime) && inlineV.currentTime > 0.15) ? inlineV.currentTime : 0;
+          window._shavloReelsMuted = false;
+          document.querySelectorAll('video[data-feed-inline-video]').forEach(v => { try { v.pause(); } catch (_) {} });
+          ui.activeVideoFeedId = rid;
+          ui.modal = 'videoFeedPlayer';
+          renderModal();
         } else if (action === 'open-video-reply') {
           const rid = btn.dataset.id || '';
           if (rid) openVideoCommentsSheet(rid);
@@ -27288,6 +27404,146 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           tracking = false;
           toggled = false;
         }, { passive: true });
+      })();
+
+
+      // YouTube / Instagram Pinch-to-Zoom + Fit/Fill on Videos (Reels, Video Player & Home Feed)
+      (function initVideoPinchZoom() {
+        let activeBox = null, activeVid = null;
+        let startDist = 0, startMidX = 0, startMidY = 0;
+        let startScale = 1, startX = 0, startY = 0;
+        let curScale = 1, curX = 0, curY = 0;
+        let pinchMoved = false, fitToggledInGesture = false;
+
+        function getDist(t1, t2) {
+          return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        }
+        function showPinchPill(box, label) {
+          if (!box) return;
+          let pill = box.querySelector('[data-pinch-pill]');
+          if (!pill) {
+            pill = document.createElement('div');
+            pill.setAttribute('data-pinch-pill', '1');
+            pill.style.cssText = 'position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:35;padding:5px 12px;border-radius:999px;background:rgba(0,0,0,0.68);backdrop-filter:blur(10px);color:#fff;font-size:12px;font-weight:700;letter-spacing:-0.01em;pointer-events:none;transition:opacity 180ms ease;';
+            box.appendChild(pill);
+          }
+          pill.textContent = label;
+          pill.style.opacity = '1';
+          clearTimeout(pill._t);
+          pill._t = setTimeout(() => { pill.style.opacity = '0'; }, 950);
+        }
+        function getBaseScale(box) {
+          return box && box.hasAttribute('data-vid-stage') ? 1.012 : 1;
+        }
+        function applyTransform(v, box, scale, x, y, smooth) {
+          if (!v) return;
+          const base = getBaseScale(box);
+          const finalScale = scale <= 1.01 ? base : scale;
+          v.style.transition = smooth ? 'transform 220ms cubic-bezier(0.22,1,0.36,1)' : 'none';
+          v.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${finalScale.toFixed(3)})`;
+        }
+
+        document.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 2) return;
+          const box = e.target && e.target.closest && e.target.closest('[data-vid-stage], [data-action="open-video-feed"]');
+          if (!box) return;
+          const v = box.querySelector('video');
+          if (!v) return;
+          clearTimeout(box._lpTimer);
+          clearTimeout(box._inLpTimer);
+          box._lpTimer = null;
+          box._inLpTimer = null;
+          box._suppressNextClick = true;
+
+          activeBox = box;
+          activeVid = v;
+          pinchMoved = false;
+          fitToggledInGesture = false;
+          startDist = Math.max(10, getDist(e.touches[0], e.touches[1]));
+          startMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          startMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          startScale = Number(v._pzScale || 1);
+          startX = Number(v._pzX || 0);
+          startY = Number(v._pzY || 0);
+          curScale = startScale;
+          curX = startX;
+          curY = startY;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+          if (!activeBox || !activeVid || !e.touches || e.touches.length !== 2) return;
+          e.preventDefault();
+          const dist = getDist(e.touches[0], e.touches[1]);
+          const ratio = dist / startDist;
+          if (Math.abs(ratio - 1) > 0.04) pinchMoved = true;
+
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          const panX = midX - startMidX;
+          const panY = midY - startMidY;
+
+          if (activeVid._pzFit) {
+            if (!fitToggledInGesture && ratio > 1.16) {
+              fitToggledInGesture = true;
+              activeVid._pzFit = false;
+              activeVid.style.objectFit = 'cover';
+              curScale = 1; curX = 0; curY = 0;
+              activeVid._pzScale = 1; activeVid._pzX = 0; activeVid._pzY = 0;
+              applyTransform(activeVid, activeBox, 1, 0, 0, true);
+              showPinchPill(activeBox, 'Fill Screen');
+              if (typeof triggerHaptic === 'function') triggerHaptic(8);
+            }
+            return;
+          }
+
+          if (!fitToggledInGesture && startScale <= 1.05 && ratio < 0.84) {
+            fitToggledInGesture = true;
+            activeVid._pzFit = true;
+            activeVid.style.objectFit = 'contain';
+            curScale = 1; curX = 0; curY = 0;
+            activeVid._pzScale = 1; activeVid._pzX = 0; activeVid._pzY = 0;
+            applyTransform(activeVid, activeBox, 1, 0, 0, true);
+            showPinchPill(activeBox, 'Fit Screen');
+            if (typeof triggerHaptic === 'function') triggerHaptic(8);
+            return;
+          }
+
+          curScale = Math.max(1, Math.min(2.6, startScale * ratio));
+          if (curScale > 1.03) {
+            const maxPanX = (activeBox.clientWidth * (curScale - 1)) / 2;
+            const maxPanY = (activeBox.clientHeight * (curScale - 1)) / 2;
+            curX = Math.max(-maxPanX, Math.min(maxPanX, startX + panX));
+            curY = Math.max(-maxPanY, Math.min(maxPanY, startY + panY));
+          } else {
+            curX = 0;
+            curY = 0;
+          }
+          applyTransform(activeVid, activeBox, curScale, curX, curY, false);
+          if (curScale > 1.08) showPinchPill(activeBox, curScale.toFixed(1) + 'x');
+        }, { passive: false });
+
+        function endPinch() {
+          if (!activeBox || !activeVid) return;
+          const box = activeBox;
+          const v = activeVid;
+          if (!v._pzFit) {
+            if (curScale < 1.08) {
+              curScale = 1; curX = 0; curY = 0;
+              applyTransform(v, box, 1, 0, 0, true);
+            }
+            v._pzScale = curScale;
+            v._pzX = curX;
+            v._pzY = curY;
+          }
+          setTimeout(() => { box._suppressNextClick = false; }, 320);
+          activeBox = null;
+          activeVid = null;
+        }
+
+        document.addEventListener('touchend', (e) => {
+          if (activeBox && (!e.touches || e.touches.length < 2)) endPinch();
+        }, { passive: true });
+        document.addEventListener('touchcancel', endPinch, { passive: true });
       })();
 
   </script>
