@@ -1065,7 +1065,7 @@
         if (cached) return cached;
         const fbCls = `${sizeCls} rounded-full ${fallbackCls} title-display font-bold flex items-center justify-center shrink-0`;
         const out = cleanUrl
-          ? `<img src="${cleanUrl}" alt="" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} rounded-full object-cover shrink-0" />`
+          ? `<img src="${cleanUrl}" alt="" decoding="sync" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} block aspect-square rounded-full object-cover shrink-0" />`
           : `<span class="${fbCls}">${escapeHtml(initial)}</span>`;
         if (_avatarHtmlCache.size > 300) _avatarHtmlCache.clear();
         _avatarHtmlCache.set(key, out);
@@ -4903,11 +4903,34 @@
               pubKey: u.pub_key || null,
                       lastSeen: u.updated_at || Date.now()
                     };
+                    let netChanged = false;
+                    (Array.isArray(net.reels) ? net.reels : []).forEach(r => {
+                      if (r && r.authorId === u.vault_id) {
+                        if (u.name) { r.authorName = u.name; r.avatarText = getInitial(u.name); }
+                        if (u.avatar_url !== undefined) r.avatarUrl = u.avatar_url || '';
+                        netChanged = true;
+                      }
+                    });
+                    (Array.isArray(net.chats) ? net.chats : []).forEach(c => {
+                      if (c && c.peerVaultId === u.vault_id) {
+                        if (u.name) c.name = u.name;
+                        if (u.avatar_url !== undefined) c.avatarUrl = u.avatar_url || '';
+                        netChanged = true;
+                      }
+                    });
+                    if (netChanged) saveNetwork(net, 'user_rt_sync');
                     if (u.vault_id === activeVaultId && Number(u.updated_at || 0) > Number(state.userProfile.avatarUpdatedAt || 0) + 1500) {
                       state.userProfile.avatarUrl = u.avatar_url || '';
                       if (u.name && u.name.trim()) state.userProfile.name = u.name.trim();
                       state.userProfile.avatarUpdatedAt = Number(u.updated_at || Date.now());
                       persistCurrentVault();
+                    }
+                    if (ui.modal === 'scannedUserProfile' && ui.scannedProfile && ui.scannedProfile.vaultId === u.vault_id) {
+                      ui.scannedProfile = net.directory[u.vault_id];
+                      renderModal();
+                    }
+                    if (state && (state.activeNav === 'calls' || state.activeNav === 'messages') && !ui.modal) {
+                      if (!patchActiveTabContainerInPlace()) render();
                     }
                     if (u.vault_id === activeVaultId && state && state.userProfile) {
                       let ownChg = false;
@@ -7328,6 +7351,60 @@
         ui.modal = null;
         render();
         showToast(`Left ${grp.name}`);
+      }
+
+      async function openUserProfileById(authorId, authorName) {
+        const aid = String(authorId || '').trim();
+        if (!aid || aid === 'self' || aid === activeVaultId) {
+          ui.modal = 'igProfile';
+          renderModal();
+          return;
+        }
+        const net = getNetwork();
+        net.directory = net.directory || {};
+        let target = net.directory[aid] || Object.values(net.directory).find(u => u && (u.vaultId === aid || u.friendCode === aid)) || null;
+        if (!target) {
+          const chat = (net.chats || []).find(c => c && (c.peerVaultId === aid || c.id === aid));
+          const reel = (net.reels || []).find(r => r && r.authorId === aid);
+          target = {
+            vaultId: aid,
+            friendCode: (chat && chat.friendCode) || '',
+            name: (chat && chat.name) || (reel && reel.authorName) || authorName || 'Member',
+            username: (chat && chat.username) || '',
+            avatarText: getInitial((chat && chat.name) || (reel && reel.authorName) || authorName || 'M'),
+            avatarUrl: (chat && chat.avatarUrl) || (reel && reel.avatarUrl) || ''
+          };
+        }
+        ui.scannedProfile = target;
+        ui.modal = 'scannedUserProfile';
+        renderModal();
+        if (getSupaCfg()) {
+          try {
+            let rows = await supaFetch('shavlo_users', 'GET', `?vault_id=eq.${encodeURIComponent(aid)}&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=1`).catch(() => []);
+            if ((!Array.isArray(rows) || rows.length === 0) && authorName) {
+              rows = await supaFetch('shavlo_users', 'GET', `?name=ilike.${encodeURIComponent(authorName)}&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=1`).catch(() => []);
+            }
+            if (Array.isArray(rows) && rows.length > 0) {
+              const u = rows[0];
+              target = {
+                vaultId: u.vault_id,
+                friendCode: u.friend_code || target.friendCode || '',
+                name: u.name || target.name || 'Member',
+                username: u.username || target.username || '',
+                upiId: u.upi_id || '',
+                avatarText: u.avatar_text || getInitial(u.name || 'M'),
+                avatarUrl: u.avatar_url || target.avatarUrl || '',
+                pubKey: u.pub_key || null
+              };
+              net.directory[u.vault_id] = target;
+              saveNetwork(net, 'profile_lookup');
+              if (ui.modal === 'scannedUserProfile') {
+                ui.scannedProfile = target;
+                renderModal();
+              }
+            }
+          } catch (_) {}
+        }
       }
 
       async function openProfileFromQrCode(rawCode) {
@@ -10793,6 +10870,7 @@
       }
 
       function renderScrollTab() {
+        const net = getNetwork();
         const allReels = getScrollReelsList();
         const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
         const sTab = 'all';
@@ -10947,15 +11025,22 @@
                   const isSaved = Boolean(savedMap[r.id]);
                   return `
                     <article data-post-id="${escapeHtml(r.id)}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${r.editedAt||0}:${r.caption||''}`)}" class="relative social-post-card pl-2.5 pr-3 sm:px-4 py-3 flex items-start gap-2.5 bg-[#FFFFFF] dark:bg-[#000000] hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
-                      ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-11 h-11 text-[16px] shrink-0', 'bg-zinc-200 dark:bg-zinc-800 text-ink dark:text-white')}
+                      ${(() => {
+                        const dirU = (r.authorId && net && net.directory) ? net.directory[r.authorId] : null;
+                        const avUrl = (dirU && dirU.avatarUrl) || r.avatarUrl || '';
+                        const avName = (dirU && dirU.name) || r.authorName || 'Creator';
+                        return `<button type="button" data-action="open-user-profile" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(avName)}" class="inline-flex items-center justify-center w-11 h-11 rounded-full overflow-hidden shrink-0 p-0 leading-none active:scale-95 transition">
+                          ${renderAvatar(r.avatarText || getInitial(avName), avUrl, 'w-11 h-11 text-[16px] shrink-0', 'bg-zinc-200 dark:bg-zinc-800 text-ink dark:text-white')}
+                        </button>`;
+                      })()}
                       <div class="flex-1 min-w-0">
                         ${r.repostedFromAuthor ? `<div class="flex items-center gap-1.5 text-[12px] font-bold text-[#536471] dark:text-[#71767B] mb-1"><svg class="w-3.5 h-3.5 text-[#00BA7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Reposted from ${escapeHtml(r.repostedFromAuthor)}</span></div>` : ''}
                         <div class="flex items-center justify-between gap-1.5 leading-none">
-                          <div class="flex items-center gap-1 min-w-0 leading-[1.2]">
+                          <button type="button" data-action="open-user-profile" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-1 min-w-0 leading-[1.2] text-left hover:opacity-80 transition">
                             <span class="font-bold text-[16px] leading-[1.2] text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(r.authorName || 'Creator')}</span>
                             <span class="text-[16px] font-normal leading-[1.2] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(handle)}</span>
                             <span class="text-[16px] font-normal leading-[1.2] text-[#536471] dark:text-[#71767B] tabular-nums shrink-0">· ${formatPostTimeAgo(r.createdAt)}</span>
-                          </div>
+                          </button>
                           <div data-post-menu-wrap class="relative shrink-0">
                             <button type="button" data-action="toggle-post-menu" data-id="${escapeHtml(r.id)}" title="Post options" class="w-6 h-5 rounded-full hover:bg-[#1D9BF0]/10 text-[#536471] dark:text-[#71767B] hover:text-[#1D9BF0] flex items-center justify-center transition">
                               ${icon('dots', 'w-4 h-4')}
@@ -11152,12 +11237,14 @@
         if (typeof showToast === 'function') showToast('Profile updated');
       }
 
-      function renderIgProfileWindow(isPage = false) {
+      function renderIgProfileWindow(isPage = false, targetProfile = null) {
         const net = getNetwork();
-        const myFriendsCount = (net.friendships || []).filter(f => f && Array.isArray(f.users) && f.users.includes(activeVaultId)).length;
-        const myReels = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && (!r.authorId || r.authorId === activeVaultId));
-        const myStatuses = getActiveStatuses().filter(s => s && s.authorId === activeVaultId);
-        const vaultPhotos = (state.security && Array.isArray(state.security.shavloVaultItems)) ? state.security.shavloVaultItems : [];
+        const isSelf = !targetProfile || !targetProfile.vaultId || targetProfile.vaultId === activeVaultId;
+        const pId = isSelf ? activeVaultId : (targetProfile.vaultId || targetProfile.friendCode || '');
+        const myFriendsCount = (net.friendships || []).filter(f => f && Array.isArray(f.users) && f.users.includes(pId)).length;
+        const myReels = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && (isSelf ? (!r.authorId || r.authorId === pId) : r.authorId === pId));
+        const myStatuses = getActiveStatuses().filter(s => s && s.authorId === pId);
+        const vaultPhotos = isSelf && (state.security && Array.isArray(state.security.shavloVaultItems)) ? state.security.shavloVaultItems : [];
         const allGridItems = [
           ...myReels.map(r => ({ id: r.id, kind: r.videoUrl ? 'reel' : 'post', photoUrl: r.photoUrl || '', videoUrl: r.videoUrl || '', text: r.caption || 'Post', bg: r.bg || 'from-[#09090C] to-[#1E1B4B]', createdAt: r.createdAt })),
           ...myStatuses.map(s => ({ id: s.id, kind: 'status', photoUrl: s.photoUrl || '', videoUrl: s.videoUrl || '', text: s.text || '', bg: s.bg || 'from-[#111113] to-[#4F46E5]', createdAt: s.createdAt })),
@@ -11170,12 +11257,15 @@
           if (pfTab === 'status') return it.kind === 'status';
           return true;
         });
-        const u = (state && state.userProfile) || { name: 'Member', friendCode: '', avatarUrl: '', coverUrl: '', bio: '' };
+        const u = isSelf ? ((state && state.userProfile) || { name: 'Member', friendCode: '', avatarUrl: '', coverUrl: '', bio: '' }) : targetProfile;
         const bioText = u.bio || u.status || 'Available on shavlo';
-        const handle = formatUserHandle(u.name || 'shavlo', activeVaultId);
+        const handle = (u.username ? ('@' + String(u.username).replace(/^@+/, '')) : formatUserHandle(u.name || 'shavlo', pId));
         const coverSrc = safeImgUrl(u.coverUrl || '');
+        const isFol = !isSelf && Boolean(state && state.followingIds && state.followingIds[pId]);
+        const isFriend = !isSelf && Boolean((net.chats || []).some(c => c && (c.peerVaultId === pId || c.id === pId)));
+        const isPendingReq = !isSelf && Boolean((net.requests || []).some(r => r && r.fromId === activeVaultId && r.toId === pId && r.status === 'pending'));
 
-        if (ui.editingIgProfile) {
+        if (isSelf && ui.editingIgProfile) {
           return `
             <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 ${isPage ? 'md:static flex-1 z-40' : 'z-50'} bg-[#FFFFFF] dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] flex flex-col h-[100dvh] md:h-full overflow-hidden">
               <form id="ig-profile-form" class="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
@@ -11286,9 +11376,9 @@
         });
         myCommentsList.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         const myResharesList = allNetworkPosts.filter(p => p && (
-          p.repostedByMe ||
-          (Array.isArray(p.repostedBy) && p.repostedBy.includes(activeVaultId)) ||
-          (p.repostedFromAuthor && (!p.authorId || p.authorId === activeVaultId))
+          (isSelf && p.repostedByMe) ||
+          (Array.isArray(p.repostedBy) && p.repostedBy.includes(pId)) ||
+          (p.repostedFromAuthor && (isSelf ? (!p.authorId || p.authorId === pId) : p.authorId === pId))
         ));
         const feedPosts = sortedReels.filter(r => {
           if (pfTab === 'reels') return Boolean(r.videoUrl || r.isReel);
@@ -11313,8 +11403,8 @@
                 <div id="profile-cover-hero" style="transition: height 460ms cubic-bezier(0.22, 1, 0.36, 1);" class="relative h-36 sm:h-44 w-full bg-gradient-to-br from-[#334155] via-[#475569] to-[#1E293B] overflow-hidden">
                   ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="Cover" class="w-full h-full object-cover transition-transform duration-500 ease-out" />` : ''}
                   <div id="profile-cover-fade" style="opacity:0; transition: opacity 380ms ease;" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
-                  <label for="ig-cover-upload-input" title="Change cover photo" class="absolute inset-0 cursor-pointer"></label>
-                  <input id="ig-cover-upload-input" type="file" accept="image/*" class="sr-only" />
+                  ${isSelf ? `<label for="ig-cover-upload-input" title="Change cover photo" class="absolute inset-0 cursor-pointer"></label>
+                  <input id="ig-cover-upload-input" type="file" accept="image/*" class="sr-only" />` : ''}
                   <div style="top:max(0.85rem, env(safe-area-inset-top));" class="absolute inset-x-4 flex items-center justify-between pointer-events-none">
                     <button type="button" data-action="${isPage ? 'nav' : 'close-modal'}" ${isPage ? 'data-nav="calls"' : ''} title="Back" class="pointer-events-auto w-9 h-9 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/70 active:scale-95 transition">
                       ${icon('back', 'w-5 h-5')}
@@ -11328,12 +11418,14 @@
                 <!-- Overlapping Circular Avatar -->
                 <div class="px-4 sm:px-5 pb-3">
                   <div class="flex items-end -mt-11 relative z-10">
-                    <label for="ig-avatar-upload-input" class="relative cursor-pointer group" title="Upload profile photo">
+                    ${isSelf ? `<label for="ig-avatar-upload-input" class="relative cursor-pointer group" title="Upload profile photo">
                       <div class="w-[84px] h-[84px] rounded-full ring-4 ring-[#FFFFFF] dark:ring-[#000000] overflow-hidden bg-[#FFFFFF] dark:bg-[#000000]">
                         ${renderAvatar(getInitial(u.name), u.avatarUrl, 'w-[84px] h-[84px] text-[28px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
                       </div>
                       <input id="ig-avatar-upload-input" type="file" accept="image/*" class="sr-only" />
-                    </label>
+                    </label>` : `<div class="w-[84px] h-[84px] rounded-full ring-4 ring-[#FFFFFF] dark:ring-[#000000] overflow-hidden bg-[#FFFFFF] dark:bg-[#000000]">
+                      ${renderAvatar(getInitial(u.name), u.avatarUrl, 'w-[84px] h-[84px] text-[28px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                    </div>`}
                   </div>
 
                   <!-- Name + Get Verified Pill, @Handle, Joined, Stats -->
@@ -11364,14 +11456,23 @@
                       </span>
                     </div>
 
-                    <!-- Dual Outlined Action Pills (Share Profile + Edit Profile) -->
+                    <!-- Dual Outlined Action Pills (Self: Share/Edit | Other User: Message + Follow/Following) -->
                     <div class="grid grid-cols-2 gap-2.5 pt-2.5">
-                      <button type="button" data-action="open-share-profile-sheet" class="h-10 rounded-full border border-black/15 dark:border-white/20 text-[#0F1419] dark:text-[#E7E9EA] text-[14px] font-bold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition">
-                        Share Profile
-                      </button>
-                      <button type="button" data-action="toggle-ig-edit" class="h-10 rounded-full border border-black/15 dark:border-white/20 text-[#0F1419] dark:text-[#E7E9EA] text-[14px] font-bold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition">
-                        Edit Profile
-                      </button>
+                      ${isSelf ? `
+                        <button type="button" data-action="open-share-profile-sheet" class="h-10 rounded-full border border-black/15 dark:border-white/20 text-[#0F1419] dark:text-[#E7E9EA] text-[14px] font-bold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition">
+                          Share Profile
+                        </button>
+                        <button type="button" data-action="toggle-ig-edit" class="h-10 rounded-full border border-black/15 dark:border-white/20 text-[#0F1419] dark:text-[#E7E9EA] text-[14px] font-bold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition">
+                          Edit Profile
+                        </button>
+                      ` : `
+                        <button type="button" data-action="profile-friend-or-chat" data-code="${escapeHtml(u.friendCode || '')}" data-id="${escapeHtml(pId)}" class="h-10 rounded-full border border-black/15 dark:border-white/20 text-[#0F1419] dark:text-[#E7E9EA] text-[14px] font-bold hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition">
+                          ${isFriend ? 'Message' : (isPendingReq ? 'Requested ✓' : 'Message')}
+                        </button>
+                        <button type="button" data-action="toggle-follow-creator" data-id="${escapeHtml(pId)}" data-name="${escapeHtml(u.name || 'Creator')}" class="h-10 rounded-full border text-[14px] font-bold active:scale-[0.98] transition ${isFol ? 'border-black/15 dark:border-white/20 text-[#0F1419] dark:text-[#E7E9EA] hover:bg-black/[0.03] dark:hover:bg-white/[0.05]' : 'border-transparent bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] hover:opacity-90'}">
+                          ${isFol ? 'Following' : 'Follow'}
+                        </button>
+                      `}
                     </div>
                   </div>
                 </div>
@@ -11475,7 +11576,7 @@
                               <svg class="w-4 h-4 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
                               <span class="text-[16px] font-normal text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(handle)} · ${formatPostTimeAgo(r.createdAt)}</span>
                             </div>
-                            <button type="button" data-action="delete-social-post" data-id="${escapeHtml(r.id)}" title="Delete" class="text-[#536471] hover:text-rose-500 p-1 transition">${icon('trash', 'w-3.5 h-3.5')}</button>
+                            ${isSelf ? `<button type="button" data-action="delete-social-post" data-id="${escapeHtml(r.id)}" title="Delete" class="text-[#536471] hover:text-rose-500 p-1 transition">${icon('trash', 'w-3.5 h-3.5')}</button>` : ''}
                           </div>
                           ${r.caption ? `<p class="mt-0.5 text-[16px] font-normal leading-[1.3] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                           ${safeImgUrl(r.photoUrl) ? `<img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" data-action="view-media" data-kind="photo" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" class="mt-2 rounded-2xl w-full max-h-72 object-cover cursor-pointer border border-black/[0.08] dark:border-white/[0.12]" />` : ''}
@@ -11487,9 +11588,9 @@
                   })()}
                 </div>
               </div>
-              <button type="button" data-action="open-modal" data-modal="socialComposer" title="New Post" aria-label="New Post" style="bottom:max(6.25rem, calc(env(safe-area-inset-bottom) + 4.8rem));" class="fixed right-5 z-20 w-[52px] h-[52px] rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white shadow-[0_8px_24px_-4px_rgba(29,155,240,0.55)] flex items-center justify-center active:scale-95 transition">
+              ${isSelf ? `<button type="button" data-action="open-modal" data-modal="socialComposer" title="New Post" aria-label="New Post" style="bottom:max(6.25rem, calc(env(safe-area-inset-bottom) + 4.8rem));" class="fixed right-5 z-20 w-[52px] h-[52px] rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white shadow-[0_8px_24px_-4px_rgba(29,155,240,0.55)] flex items-center justify-center active:scale-95 transition">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              </button>
+              </button>` : ''}
             </main>
           </div>
         `;
@@ -13838,7 +13939,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       <div style="background:linear-gradient(to top, rgba(10,12,18,0.96) 0%, rgba(16,24,40,0.55) 45%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-40"></div>
                       <div class="absolute inset-x-0 bottom-0 z-10 px-3.5 pb-2.5 space-y-1.5">
                         <div class="flex items-center justify-between gap-2.5">
-                          <button type="button" data-action="open-about-account" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left flex-1">
+                          <button type="button" data-action="open-user-profile" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left flex-1">
                             ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-7 h-7 text-[11px] shrink-0', 'bg-zinc-800 text-white')}
                             <div class="min-w-0 flex items-center gap-1.5">
                               <span class="text-[13.5px] font-medium tracking-[-0.005em] text-white shrink-0">${escapeHtml(r.authorName || 'Creator')}</span>
@@ -14682,7 +14783,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       <div style="background:linear-gradient(to top, rgba(10,12,18,0.96) 0%, rgba(16,24,40,0.55) 45%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-48"></div>
                       <div class="absolute inset-x-0 bottom-0 z-20 px-4 pb-3 space-y-2.5">
                         <div class="flex items-center justify-between gap-3">
-                          <button type="button" data-action="open-about-account" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2.5 min-w-0 text-left">
+                          <button type="button" data-action="open-user-profile" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2.5 min-w-0 text-left">
                             ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-10 h-10 text-[14px] shrink-0', 'bg-zinc-800 text-white')}
                             <div class="min-w-0">
                               <div class="flex items-center gap-1 min-w-0">
@@ -15539,40 +15640,44 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           `;
         } else if (ui.modal === 'friendsHub') {
           const myHandle = formatUserHandle(state.userProfile.name, activeVaultId);
+          const netF = getNetwork();
+          const pendingReqsCount = (netF.requests || []).filter(r => r && r.toId === activeVaultId).length;
           inner = `
-            <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="space-y-4">
+            <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;" class="space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="text-[20px] font-bold tracking-[-0.02em] text-ink dark:text-white">Friends</h3>
-                <button type="button" data-action="close-modal" class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-muted hover:text-ink dark:hover:text-white flex items-center justify-center transition">
+                <h3 class="text-[20px] font-extrabold tracking-[-0.02em] text-[#0F1419] dark:text-white">Friends</h3>
+                <button type="button" data-action="close-modal" class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[#536471] dark:text-[#71767B] hover:text-[#0F1419] dark:hover:text-white flex items-center justify-center transition">
                   ${icon('close', 'w-4 h-4')}
                 </button>
               </div>
 
-              <div class="rounded-[24px] bg-[#09090C] text-white p-5 text-center border border-[#C6A76D]/35 shadow-lg space-y-2.5">
+              <div class="rounded-3xl bg-[#F7F9F9] dark:bg-[#141418] border border-black/[0.06] dark:border-white/[0.08] p-5 text-center space-y-3">
                 <button type="button" data-action="open-friend-qr-zoom" title="Tap to enlarge QR" class="mx-auto block p-2.5 rounded-2xl bg-white shadow-sm hover:scale-[1.02] active:scale-95 transition">
                   <img src="${generateUpiQrDataUrl(buildFriendInviteUrl(state.userProfile.friendCode))}" alt="Your Friend QR" style="image-rendering:pixelated;" class="w-28 h-28 object-contain" />
                 </button>
-                <div>
-                  <div class="text-[15px] font-bold text-[#C6A76D] truncate">${escapeHtml(myHandle)}</div>
-                  <div class="text-[18px] font-extrabold tabular-nums tracking-wide text-white select-all mt-0.5">${escapeHtml(state.userProfile.friendCode)}</div>
-                </div>
-                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <button type="button" data-action="copy-raw" data-text="${escapeHtml(myHandle)}" class="h-8 px-3.5 rounded-full bg-white/[0.12] hover:bg-white/[0.2] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition">
-                    ${icon('copy', 'w-3.5 h-3.5 shrink-0')}<span>Copy Username</span>
-                  </button>
-                  <button type="button" data-action="copy-raw" data-text="${escapeHtml(state.userProfile.friendCode)}" class="h-8 px-3.5 rounded-full bg-white/[0.12] hover:bg-white/[0.2] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition">
-                    ${icon('copy', 'w-3.5 h-3.5 shrink-0')}<span>Copy Code</span>
+                <div class="space-y-1">
+                  <div class="text-[15px] font-bold text-[#0F1419] dark:text-white truncate">${escapeHtml(myHandle)}</div>
+                  <button type="button" data-action="copy-raw" data-text="${escapeHtml(state.userProfile.friendCode)}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.09] text-[13px] font-bold tabular-nums text-[#536471] dark:text-[#E7E9EA] hover:opacity-80 active:scale-95 transition">
+                    <span>${escapeHtml(state.userProfile.friendCode)}</span>
+                    ${icon('copy', 'w-3.5 h-3.5 opacity-70')}
                   </button>
                 </div>
               </div>
 
               <form id="add-friend-form" class="flex items-center gap-2">
-                <input id="friend-code-input" name="code" type="text" autocapitalize="none" autocomplete="off" value="${escapeHtml(ui.friendCodeInput)}" placeholder="@username or code" class="flex-1 min-w-0 h-11 px-4 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08] text-[14.5px] font-medium text-ink dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#1D9BF0]/40" />
-                <button type="submit" class="h-11 px-4 rounded-2xl bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white text-[13.5px] font-bold shrink-0 active:scale-95 transition">Add</button>
-                <button type="button" data-action="open-friend-qr-scan" title="Scan QR" aria-label="Scan QR" class="w-11 h-11 rounded-2xl bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] flex items-center justify-center shrink-0 hover:opacity-85 active:scale-95 transition">
+                <input id="friend-code-input" name="code" type="text" autocapitalize="none" autocomplete="off" value="${escapeHtml(ui.friendCodeInput)}" placeholder="@username or code" class="flex-1 min-w-0 h-11 px-4 rounded-full bg-[#F7F9F9] dark:bg-[#141418] border border-black/[0.06] dark:border-white/[0.08] text-[14.5px] font-medium text-[#0F1419] dark:text-white placeholder:text-[#536471] dark:placeholder:text-[#71767B] focus:outline-none focus:ring-2 focus:ring-[#1D9BF0]/40" />
+                <button type="submit" class="h-11 px-5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] text-[14px] font-bold shrink-0 hover:opacity-90 active:scale-95 transition">Add</button>
+                <button type="button" data-action="open-friend-qr-scan" title="Scan QR" aria-label="Scan QR" class="w-11 h-11 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[#0F1419] dark:text-white flex items-center justify-center shrink-0 hover:opacity-85 active:scale-95 transition">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-4z"/></svg>
                 </button>
               </form>
+
+              ${pendingReqsCount > 0 ? `
+                <button type="button" data-action="open-modal" data-modal="friendRequests" class="w-full h-11 px-4 rounded-2xl bg-[#1D9BF0]/10 text-[#1D9BF0] text-[14px] font-bold flex items-center justify-between hover:bg-[#1D9BF0]/15 transition">
+                  <span>Pending Friend Requests</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[#1D9BF0] text-white text-[12px] font-extrabold tabular-nums">${pendingReqsCount}</span>
+                </button>
+              ` : ''}
             </div>
           `;
         } else if (ui.modal === 'friendQrZoom') {
@@ -17214,70 +17319,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             </div>
           `;
         } else if (ui.modal === 'scannedUserProfile' && ui.scannedProfile) {
-          const p = ui.scannedProfile;
-          const net = getNetwork();
-          const pId = p.vaultId || p.friendCode || '';
-          const isFol = Boolean(state && state.followingIds && state.followingIds[pId]);
-          const isFriend = Boolean((net.chats || []).some(c => c && (c.peerVaultId === pId || c.id === pId)));
-          const isPendingReq = Boolean((net.requests || []).some(r => r && r.fromId === activeVaultId && r.toId === pId && r.status === 'pending'));
-          const pPosts = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && r.authorId === pId);
-          const pHandle = p.username ? ('@' + p.username.replace(/^@+/, '')) : formatUserHandle(p.name || 'member', pId);
-          root.innerHTML = `
-            <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;" class="fixed inset-0 z-50 bg-white dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] flex flex-col overflow-hidden">
-              <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 px-4 sm:px-6 pb-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08]">
-                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-black/[0.05] dark:bg-white/[0.1] flex items-center justify-center active:scale-95 transition">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-                <div class="min-w-0 text-center">
-                  <div class="text-[16px] font-bold truncate">${escapeHtml(p.name || 'Member')}</div>
-                  <div class="text-[12px] text-[#536471] dark:text-[#71767B] truncate">${pPosts.length} ${pPosts.length === 1 ? 'post' : 'posts'}</div>
-                </div>
-                <span class="w-9 h-9 shrink-0"></span>
-              </header>
-              <div class="flex-1 min-h-0 overflow-y-auto thin-scroll">
-                <div class="max-w-xl mx-auto px-4 sm:px-6 py-5 space-y-5">
-                  <div class="flex items-center gap-4">
-                    ${renderAvatar(p.avatarText || getInitial(p.name || 'M'), p.avatarUrl || '', 'w-20 h-20 text-[26px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5">
-                        <h2 class="text-[20px] font-extrabold truncate">${escapeHtml(p.name || 'Member')}</h2>
-                        <svg class="w-4 h-4 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
-                      </div>
-                      <div class="text-[14.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(pHandle)}</div>
-                      ${p.friendCode ? `<div class="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.09] text-[11.5px] font-semibold text-[#536471] dark:text-[#71767B]">Code: ${escapeHtml(p.friendCode)}</div>` : ''}
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" data-action="toggle-follow-creator" data-id="${escapeHtml(pId)}" data-name="${escapeHtml(p.name || 'Creator')}" class="h-10 rounded-full text-[14px] font-bold transition active:scale-95 ${isFol ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#0F1419] dark:text-white border border-black/15 dark:border-white/20' : 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419]'}">${isFol ? 'Following' : 'Follow'}</button>
-                    <button type="button" data-action="profile-friend-or-chat" data-code="${escapeHtml(p.friendCode || '')}" data-id="${escapeHtml(pId)}" class="h-10 rounded-full text-[14px] font-bold transition active:scale-95 ${isFriend ? 'bg-[#1D9BF0] text-white' : (isPendingReq ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#536471] dark:text-[#71767B]' : 'bg-[#1D9BF0] text-white')}">${isFriend ? 'Message' : (isPendingReq ? 'Requested ✓' : 'Add Friend')}</button>
-                  </div>
-                  <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
-                    <div class="text-[13px] font-bold uppercase tracking-wider text-[#536471] dark:text-[#71767B] mb-3">Posts &amp; Videos</div>
-                    ${pPosts.length === 0 ? `
-                      <div class="py-10 text-center text-[14px] text-[#536471] dark:text-[#71767B]">No posts yet</div>
-                    ` : `
-                      <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-                        ${pPosts.map(r => `
-                          <article class="py-3.5 space-y-2">
-                            <div class="flex items-center gap-1.5 text-[14px]">
-                              <span class="font-bold text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(p.name || 'Member')}</span>
-                              <span class="text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(pHandle)} · ${formatPostTimeAgo(r.createdAt)}</span>
-                            </div>
-                            ${r.caption ? `<p class="text-[15.5px] leading-[1.35] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
-                            ${r.videoUrl ? `
-                              <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="shavlo-video-frame rounded-2xl overflow-hidden bg-black cursor-pointer">
-                                <video src="${escapeHtml(r.videoUrl)}" preload="metadata" muted loop playsinline webkit-playsinline class="w-full max-h-72 object-cover bg-black block pointer-events-none"></video>
-                              </div>
-                            ` : (safeImgUrl(r.photoUrl) ? `<img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" class="rounded-2xl w-full max-h-72 object-cover" />` : '')}
-                          </article>
-                        `).join('')}
-                      </div>
-                    `}
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
+          root.innerHTML = renderIgProfileWindow(false, ui.scannedProfile);
           return;
         } else if (ui.modal === 'aboutAccount') {
           const tgt = ui.aboutAccountTarget || 'self';
@@ -20346,7 +20388,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           render();
         } else if (action === 'profile-friend-or-chat') {
           const pid = btn.dataset.id || '';
-          const fcode = btn.dataset.code || '';
+          let fcode = btn.dataset.code || '';
           const net = getNetwork();
           const chat = (net.chats || []).find(c => c && (c.peerVaultId === pid || c.id === pid));
           if (chat) {
@@ -20356,11 +20398,16 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             state.mobileView = 'chat';
             render();
             renderModal();
-          } else if (fcode) {
-            sendFriendRequestByCode(fcode).then(() => {
+          } else {
+            if (!fcode && net.directory && net.directory[pid] && net.directory[pid].friendCode) {
+              fcode = net.directory[pid].friendCode;
+            }
+            sendFriendRequestByCode(fcode || pid).then(() => {
               if (ui.modal === 'scannedUserProfile') renderModal();
             });
           }
+        } else if (action === 'open-user-profile') {
+          openUserProfileById(btn.dataset.id || btn.dataset.target || '', btn.dataset.name || 'Member');
         } else if (action === 'open-about-account') {
           ui.aboutAccountTarget = btn.dataset.target || btn.dataset.id || 'self';
           ui.modal = 'aboutAccount';
