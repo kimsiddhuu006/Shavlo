@@ -1179,16 +1179,28 @@
         const c = getMergedChats().find(x => x.id === chatId);
         if (!c) return false;
         const last = (c.messages || [])[(c.messages || []).length - 1];
-        const previewEl = row.querySelector('.chat-row-preview');
-        if (previewEl && last) previewEl.textContent = last.text || (last.type === 'image' ? 'Photo' : (last.type === 'video' ? 'Video' : (last.type === 'voice' ? 'Voice note' : 'Message')));
+        const hasIncomingUnread = Number(c.unread || 0) > 0 && (!last || last.sender !== 'me');
+        const lockedMap = (state && state.security && state.security.secretChatIds) || {};
+        const isPeerTyping = Boolean(ui && ui.peerTypingRooms && ui.peerTypingRooms[chatId]);
         const prevEl = row.querySelector(`[data-chat-preview="${chatId}"]`);
         if (prevEl) {
-          prevEl.className = `leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${c.unread > 0 ? 'text-[13.5px] font-bold text-[#1D9BF0]' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}`;
+          prevEl.className = `leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${(isPeerTyping || hasIncomingUnread) ? 'text-[13.5px] font-bold text-[#1D9BF0]' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}`;
+          prevEl.innerHTML = isPeerTyping
+            ? '<span class="italic text-[#1D9BF0]">Typing...</span>'
+            : (lockedMap[c.id]
+              ? '<span class="italic text-[#1D9BF0]/85">Locked chat • Passcode required</span>'
+              : (((last && last.sender === 'me') ? renderTicks(last.status, false) : '') + '<span class="truncate">' + escapeHtml(getLastPreview(c)) + '</span>'));
         }
-        const timeEl = row.querySelector(`[data-chat-time="${chatId}"]`) || row.querySelector('.chat-row-time');
+        const unreadEl = row.querySelector(`[data-chat-unread="${chatId}"]`);
+        if (unreadEl) {
+          unreadEl.innerHTML = hasIncomingUnread
+            ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#1D9BF0] text-white text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0">${c.unread}</span>`
+            : '';
+        }
+        const timeEl = row.querySelector(`[data-chat-time="${chatId}"]`);
         if (timeEl) {
           if (c.lastTime) timeEl.textContent = c.lastTime;
-          timeEl.className = `text-[12.5px] tabular-nums shrink-0 ${c.unread > 0 ? 'font-semibold text-[#1D9BF0]' : 'font-medium text-muted/85'}`;
+          timeEl.className = `text-[12px] text-right whitespace-nowrap tabular-nums shrink-0 ${hasIncomingUnread ? 'font-bold text-[#000000] dark:text-white' : 'font-normal text-[#000000] dark:text-white'}`;
         }
         return true;
       }
@@ -2647,7 +2659,7 @@
             });
             const curAv = listEl.querySelector(`[data-chat-av-wrap="${cid}"]`);
             const nextAv = nextList.querySelector(`[data-chat-av-wrap="${cid}"]`);
-            if (curAv && nextAv && curAv.getAttribute('data-av-url') !== nextAv.getAttribute('data-av-url')) {
+            if (curAv && nextAv && (curAv.getAttribute('data-av-url') !== nextAv.getAttribute('data-av-url') || curAv.innerHTML !== nextAv.innerHTML)) {
               curAv.setAttribute('data-av-url', nextAv.getAttribute('data-av-url') || '');
               curAv.innerHTML = nextAv.innerHTML;
             }
@@ -2680,9 +2692,11 @@
         ui.peerTypingRooms[roomId] = true;
         clearTimeout(peerTypingTimers[roomId]);
         updatePlusRingDOM();
+        patchChatRowInPlace(roomId);
         peerTypingTimers[roomId] = setTimeout(() => {
           delete ui.peerTypingRooms[roomId];
           updatePlusRingDOM();
+          patchChatRowInPlace(roomId);
         }, 2600);
       }
 
@@ -4738,12 +4752,14 @@
                       if (existingBubble && curChat && curChat.id === row.room_id) {
                         const normalized = Object.assign({}, mapped, { sender: mapped.authorId === activeVaultId ? 'me' : 'other', senderName: mapped.authorId === activeVaultId ? 'You' : curChat.name });
                         existingBubble.outerHTML = renderBubble(curChat, normalized);
+                        patchChatRowInPlace(row.room_id);
                         return;
                       }
                     }
                     if (change.eventType === 'INSERT' && !wasAlreadyPresent && mapped.authorId !== activeVaultId) {
+                      if (state && state.unreadOverrides) delete state.unreadOverrides[row.room_id];
                       if (ui && ui.peerTypingRooms) delete ui.peerTypingRooms[row.room_id];
-                  notifyIncomingMessage(mapped, mapped.authorName, row.room_id);
+                      notifyIncomingMessage(mapped, mapped.authorName, row.room_id);
                       const isOpenNow = (!document.hidden && state && state.activeNav === 'messages' && state.selectedChatId === row.room_id && (window.innerWidth >= 768 || state.mobileView === 'chat'));
                       if (isOpenNow) markRoomRead(row.room_id); else markRoomDelivered(row.room_id);
                     }
@@ -5350,6 +5366,7 @@
                   list.push(mapped);
                   net.peerChats[row.room_id] = list;
                   saveNetwork(net, 'realtime_fast_msg');
+                  if (state && state.unreadOverrides) delete state.unreadOverrides[row.room_id];
                   if (ui && ui.peerTypingRooms) delete ui.peerTypingRooms[row.room_id];
                   notifyIncomingMessage(mapped, mapped.authorName, row.room_id);
                   const isOpenNow = (!document.hidden && state && state.activeNav === 'messages' && state.selectedChatId === row.room_id && (window.innerWidth >= 768 || state.mobileView === 'chat'));
@@ -6438,7 +6455,7 @@
         const msgDigest = Object.keys(net.peerChats || {}).map(k => {
           const arr = net.peerChats[k] || [];
           const last = arr[arr.length - 1] || {};
-          return k + ':' + arr.length + ':' + (last.id || '') + ':' + (last.status || '');
+          return k + ':' + arr.length + ':' + (last.id || '') + ':' + (last.status || '') + ':' + (last.deleted ? 1 : 0) + ':' + (last.editedAt || 0) + ':' + (last.text || '');
         }).join('|');
         const rrDigest = JSON.stringify(net.readReceipts || {}) + '::' + JSON.stringify(net.deliveredReceipts || {});
         const dirDigest = Object.keys(net.directory || {}).sort().map(k => k + ':' + ((net.directory[k] || {}).name || '') + ':' + ((net.directory[k] || {}).avatarUrl || '')).join('|');
@@ -11021,9 +11038,7 @@
               <div class="w-1/2 relative flex-1 flex flex-col h-full min-h-0 bg-white dark:bg-[#000000] overflow-hidden">
             <header id="social-top-header" style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2 flex items-center justify-between gap-3">
-                <button type="button" data-social-hide-on-scroll data-action="open-modal" data-modal="profileDrawer" title="Your Profile" class="w-10 h-10 rounded-full overflow-hidden shrink-0 active:scale-95 transition">
-                  ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-10 h-10 text-[14px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                </button>
+                <span class="w-10 h-10 shrink-0"></span>
                 <h1 id="social-brand-title" data-action="scroll-top" data-target="scroll-reels-feed" title="Tap to scroll to top" class="absolute left-1/2 -translate-x-1/2 title-display text-[19px] font-bold tracking-[-0.02em] text-[#09090C] dark:text-white cursor-pointer select-none">shavlo</h1>
                 ${(() => {
                   const nCnt = ((typeof getNetwork === 'function' ? (getNetwork().requests || []) : []).filter(r => r && r.toId === activeVaultId)).length + (Array.isArray(state && state.notifications) ? state.notifications.filter(n => n && !n.is_read).length : 0);
@@ -11475,9 +11490,6 @@
                 <span class="text-[19px] font-extrabold tracking-[-0.02em] text-[#0F1419] dark:text-white truncate">${escapeHtml(handle.replace(/^@+/, ''))}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-action="nav" data-nav="notifications" title="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition">
-                  ${icon('bell', 'w-[21px] h-[21px]')}
-                </button>
                 <button type="button" data-action="${isSelf ? 'open-modal' : 'open-about-account'}" ${isSelf ? 'data-modal="profileDrawer"' : `data-target="${escapeHtml(pId)}"`} title="More" class="w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition">
                   ${icon('dots', 'w-[21px] h-[21px]')}
                 </button>
@@ -11836,15 +11848,7 @@
                     ` : ''}
                   </div>
                   <h1 data-action="scroll-top" data-target="chats-scroll" title="Tap to scroll to top" class="absolute left-1/2 -translate-x-1/2 title-display text-[19px] font-extrabold tracking-[-0.02em] text-[#0F1419] dark:text-[#E7E9EA] cursor-pointer select-none">Messages</h1>
-                  ${(() => {
-                    const nCnt = ((typeof getNetwork === 'function' ? (getNetwork().requests || []) : []).filter(r => r && r.toId === activeVaultId)).length + (Array.isArray(state && state.notifications) ? state.notifications.filter(n => n && !n.is_read).length : 0);
-                    return `
-                      <button type="button" data-action="nav" data-nav="notifications" title="Notifications" aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-[#E7E9EA] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
-                        ${icon('bell', 'w-5 h-5')}
-                        ${nCnt > 0 ? `<span class="absolute top-[7px] right-[7px] w-[7px] h-[7px] rounded-full bg-[#FF3B30] shadow-[0_0_6px_rgba(255,59,48,0.65)]"></span>` : ''}
-                      </button>
-                    `;
-                  })()}
+                  <span class="w-9 h-9 shrink-0"></span>
                 </div>
                 <div class="px-4 sm:px-5">
                   <div data-smart-search="chats-scroll" class="smart-search-wrap">
@@ -12005,10 +12009,10 @@
                                 return `<span title="Send a photo or video to start a streak" class="inline-flex items-center justify-center gap-1 min-w-[54px] h-5 px-2 rounded-full text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0 bg-[#FEF0DA] text-[#D97706] dark:bg-[#FBBF24]/15 dark:text-[#FBBF24]">${boltSvg}0</span>`;
                               })()}
                             </div>
-                            <span data-chat-time="${c.id}" class="text-[12px] text-right whitespace-nowrap tabular-nums shrink-0 ${hasIncomingUnread ? 'font-bold text-[#1D9BF0]' : 'font-normal text-[#536471] dark:text-[#71767B]'}">${escapeHtml(c.lastTime)}</span>
+                            <span data-chat-time="${c.id}" class="text-[12px] text-right whitespace-nowrap tabular-nums shrink-0 ${hasIncomingUnread ? 'font-bold text-[#000000] dark:text-white' : 'font-normal text-[#000000] dark:text-white'}">${escapeHtml(c.lastTime)}</span>
                           </div>
                           <div class="flex items-center justify-between gap-2.5 mt-0.5">
-                            <p data-chat-preview="${c.id}" class="leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${hasIncomingUnread ? 'text-[13.5px] font-bold text-[#1D9BF0]' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}">${lockedMap[c.id] ? '<span class="italic text-[#1D9BF0]/85">Locked chat • Passcode required</span>' : (((lastMsg && lastMsg.sender === 'me') ? renderTicks(lastMsg.status, false) : '') + '<span class="truncate">' + escapeHtml(getLastPreview(c)) + '</span>')}</p>
+                            <p data-chat-preview="${c.id}" class="leading-[1.35] truncate flex items-center gap-1 transition-all duration-200 ${(ui.peerTypingRooms && ui.peerTypingRooms[c.id]) || hasIncomingUnread ? 'text-[13.5px] font-bold text-[#1D9BF0]' : 'text-[13.5px] font-normal text-[#536471] dark:text-[#71767B]'}">${(ui.peerTypingRooms && ui.peerTypingRooms[c.id]) ? '<span class="italic text-[#1D9BF0]">Typing...</span>' : (lockedMap[c.id] ? '<span class="italic text-[#1D9BF0]/85">Locked chat • Passcode required</span>' : (((lastMsg && lastMsg.sender === 'me') ? renderTicks(lastMsg.status, false) : '') + '<span class="truncate">' + escapeHtml(getLastPreview(c)) + '</span>'))}</p>
                             <span data-chat-unread="${c.id}">${hasIncomingUnread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-[#1D9BF0] text-white text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0">${c.unread}</span>` : ''}</span>
                           </div>
                         </div>
@@ -13195,12 +13199,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                   <input id="social-search-input" type="text" ${isModal ? 'autofocus' : ''} value="${escapeHtml(ui.socialSearchQuery || '')}" placeholder="Search @username, #tags, or posts" class="w-full h-9 pl-9 pr-8 rounded-full bg-black/[0.05] dark:bg-white/[0.1] text-[14.5px] text-[#0F1419] dark:text-[#E7E9EA] placeholder:text-[#536471] dark:placeholder:text-[#71767B] focus:outline-none" />
                   ${ui.socialSearchQuery ? `<button type="button" data-action="clear-social-search" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#536471] dark:text-[#71767B]">${icon('close', 'w-3.5 h-3.5')}</button>` : ''}
                 </div>
-                ${(!isModal && !worldHidden) ? `
-                  <button type="button" data-action="open-world-rooms" title="World Chat" aria-label="World Chat" class="h-8 px-3 rounded-full bg-[#EFF3F4] dark:bg-[#202327] text-[#0F1419] dark:text-[#E7E9EA] text-[12.5px] font-bold inline-flex items-center gap-1.5 hover:opacity-85 active:scale-95 transition shrink-0">
-                    <span class="w-2 h-2 rounded-full bg-[#00BA7C] animate-pulse"></span>
-                    <span>World</span>
-                  </button>
-                ` : ''}
+
               </div>
               <div class="w-full max-w-2xl mx-auto grid grid-cols-4">
                 ${[{id:'explore',l:'Explore'},{id:'trending',l:'Trending'},{id:'media',l:'Media'},{id:'people',l:'People'}].map(t => `
@@ -27065,14 +27064,15 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
       })();
     })();
 
-      // Smooth Left-to-Right Swipe to open Scroll (Reels) and Right-to-Left to return Home
+      // Left-to-Right Swipe on screen opens Side Shelf (profileDrawer), Right-to-Left closes it
       (function initHomeScrollSwipe() {
         let hsActive = false, hsStartX = 0, hsStartY = 0, hsDx = 0, hsLocked = false;
         function startHs(x, y, target) {
-          if (!state || state.activeNav !== 'calls' || ui.modal || ui.activeCall) return;
-          if (target && target.closest && (target.closest('.snap-x') || target.closest('button') || target.closest('input') || target.closest('a'))) return;
-          const stage = document.getElementById('home-scroll-stage');
-          if (!stage) return;
+          if (!state || !activeVaultId || ui.activeCall || ui.worldChatOpen) return;
+          if (ui.modal && ui.modal !== 'profileDrawer') return;
+          if (state.activeNav === 'messages' && state.mobileView === 'chat') return;
+          if (state.activeNav === 'scroll' || state.activeNav === 'you') return;
+          if (target && target.closest && (target.closest('.snap-x') || target.closest('[data-status-swipe]') || target.closest('[data-chat-swipe-wrap]') || target.closest('input') || target.closest('textarea') || target.closest('a'))) return;
           hsActive = true;
           hsLocked = false;
           hsDx = 0;
@@ -27085,43 +27085,45 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const dy = y - hsStartY;
           if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)) { hsLocked = true; return; }
           if (Math.abs(dx) < 8) return;
+          hsDx = dx;
           const stage = document.getElementById('home-scroll-stage');
-          if (!stage) return;
-          const isOpen = Boolean(ui.scrollReelsOpen);
-          if (!isOpen && dx > 0) {
-            hsDx = Math.min(window.innerWidth, dx);
+          if (stage && ui.scrollReelsOpen && dx < 0) {
+            const clamped = Math.max(-window.innerWidth, dx);
             stage.style.transition = 'none';
-            stage.style.transform = `translate3d(calc(-50% + ${hsDx}px), 0, 0)`;
-          } else if (isOpen && dx < 0) {
-            hsDx = Math.max(-window.innerWidth, dx);
-            stage.style.transition = 'none';
-            stage.style.transform = `translate3d(${hsDx}px, 0, 0)`;
+            stage.style.transform = `translate3d(${clamped}px, 0, 0)`;
           }
         }
         function endHs() {
           if (!hsActive) return;
           hsActive = false;
           const stage = document.getElementById('home-scroll-stage');
-          if (!stage) return;
-          stage.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
-          const isOpen = Boolean(ui.scrollReelsOpen);
-          if (!isOpen && hsDx > 45) {
-            ui.scrollReelsOpen = true;
-            stage.style.transform = 'translate3d(0%, 0, 0)';
-            updateMobileBottomBar();
-            const fab = document.getElementById('social-search-fab');
-            if (fab) fab.classList.add('hidden');
-            const firstVid = document.querySelector('#scroll-reels-snap video');
-            if (firstVid) { try { firstVid.play().catch(() => {}); } catch (_) {} }
-          } else if (isOpen && hsDx < -45) {
-            ui.scrollReelsOpen = false;
-            stage.style.transform = 'translate3d(-50%, 0, 0)';
-            updateMobileBottomBar();
-            const fab = document.getElementById('social-search-fab');
-            if (fab) fab.classList.remove('hidden');
-            document.querySelectorAll('#scroll-reels-snap video').forEach(v => { try { v.pause(); } catch (_) {} });
-          } else {
-            stage.style.transform = `translate3d(${isOpen ? '0%' : '-50%'}, 0, 0)`;
+          if (stage) stage.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+          if (ui.modal === 'profileDrawer') {
+            if (hsDx < -45) {
+              ui.modal = null;
+              renderModal();
+            }
+            hsDx = 0;
+            return;
+          }
+          if (ui.scrollReelsOpen && stage) {
+            if (hsDx < -45) {
+              ui.scrollReelsOpen = false;
+              stage.style.transform = 'translate3d(-50%, 0, 0)';
+              updateMobileBottomBar();
+              const fab = document.getElementById('social-search-fab');
+              if (fab) fab.classList.remove('hidden');
+              document.querySelectorAll('#scroll-reels-snap video').forEach(v => { try { v.pause(); } catch (_) {} });
+            } else {
+              stage.style.transform = 'translate3d(0%, 0, 0)';
+            }
+            hsDx = 0;
+            return;
+          }
+          if (hsDx > 52) {
+            ui.modal = 'profileDrawer';
+            renderModal();
+            if (typeof triggerHaptic === 'function') triggerHaptic(10);
           }
           hsDx = 0;
         }
