@@ -3693,6 +3693,19 @@
               if (fresh) {
                 state.userProfile.friendCode = fresh;
                 persistCurrentVault();
+            try {
+              const fc = window._shavloFollowCounts || (window._shavloFollowCounts = {});
+              const tgt = fc[cid] || { followers: 0, following: 0 };
+              tgt.followers = Math.max(0, Number(tgt.followers || 0) + (nowFollowing ? 1 : -1));
+              fc[cid] = tgt;
+              document.querySelectorAll(`[data-prof-followers="${cid}"]`).forEach(el => { el.textContent = String(tgt.followers); });
+              if (activeVaultId) {
+                const meFc = fc[activeVaultId] || { followers: 0, following: Object.keys(state.followingIds || {}).length };
+                meFc.following = Object.keys(state.followingIds || {}).length;
+                fc[activeVaultId] = meFc;
+                document.querySelectorAll(`[data-prof-following="${activeVaultId}"]`).forEach(el => { el.textContent = String(meFc.following); });
+              }
+            } catch (_) {}
                 registerCurrentUserInDirectory();
                 if (ui.modal === 'friendsHub' || ui.modal === 'friendQrZoom') renderModal();
               }
@@ -4037,8 +4050,11 @@
       async function pushRealtimeNotif(recipientId, kind, message, targetId) {
         if (!recipientId || !activeVaultId || recipientId === activeVaultId) return;
         const me = (state && state.userProfile) || { name: 'Someone', avatarUrl: '' };
+        const detId = (kind === 'like' || kind === 'follow')
+          ? `ntf_${kind}_${activeVaultId}_${targetId || recipientId}`
+          : ('ntf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
         const row = {
-          id: 'ntf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          id: detId,
           recipient_id: recipientId,
           actor_id: activeVaultId,
           actor_name: me.name || 'Someone',
@@ -4054,6 +4070,27 @@
         }
         if (getSupaCfg()) {
           supaWriteReliable('shavlo_notifications', 'POST', '?on_conflict=id', row).catch(() => {});
+        }
+      }
+
+      async function removeRealtimeNotif(recipientId, kind, targetId) {
+        if (!recipientId || !activeVaultId || recipientId === activeVaultId) return;
+        if (supaRealtimeChan) {
+          try {
+            supaRealtimeChan.send({
+              type: 'broadcast',
+              event: 'notif_remove_fast',
+              payload: { recipient_id: recipientId, actor_id: activeVaultId, kind: kind || 'like', target_id: targetId || '' }
+            });
+          } catch (_) {}
+        }
+        if (getSupaCfg()) {
+          supaWriteReliable(
+            'shavlo_notifications',
+            'DELETE',
+            `?recipient_id=eq.${encodeURIComponent(recipientId)}&actor_id=eq.${encodeURIComponent(activeVaultId)}&kind=eq.${encodeURIComponent(kind || 'like')}&target_id=eq.${encodeURIComponent(targetId || '')}`,
+            null
+          ).catch(() => {});
         }
       }
 
@@ -5768,6 +5805,8 @@
                 try {
                   if (!state || !activeVaultId) return;
                   const rec = (change && (change.new || change.old)) || null;
+                  if (rec && rec.target_id && typeof syncProfileFollowCounts === 'function') syncProfileFollowCounts(rec.target_id);
+                  if (rec && rec.follower_id && typeof syncProfileFollowCounts === 'function') syncProfileFollowCounts(rec.follower_id);
                   if (!rec || rec.follower_id !== activeVaultId || !rec.target_id) return;
                   if (!state.followingIds) state.followingIds = {};
                   if (change.eventType === 'DELETE') {
@@ -5854,6 +5893,15 @@
               .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_notifications' }, (change) => {
                 try {
                   if (!state || !activeVaultId) return;
+                  if (change && change.eventType === 'DELETE' && change.old && change.old.id) {
+                    const beforeLen = Array.isArray(state.notifications) ? state.notifications.length : 0;
+                    state.notifications = (state.notifications || []).filter(x => x && x.id !== change.old.id);
+                    if (state.notifications.length !== beforeLen) {
+                      persistCurrentVault();
+                      if (state.activeNav === 'messages' || state.activeNav === 'notifications') render();
+                    }
+                    return;
+                  }
                   if (change && change.new && change.new.recipient_id === activeVaultId) {
                     state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
                     const idx = state.notifications.findIndex(x => x && x.id === change.new.id);
@@ -5868,8 +5916,22 @@
                 try {
                   if (!payload || !state || !activeVaultId || payload.recipient_id !== activeVaultId) return;
                   state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
-                  if (!state.notifications.some(x => x && x.id === payload.id)) {
-                    state.notifications.unshift(payload);
+                  const idx = state.notifications.findIndex(x => x && x.id === payload.id);
+                  if (idx >= 0) state.notifications[idx] = payload;
+                  else state.notifications.unshift(payload);
+                  persistCurrentVault();
+                  if (state.activeNav === 'messages' || state.activeNav === 'notifications') render();
+                } catch (_) {}
+              })
+              .on('broadcast', { event: 'notif_remove_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || !state || !activeVaultId || payload.recipient_id !== activeVaultId) return;
+                  state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+                  const beforeLen = state.notifications.length;
+                  state.notifications = state.notifications.filter(x => !(
+                    x && x.actor_id === payload.actor_id && x.kind === payload.kind && String(x.target_id || '') === String(payload.target_id || '')
+                  ));
+                  if (state.notifications.length !== beforeLen) {
                     persistCurrentVault();
                     if (state.activeNav === 'messages' || state.activeNav === 'notifications') render();
                   }
@@ -7351,6 +7413,25 @@
         ui.modal = null;
         render();
         showToast(`Left ${grp.name}`);
+      }
+
+      window._shavloFollowCounts = window._shavloFollowCounts || {};
+      async function syncProfileFollowCounts(pId) {
+        if (!pId || !getSupaCfg()) return;
+        try {
+          const [ferRows, fingRows] = await Promise.all([
+            supaFetch('shavlo_follows', 'GET', `?target_id=eq.${encodeURIComponent(pId)}&select=follower_id`).catch(() => null),
+            supaFetch('shavlo_follows', 'GET', `?follower_id=eq.${encodeURIComponent(pId)}&select=target_id`).catch(() => null)
+          ]);
+          const prev = window._shavloFollowCounts[pId] || {};
+          const next = {
+            followers: Array.isArray(ferRows) ? ferRows.length : (typeof prev.followers === 'number' ? prev.followers : 0),
+            following: Array.isArray(fingRows) ? fingRows.length : (typeof prev.following === 'number' ? prev.following : 0)
+          };
+          window._shavloFollowCounts[pId] = next;
+          document.querySelectorAll(`[data-prof-followers="${pId}"]`).forEach(el => { el.textContent = String(next.followers); });
+          document.querySelectorAll(`[data-prof-following="${pId}"]`).forEach(el => { el.textContent = String(next.following); });
+        } catch (_) {}
       }
 
       async function openUserProfileById(authorId, authorName) {
@@ -11088,8 +11169,8 @@
                         </div>
                         ${r.caption ? `<p class="mt-0.5 text-[16px] font-normal leading-[1.3] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
-                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 6) ? `src="${escapeHtml(r.videoUrl)}" autoplay preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} muted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] object-cover bg-black block pointer-events-none"></video>
+                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="mt-2 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black cursor-pointer group min-h-[200px]">
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 2) ? `src="${escapeHtml(r.videoUrl)}" ${postIdx === 0 ? 'autoplay preload="auto"' : 'preload="metadata"'}` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} muted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
                               <span class="w-8 h-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -11397,44 +11478,57 @@
 
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 ${isPage ? 'md:static flex-1' : 'z-50'} bg-[#FFFFFF] dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] flex flex-col overflow-hidden">
+            <!-- Top Shelf: < Username (No Blue Tick) + Bell + More -->
+            <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/95 dark:bg-[#000000]/95 backdrop-blur-xl px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3 z-20">
+              <div class="flex items-center gap-3 min-w-0">
+                <button type="button" data-action="${isPage ? 'nav' : 'close-modal'}" ${isPage ? 'data-nav="calls"' : ''} title="Back" class="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-[#0F1419] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <span class="text-[19px] font-extrabold tracking-[-0.02em] text-[#0F1419] dark:text-white truncate">${escapeHtml(handle.replace(/^@+/, ''))}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="nav" data-nav="notifications" title="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition">
+                  ${icon('bell', 'w-[21px] h-[21px]')}
+                </button>
+                <button type="button" data-action="${isSelf ? 'open-modal' : 'open-about-account'}" ${isSelf ? 'data-modal="profileDrawer"' : `data-target="${escapeHtml(pId)}"`} title="More" class="w-9 h-9 rounded-full flex items-center justify-center text-[#0F1419] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition">
+                  ${icon('dots', 'w-[21px] h-[21px]')}
+                </button>
+              </div>
+            </header>
+
             <main id="profile-scroll-main" style="padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll relative">
               <div class="w-full max-w-2xl mx-auto">
-                <!-- X-Style Cover Banner (< Back & Search Only) -->
-                <div id="profile-cover-hero" style="transition: height 460ms cubic-bezier(0.22, 1, 0.36, 1);" class="relative h-36 sm:h-44 w-full bg-gradient-to-br from-[#334155] via-[#475569] to-[#1E293B] overflow-hidden">
+                <!-- Hidden Cover Photo Shelf (Appears ONLY on Swipe Down) -->
+                <div id="profile-cover-hero" style="height:0px; opacity:0; transition: height 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;" class="relative w-full bg-gradient-to-br from-[#334155] via-[#475569] to-[#1E293B] overflow-hidden">
                   ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="Cover" class="w-full h-full object-cover transition-transform duration-500 ease-out" />` : ''}
                   <div id="profile-cover-fade" style="opacity:0; transition: opacity 380ms ease;" class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
                   ${isSelf ? `<label for="ig-cover-upload-input" title="Change cover photo" class="absolute inset-0 cursor-pointer"></label>
                   <input id="ig-cover-upload-input" type="file" accept="image/*" class="sr-only" />` : ''}
-                  <div style="top:max(0.85rem, env(safe-area-inset-top));" class="absolute inset-x-4 flex items-center justify-between pointer-events-none">
-                    <button type="button" data-action="${isPage ? 'nav' : 'close-modal'}" ${isPage ? 'data-nav="calls"' : ''} title="Back" class="pointer-events-auto w-9 h-9 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/70 active:scale-95 transition">
-                      ${icon('back', 'w-5 h-5')}
-                    </button>
-                    <button type="button" data-action="open-friends-hub" title="Search" class="pointer-events-auto w-9 h-9 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/70 active:scale-95 transition">
-                      ${icon('search', 'w-4 h-4')}
-                    </button>
-                  </div>
                 </div>
 
-                <!-- Overlapping Circular Avatar -->
+                <!-- Left-Aligned 96px Avatar + Name & Bio -->
                 <div class="px-4 sm:px-5 pb-3">
-                  <div class="flex items-end -mt-11 relative z-10">
-                    ${isSelf ? `<label for="ig-avatar-upload-input" class="relative cursor-pointer group" title="Upload profile photo">
-                      <div class="w-[84px] h-[84px] rounded-full ring-4 ring-[#FFFFFF] dark:ring-[#000000] overflow-hidden bg-[#FFFFFF] dark:bg-[#000000]">
-                        ${renderAvatar(getInitial(u.name), u.avatarUrl, 'w-[84px] h-[84px] text-[28px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                  <div class="flex items-center gap-4 pt-3">
+                    <div class="shrink-0">
+                      ${isSelf ? `<label for="ig-avatar-upload-input" class="relative cursor-pointer group block" title="Upload profile photo">
+                        <div class="w-[96px] h-[96px] rounded-full ring-2 ring-black/10 dark:ring-white/20 shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)] overflow-hidden bg-[#FFFFFF] dark:bg-[#121216] transition-transform duration-200 group-active:scale-95">
+                          ${renderAvatar(getInitial(u.name), u.avatarUrl, 'w-[96px] h-[96px] text-[32px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                        </div>
+                        <input id="ig-avatar-upload-input" type="file" accept="image/*" class="sr-only" />
+                      </label>` : `<div class="w-[96px] h-[96px] rounded-full ring-2 ring-black/10 dark:ring-white/20 shadow-[0_8px_24px_-6px_rgba(0,0,0,0.45)] overflow-hidden bg-[#FFFFFF] dark:bg-[#121216]">
+                        ${renderAvatar(getInitial(u.name), u.avatarUrl, 'w-[96px] h-[96px] text-[32px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                      </div>`}
+                    </div>
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex items-center flex-wrap gap-2">
+                        <h1 class="text-[23px] font-extrabold tracking-[-0.02em] text-[#0F1419] dark:text-[#E7E9EA] leading-tight truncate">${escapeHtml(u.name || 'Member')}</h1>
                       </div>
-                      <input id="ig-avatar-upload-input" type="file" accept="image/*" class="sr-only" />
-                    </label>` : `<div class="w-[84px] h-[84px] rounded-full ring-4 ring-[#FFFFFF] dark:ring-[#000000] overflow-hidden bg-[#FFFFFF] dark:bg-[#000000]">
-                      ${renderAvatar(getInitial(u.name), u.avatarUrl, 'w-[84px] h-[84px] text-[28px] font-bold', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                    </div>`}
+                      <p class="text-[14.5px] leading-[1.35] text-[#536471] dark:text-[#E7E9EA]/85 whitespace-pre-wrap break-words">${escapeHtml((u.bio && u.bio.trim()) ? u.bio.trim() : 'Available on shavlo')}</p>
+                    </div>
                   </div>
 
-                  <!-- Name + Get Verified Pill, @Handle, Joined, Stats -->
-                  <div class="mt-2.5 space-y-1.5">
-                    <div class="flex items-center flex-wrap gap-2">
-                      <h1 class="text-[22px] font-extrabold tracking-[-0.015em] text-[#0F1419] dark:text-[#E7E9EA] leading-tight">${escapeHtml(u.name || 'Member')}</h1>
-                    </div>
-                    <div class="text-[14px] text-[#536471] dark:text-[#71767B] leading-tight">${escapeHtml(handle)}</div>
-                    ${(u.bio && u.bio.trim()) ? `<p class="text-[14.5px] leading-snug text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap pt-1">${escapeHtml(u.bio)}</p>` : ''}
+                  <!-- Joined, Stats -->
+                  <div class="mt-2 space-y-1.5">
 
                     <div class="flex items-center flex-wrap gap-x-3.5 gap-y-1 text-[13.5px] text-[#536471] dark:text-[#71767B] pt-1.5">
                       ${u.website ? `<a href="${escapeHtml(/^https?:\/\//i.test(u.website) ? u.website : 'https://' + u.website)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[#1D9BF0] hover:underline truncate max-w-[200px]"><svg class="w-3.5 h-3.5 text-[#536471] dark:text-[#71767B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>${escapeHtml(u.website)}</span></a>` : ''}
@@ -11447,14 +11541,35 @@
                       </button>
                     </div>
 
-                    <div class="flex items-center gap-4 text-[14px] pt-1">
-                      <button type="button" data-action="open-friends-hub" class="hover:underline">
-                        <strong class="font-extrabold text-[#0F1419] dark:text-[#E7E9EA] tabular-nums">${myFriendsCount}</strong> <span class="text-[#536471] dark:text-[#71767B]">Following</span>
-                      </button>
-                      <span>
-                        <strong class="font-extrabold text-[#0F1419] dark:text-[#E7E9EA] tabular-nums">${myReels.length}</strong> <span class="text-[#536471] dark:text-[#71767B]">Posts</span>
-                      </span>
-                    </div>
+                    ${(() => {
+                      const fcMap = window._shavloFollowCounts || {};
+                      const fc = fcMap[pId] || {};
+                      const followersNum = typeof fc.followers === 'number'
+                        ? fc.followers
+                        : Math.max(isFol ? 1 : 0, myFriendsCount);
+                      const followingNum = typeof fc.following === 'number'
+                        ? fc.following
+                        : (isSelf ? Object.keys((state && state.followingIds) || {}).length : myFriendsCount);
+                      if (typeof fc.followers !== 'number' && typeof syncProfileFollowCounts === 'function') {
+                        setTimeout(() => syncProfileFollowCounts(pId), 20);
+                      }
+                      return `
+                        <div class="grid grid-cols-3 gap-2 pt-2 max-w-xs">
+                          <div class="text-left">
+                            <div data-prof-posts="${escapeHtml(pId)}" class="text-[18px] font-extrabold text-[#0F1419] dark:text-white leading-tight tabular-nums">${myReels.length}</div>
+                            <div class="text-[13.5px] font-normal text-[#536471] dark:text-[#E7E9EA]/80 leading-tight mt-0.5">posts</div>
+                          </div>
+                          <div class="text-left">
+                            <div data-prof-followers="${escapeHtml(pId)}" class="text-[18px] font-extrabold text-[#0F1419] dark:text-white leading-tight tabular-nums">${followersNum}</div>
+                            <div class="text-[13.5px] font-normal text-[#536471] dark:text-[#E7E9EA]/80 leading-tight mt-0.5">followers</div>
+                          </div>
+                          <button type="button" data-action="${isSelf ? 'open-friends-hub' : 'noop'}" class="text-left hover:opacity-80 transition">
+                            <div data-prof-following="${escapeHtml(pId)}" class="text-[18px] font-extrabold text-[#0F1419] dark:text-white leading-tight tabular-nums">${followingNum}</div>
+                            <div class="text-[13.5px] font-normal text-[#536471] dark:text-[#E7E9EA]/80 leading-tight mt-0.5">following</div>
+                          </button>
+                        </div>
+                      `;
+                    })()}
 
                     <!-- Dual Outlined Action Pills (Self: Share/Edit | Other User: Message + Follow/Following) -->
                     <div class="grid grid-cols-2 gap-2.5 pt-2.5">
@@ -13626,6 +13741,50 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         else doHide();
       }
 
+      function onInlineVidPressStart(boxEl, ev) {
+        if (!boxEl) return;
+        clearTimeout(boxEl._inLpTimer);
+        boxEl._inLpTriggered = false;
+        boxEl._inLpMoved = false;
+        const pt = (ev && ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+        boxEl._inLpX = pt ? pt.clientX : 0;
+        boxEl._inLpY = pt ? pt.clientY : 0;
+        boxEl._inLpTimer = setTimeout(() => {
+          const v = boxEl.querySelector('video');
+          if (!v) return;
+          boxEl._inLpTriggered = true;
+          boxEl._inLpPrevMuted = v.muted;
+          v.muted = false;
+          v.volume = 1;
+          v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+          if (typeof triggerHaptic === 'function') triggerHaptic(10);
+        }, 240);
+      }
+      function onInlineVidPressMove(boxEl, ev) {
+        if (!boxEl) return;
+        const pt = (ev && ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+        if (!pt) return;
+        if (Math.abs(pt.clientX - (boxEl._inLpX || 0)) > 12 || Math.abs(pt.clientY - (boxEl._inLpY || 0)) > 12) {
+          boxEl._inLpMoved = true;
+          clearTimeout(boxEl._inLpTimer);
+          boxEl._inLpTimer = null;
+        }
+      }
+      function onInlineVidPressEnd(boxEl) {
+        if (!boxEl) return;
+        clearTimeout(boxEl._inLpTimer);
+        boxEl._inLpTimer = null;
+        if (boxEl._inLpTriggered) {
+          boxEl._inLpTriggered = false;
+          boxEl._suppressNextClick = true;
+          setTimeout(() => { boxEl._suppressNextClick = false; }, 450);
+          const v = boxEl.querySelector('video');
+          if (v) {
+            v.muted = typeof boxEl._inLpPrevMuted === 'boolean' ? boxEl._inLpPrevMuted : true;
+          }
+        }
+      }
+
       function onVidStagePressStart(boxEl, ev) {
         if (!boxEl) return;
         if (ev && ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
@@ -13641,11 +13800,13 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           if (!v) return;
           boxEl._lpTriggered = true;
           boxEl._lpWasPlaying = !v.paused;
-          if (!v.paused) {
+          if (v.paused) {
+            try { v.play().catch(() => {}); } catch (_) {}
+          } else {
             try { v.pause(); } catch (_) {}
           }
           if (typeof triggerHaptic === 'function') triggerHaptic(10);
-        }, 260);
+        }, 240);
       }
 
       function onVidStagePressMove(boxEl, ev) {
@@ -13697,11 +13858,16 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         if (!found) return null;
         found.likedBy = Array.isArray(found.likedBy) ? found.likedBy : [];
         found.likedByMe = !found.likedByMe;
-        if (found.likedByMe && activeVaultId && !found.likedBy.includes(activeVaultId)) {
-          found.likedBy.push(activeVaultId);
-          if (found.authorId && typeof pushRealtimeNotif === 'function') pushRealtimeNotif(found.authorId, 'like', 'liked your post', rid);
+        if (found.likedByMe && activeVaultId) {
+          if (!found.likedBy.includes(activeVaultId)) found.likedBy.push(activeVaultId);
+          if (found.authorId && typeof pushRealtimeNotif === 'function') {
+            pushRealtimeNotif(found.authorId, 'like', found.videoUrl ? 'liked your video' : 'liked your post', rid);
+          }
         } else if (!found.likedByMe && activeVaultId) {
           found.likedBy = found.likedBy.filter(id => id !== activeVaultId);
+          if (found.authorId && typeof removeRealtimeNotif === 'function') {
+            removeRealtimeNotif(found.authorId, 'like', rid);
+          }
         }
         found.likes = Math.max(found.likedBy.length, Math.max(0, Number(found.likes || 0) + (found.likedByMe ? 1 : -1)));
         saveNetwork(net, 'reel_like');
@@ -13826,11 +13992,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
           return;
         }
-        if (ev && ev.type === 'touchend' && !boxEl._lpMoved) {
-          if (ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
+        if (ev && ev.type === 'touchend' && boxEl._lpMoved) {
           boxEl._suppressNextClick = true;
           setTimeout(() => { boxEl._suppressNextClick = false; }, 450);
-          handleVidStageTap(boxEl, ev);
         }
       }
 
@@ -14039,9 +14203,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         if (typeof IntersectionObserver !== 'undefined') {
           const hObs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
-              if (en.isIntersecting) hydrateLazyVideo(en.target, true);
+              if (en.isIntersecting) hydrateLazyVideo(en.target, false);
             });
-          }, { root: feed, rootMargin: '450px 0px', threshold: 0.01 });
+          }, { root: feed, rootMargin: '220px 0px', threshold: 0.01 });
           const obs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
               const v = en.target;
@@ -14167,18 +14331,47 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                     <p class="text-[13.5px] text-muted">When someone sends you a follow or friend request, it will appear here.</p>
                   </div>
                 ` : '')}
-                ${!showFollowView && Array.isArray(state && state.notifications) ? state.notifications.slice(0, 20).map(nt => `
-                  <div class="px-4 sm:px-6 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
-                    <div class="flex items-center gap-3 min-w-0">
-                      ${renderAvatar(getInitial(nt.actor_name || 'S'), nt.actor_avatar || '', 'w-10 h-10 text-[13px] shrink-0', 'bg-[#1D9BF0]/15 text-[#1D9BF0]')}
-                      <div class="min-w-0">
-                        <div class="text-[14px] text-ink dark:text-white truncate"><strong>${escapeHtml(nt.actor_name || 'Someone')}</strong> ${escapeHtml(nt.message || 'sent you a notification')}</div>
-                        <div class="text-[11.5px] text-muted tabular-nums">${formatPostTimeAgo(nt.created_at)}</div>
+                ${!showFollowView && Array.isArray(state && state.notifications) ? state.notifications.slice(0, 25).map(nt => {
+                  const targetPost = nt.target_id ? (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === nt.target_id) : null;
+                  const thumbPhoto = targetPost ? safeImgUrl(targetPost.photoUrl || (Array.isArray(targetPost.photoUrls) && targetPost.photoUrls[0]) || '') : '';
+                  const thumbVideo = targetPost ? (targetPost.videoUrl || '') : '';
+                  const capSnippet = (targetPost && targetPost.caption) ? String(targetPost.caption).trim() : '';
+                  const badgeHtml = nt.kind === 'like'
+                    ? '<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] flex items-center justify-center ring-2 ring-white dark:ring-[#0B0B0D]">♥</span>'
+                    : (nt.kind === 'comment'
+                      ? '<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#1D9BF0] text-white text-[9px] flex items-center justify-center ring-2 ring-white dark:ring-[#0B0B0D]">💬</span>'
+                      : (nt.kind === 'repost'
+                        ? '<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#00BA7C] text-white text-[9px] flex items-center justify-center ring-2 ring-white dark:ring-[#0B0B0D]">↻</span>'
+                        : ''));
+                  return `
+                  <button type="button" data-action="open-notif-target" data-kind="${escapeHtml(nt.kind || '')}" data-target="${escapeHtml(nt.target_id || '')}" data-actor="${escapeHtml(nt.actor_id || '')}" data-name="${escapeHtml(nt.actor_name || 'Someone')}" class="w-full text-left px-4 sm:px-6 py-3 flex items-center justify-between gap-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] active:scale-[0.99] transition">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                      <div class="relative shrink-0">
+                        ${renderAvatar(getInitial(nt.actor_name || 'S'), nt.actor_avatar || '', 'w-11 h-11 text-[14px] shrink-0', 'bg-[#1D9BF0]/15 text-[#1D9BF0]')}
+                        ${badgeHtml}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[14px] leading-snug text-ink dark:text-white">
+                          <strong>${escapeHtml(nt.actor_name || 'Someone')}</strong>
+                          <span> ${escapeHtml(nt.message || 'sent you a notification')}</span>
+                          <span class="text-[#536471] dark:text-[#71767B] ml-1 tabular-nums">${formatPostTimeAgo(nt.created_at)}</span>
+                        </div>
+                        ${capSnippet ? `<div class="text-[12.5px] text-[#536471] dark:text-[#71767B] truncate mt-0.5">"${escapeHtml(capSnippet)}"</div>` : ''}
                       </div>
                     </div>
-                    ${!nt.is_read ? '<span class="w-2 h-2 rounded-full bg-[#FF3B30] shrink-0"></span>' : ''}
-                  </div>
-                `).join('') : ''}
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${!nt.is_read ? '<span class="w-2 h-2 rounded-full bg-[#FF3B30] shrink-0"></span>' : ''}
+                      ${thumbVideo ? `
+                        <div class="relative w-12 h-12 rounded-xl overflow-hidden bg-black shrink-0 border border-black/[0.08] dark:border-white/[0.1]">
+                          <video src="${escapeHtml(thumbVideo)}#t=0.1" preload="metadata" muted playsinline webkit-playsinline class="w-full h-full object-cover pointer-events-none"></video>
+                          <span class="pointer-events-none absolute inset-0 flex items-center justify-center text-white text-[11px] bg-black/25">▶</span>
+                        </div>
+                      ` : (thumbPhoto ? `
+                        <img src="${escapeHtml(thumbPhoto)}" alt="" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-black/[0.08] dark:border-white/[0.1]" />
+                      ` : '')}
+                    </div>
+                  </button>
+                `; }).join('') : ''}
                 ${incomingReqs.map(req => {
                   const dUser = (net.directory && net.directory[req.fromId]) || {};
                   const rName = dUser.name || req.fromName || 'Friend';
@@ -15893,7 +16086,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
                   <!-- 4 Circular Action Buttons: Profile, Call, Video, More -->
                   <div class="grid grid-cols-4 gap-3 text-center">
-                    <button type="button" data-action="open-about-account" data-target="${escapeHtml(chat.id)}" class="flex flex-col items-center gap-2 group active:scale-95 transition">
+                    <button type="button" data-action="open-user-profile" data-id="${escapeHtml(chat.peerVaultId || chat.id)}" data-name="${escapeHtml(chat.name || 'Member')}" class="flex flex-col items-center gap-2 group active:scale-95 transition">
                       <span class="w-14 h-14 rounded-full bg-[#F3F4F6] dark:bg-[#1C1D22] flex items-center justify-center text-[#0F1419] dark:text-white group-hover:bg-[#E5E7EB] dark:group-hover:bg-[#262830] transition">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                       </span>
@@ -17325,47 +17518,46 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const tgt = ui.aboutAccountTarget || 'self';
           const isSelf = tgt === 'self';
           const targetChat = !isSelf ? getMergedChats().find(c => c && c.id === tgt) : null;
+          const net = getNetwork();
+          const dirPeer = !isSelf && net.directory ? (net.directory[tgt] || Object.values(net.directory).find(d => d && (d.vaultId === tgt || d.friendCode === tgt))) : null;
           const u = (state && state.userProfile) || {};
-          const dispName = isSelf ? (u.name || 'Member') : ((targetChat && targetChat.name) || 'Member');
-          const dispHandle = isSelf ? formatUserHandle(u.name || 'shavlo', activeVaultId) : formatUserHandle(dispName, targetChat && (targetChat.peerVaultId || targetChat.id));
-          const dispAv = isSelf ? (u.avatarUrl || '') : ((targetChat && targetChat.avatarUrl) || '');
+          const dispName = isSelf ? (u.name || 'Member') : ((targetChat && targetChat.name) || (dirPeer && dirPeer.name) || 'Member');
+          const dispHandle = isSelf ? formatUserHandle(u.name || 'shavlo', activeVaultId) : formatUserHandle(dispName, (targetChat && (targetChat.peerVaultId || targetChat.id)) || (dirPeer && dirPeer.vaultId) || tgt);
+          const dispAv = isSelf ? (u.avatarUrl || '') : ((targetChat && targetChat.avatarUrl) || (dirPeer && dirPeer.avatarUrl) || '');
           const joinedStr = getAccountJoinedLabel(isSelf ? (u.joinedAt || Date.now()) : ((targetChat && targetChat.joinedAt) || Date.now() - 86400000 * 30));
           const regionStr = isSelf ? (u.region || getDefaultRegionName()) : ((targetChat && targetChat.region) || getDefaultRegionName());
-          inner = `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between">
-                <h3 class="title-display font-bold text-[19px] text-ink dark:text-white">About this account</h3>
-                <button type="button" data-action="close-modal" class="w-8 h-8 rounded-full bg-surface dark:bg-zinc-800 text-muted flex items-center justify-center">${icon('close', 'w-4 h-4')}</button>
-              </div>
-              <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05]">
-                ${renderAvatar(getInitial(dispName), dispAv, 'w-12 h-12 text-[16px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
-                <div class="min-w-0">
-                  <div class="text-[16px] font-bold text-ink dark:text-white truncate">${escapeHtml(dispName)}</div>
-                  <div class="text-[13px] text-muted truncate">${escapeHtml(dispHandle)}</div>
+          root.innerHTML = `
+            <div data-action="close-modal-backdrop" style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;" class="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div class="w-full max-w-sm rounded-[28px] bg-white dark:bg-[#0B0B0E] text-[#0F1419] dark:text-[#E7E9EA] border border-black/[0.08] dark:border-white/[0.12] p-5 space-y-4 shadow-2xl">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[18px] font-extrabold tracking-[-0.015em] text-[#0F1419] dark:text-white">About this account</h3>
+                  <button type="button" data-action="close-modal" class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[#536471] dark:text-[#71767B] hover:text-[#0F1419] dark:hover:text-white flex items-center justify-center transition">${icon('close', 'w-4 h-4')}</button>
+                </div>
+                <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F7F9F9] dark:bg-[#16181C]">
+                  ${renderAvatar(getInitial(dispName), dispAv, 'w-12 h-12 text-[16px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                  <div class="min-w-0">
+                    <div class="text-[16px] font-bold text-[#0F1419] dark:text-white truncate">${escapeHtml(dispName)}</div>
+                    <div class="text-[13.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(dispHandle)}</div>
+                  </div>
+                </div>
+                <div class="rounded-2xl bg-[#F7F9F9] dark:bg-[#16181C] divide-y divide-black/[0.06] dark:divide-white/[0.07] px-3.5 text-[14px]">
+                  <div class="py-3 flex items-center justify-between gap-2">
+                    <span class="text-[#536471] dark:text-[#71767B]">Date joined</span>
+                    <span class="font-bold text-[#0F1419] dark:text-white">${escapeHtml(joinedStr)}</span>
+                  </div>
+                  <div class="py-3 flex items-center justify-between gap-2">
+                    <span class="text-[#536471] dark:text-[#71767B]">Account based in</span>
+                    <span class="font-bold text-[#0F1419] dark:text-white">${escapeHtml(regionStr)}</span>
+                  </div>
+                  <div class="py-3 flex items-center justify-between gap-2">
+                    <span class="text-[#536471] dark:text-[#71767B]">Privacy</span>
+                    <span class="font-bold text-[#1D9BF0]">End-to-end encrypted</span>
+                  </div>
                 </div>
               </div>
-              <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08] text-[14px]">
-                <div class="py-3 flex items-center justify-between">
-                  <span class="text-muted">Date joined</span>
-                  <span class="font-bold text-ink dark:text-white">${escapeHtml(joinedStr)}</span>
-                </div>
-                <div class="py-3 flex items-center justify-between">
-                  <span class="text-muted">Account based in</span>
-                  <span class="font-bold text-ink dark:text-white">${escapeHtml(regionStr)}</span>
-                </div>
-                <div class="py-3 flex items-center justify-between">
-                  <span class="text-muted">Privacy</span>
-                  <span class="font-bold text-[#3F89F6]">End-to-end encrypted</span>
-                </div>
-              </div>
-              ${isSelf ? `
-                <form id="about-region-form" class="flex items-center gap-2 pt-1">
-                  <input name="region" type="text" maxlength="40" value="${escapeHtml(regionStr)}" placeholder="Your region (e.g. India)" class="flex-1 h-9 px-3.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[13px] focus:outline-none" />
-                  <button type="submit" class="h-9 px-4 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12.5px] font-bold shrink-0">Update</button>
-                </form>
-              ` : ''}
             </div>
           `;
+          return;
         } else if (ui.modal === 'sharePostSheet') {
           const allR = (typeof getScrollReelsList === 'function') ? getScrollReelsList() : (getNetwork().reels || []);
           const post = allR.find(x => x && x.id === ui.sharePostId) || null;
@@ -20010,6 +20202,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           ui.mediaFilter = btn.dataset.filter;
           renderModal();
         } else if (action === 'open-video-feed') {
+          if (btn._suppressNextClick) { btn._suppressNextClick = false; return; }
           const rid = btn.dataset.id || '';
           const now = Date.now();
           if (btn._lastTapAt && (now - btn._lastTapAt) < 280) {
@@ -20045,6 +20238,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             if (nowFollowing) state.followingIds[cid] = true;
             else delete state.followingIds[cid];
             persistCurrentVault();
+            const net = getNetwork();
             if (activeVaultId && getSupaCfg()) {
               if (nowFollowing) {
                 supaWriteReliable('shavlo_follows', 'POST', '?on_conflict=follower_id,target_id', {
@@ -20054,13 +20248,37 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 supaWriteReliable('shavlo_follows', 'DELETE', `?follower_id=eq.${encodeURIComponent(activeVaultId)}&target_id=eq.${encodeURIComponent(cid)}`, null).catch(() => {});
               }
             }
-            document.querySelectorAll(`[data-action="toggle-follow-creator"][data-id="${cid}"]`).forEach(el => {
-              el.textContent = nowFollowing ? 'Following' : 'Follow';
-              el.className = el.className
-                .replace(/bg-white\/20 text-white border border-white\/25|bg-white text-black/g, '')
-                .trim() + (nowFollowing ? ' bg-white/20 text-white border border-white/25' : ' bg-white text-black');
-            });
-            if (nowFollowing && typeof pushRealtimeNotif === 'function') pushRealtimeNotif(cid, 'follow', 'started following you', cid);
+            // Also sync like a friend request (send request on follow, cancel pending request on unfollow)
+            if (nowFollowing) {
+              const alreadyFriend = (net.friendships || []).some(f => f && Array.isArray(f.users) && f.users.includes(activeVaultId) && f.users.includes(cid));
+              const alreadyReq = (net.requests || []).some(r => r && r.fromId === activeVaultId && r.toId === cid && r.status === 'pending');
+              if (!alreadyFriend && !alreadyReq && cid !== activeVaultId) {
+                const fcode = (net.directory && net.directory[cid] && net.directory[cid].friendCode) || cid;
+                if (typeof sendFriendRequestByCode === 'function') sendFriendRequestByCode(fcode).catch(() => {});
+              }
+              if (typeof pushRealtimeNotif === 'function') pushRealtimeNotif(cid, 'follow', 'started following you', cid);
+            } else {
+              const pendingReqs = (net.requests || []).filter(r => r && r.fromId === activeVaultId && r.toId === cid);
+              if (pendingReqs.length) {
+                net.requests = (net.requests || []).filter(r => !(r && r.fromId === activeVaultId && r.toId === cid));
+                saveNetwork(net, 'unfollow_cancel_req');
+                if (getSupaCfg()) {
+                  supaWriteReliable('shavlo_requests', 'DELETE', `?from_id=eq.${encodeURIComponent(activeVaultId)}&to_id=eq.${encodeURIComponent(cid)}`, null).catch(() => {});
+                }
+              }
+            }
+            if (ui.modal === 'scannedUserProfile') {
+              renderModal();
+            } else {
+              document.querySelectorAll(`[data-action="toggle-follow-creator"][data-id="${cid}"]`).forEach(el => {
+                el.textContent = nowFollowing ? 'Following' : 'Follow';
+                if (el.closest('[data-xv-slide], [data-st-slide]')) {
+                  el.className = el.className
+                    .replace(/bg-white\/20 text-white border border-white\/25|bg-white text-black/g, '')
+                    .trim() + (nowFollowing ? ' bg-white/20 text-white border border-white/25' : ' bg-white text-black');
+                }
+              });
+            }
             showToast(nowFollowing ? `Following ${cname}` : `Unfollowed ${cname}`);
           }
         } else if (action === 'open-social-photo') {
@@ -20390,12 +20608,30 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const pid = btn.dataset.id || '';
           let fcode = btn.dataset.code || '';
           const net = getNetwork();
-          const chat = (net.chats || []).find(c => c && (c.peerVaultId === pid || c.id === pid));
+          const roomId = (pid && activeVaultId && typeof makeRoomId === 'function') ? makeRoomId(activeVaultId, pid) : '';
+          const merged = (typeof getMergedChats === 'function') ? getMergedChats() : (net.chats || []);
+          let chat = merged.find(c => c && ((roomId && c.id === roomId) || c.peerVaultId === pid || c.id === pid));
+          if (!chat && pid && roomId) {
+            const frId = 'fr_' + roomId;
+            const sinceTxt = nowTime();
+            net.friendships = Array.isArray(net.friendships) ? net.friendships : [];
+            if (!net.friendships.some(f => f && Array.isArray(f.users) && f.users.includes(activeVaultId) && f.users.includes(pid))) {
+              net.friendships.push({ id: frId, users: [activeVaultId, pid], since: sinceTxt });
+              if (getSupaCfg()) {
+                supaWriteReliable('shavlo_friendships', 'POST', '?on_conflict=id', { id: frId, user_a: activeVaultId, user_b: pid, since: sinceTxt }).catch(() => {});
+              }
+            }
+            net.peerChats = net.peerChats || {};
+            net.peerChats[roomId] = net.peerChats[roomId] || [];
+            saveNetwork(net, 'profile_open_chat');
+            chat = { id: roomId, peerVaultId: pid };
+          }
           if (chat) {
             ui.modal = null;
             state.activeChatId = chat.id;
             state.activeNav = 'messages';
             state.mobileView = 'chat';
+            persistCurrentVault();
             render();
             renderModal();
           } else {
@@ -20405,6 +20641,37 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             sendFriendRequestByCode(fcode || pid).then(() => {
               if (ui.modal === 'scannedUserProfile') renderModal();
             });
+          }
+        } else if (action === 'open-notif-target') {
+          const kind = btn.dataset.kind || '';
+          const tid = btn.dataset.target || '';
+          const aid = btn.dataset.actor || '';
+          const aname = btn.dataset.name || 'Member';
+          const net = getNetwork();
+          const post = tid ? (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === tid) : null;
+          if (post) {
+            if (post.videoUrl) {
+              window._shavloReelsMuted = false;
+              ui.activeVideoFeedId = post.id;
+              ui.modal = 'videoFeedPlayer';
+              renderModal();
+            } else if (post.photoUrl || (Array.isArray(post.photoUrls) && post.photoUrls.length)) {
+              ui.socialPhotoId = post.id;
+              ui.socialPhotoUrl = post.photoUrl || post.photoUrls[0];
+              ui.socialPhotoMenuOpen = false;
+              ui.socialPhotoRepliesOpen = (kind === 'comment');
+              ui.modal = 'socialPhotoViewer';
+              renderModal();
+            } else if (kind === 'comment' && typeof openHomeCommentsSheet === 'function') {
+              state.activeNav = 'calls';
+              render();
+              openHomeCommentsSheet(post.id);
+            } else {
+              state.activeNav = 'calls';
+              render();
+            }
+          } else if (aid) {
+            openUserProfileById(aid, aname);
           }
         } else if (action === 'open-user-profile') {
           openUserProfileById(btn.dataset.id || btn.dataset.target || '', btn.dataset.name || 'Member');
@@ -27070,9 +27337,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         });
       })();
 
-      // Profile Swipe-Down Half-Page Upper Picture Expand (Sample 1)
+      // Profile Swipe-Down Upper Cover Shelf (Swipe down reveals & keeps open; only swipe up / scroll hides)
       (function initProfileHalfPageCover() {
-        let startY = 0, pulling = false, baseH = 0, expanded = false;
+        let startY = 0, pulling = false, baseH = 0, expanded = false, lastDy = 0;
         function getEls() {
           return {
             main: document.getElementById('profile-scroll-main'),
@@ -27080,22 +27347,33 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             fade: document.getElementById('profile-cover-fade')
           };
         }
+        function openHero() {
+          const { hero, fade } = getEls();
+          if (!hero) return;
+          expanded = true;
+          hero.style.transition = 'height 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease';
+          hero.style.height = Math.round(window.innerHeight * 0.44) + 'px';
+          hero.style.opacity = '1';
+          if (fade) fade.style.opacity = '1';
+        }
         function collapseHero() {
           const { hero, fade } = getEls();
           if (!hero) return;
           expanded = false;
-          hero.style.transition = 'height 460ms cubic-bezier(0.22, 1, 0.36, 1)';
-          hero.style.height = '';
+          hero.style.transition = 'height 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease';
+          hero.style.height = '0px';
+          hero.style.opacity = '0';
           if (fade) fade.style.opacity = '0';
         }
         document.addEventListener('touchstart', (e) => {
           const { main, hero } = getEls();
           if (!main || !hero || !e.touches || !e.touches[0]) return;
           if (!main.contains(e.target)) return;
-          if (main.scrollTop <= 2) {
+          if (main.scrollTop <= 2 || expanded) {
             startY = e.touches[0].clientY;
+            lastDy = 0;
             pulling = true;
-            baseH = hero.getBoundingClientRect().height || 144;
+            baseH = hero.getBoundingClientRect().height || 0;
           }
         }, { passive: true });
         document.addEventListener('touchmove', (e) => {
@@ -27103,36 +27381,37 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const { main, hero, fade } = getEls();
           if (!main || !hero) { pulling = false; return; }
           const dy = e.touches[0].clientY - startY;
-          if (expanded && dy < -20) {
+          lastDy = dy;
+          if (expanded && dy < -28) {
             pulling = false;
             collapseHero();
             return;
           }
-          if (main.scrollTop <= 2 && dy > 6) {
-            const maxH = Math.round(window.innerHeight * 0.5);
-            const targetH = Math.min(maxH, baseH + dy * 0.78);
+          if (!expanded && main.scrollTop <= 2 && dy > 6) {
+            const maxH = Math.round(window.innerHeight * 0.44);
+            const targetH = Math.min(maxH, baseH + dy * 0.85);
             hero.style.transition = 'none';
             hero.style.height = targetH + 'px';
+            hero.style.opacity = String(Math.min(1, targetH / 80));
             if (fade) fade.style.opacity = String(Math.min(1, dy / 140));
           }
         }, { passive: true });
         document.addEventListener('touchend', () => {
           if (!pulling) return;
           pulling = false;
-          const { hero, fade } = getEls();
+          const { hero } = getEls();
           if (!hero) return;
-          const curH = hero.getBoundingClientRect().height;
-          hero.style.transition = 'height 460ms cubic-bezier(0.22, 1, 0.36, 1)';
-          if (curH >= baseH + 75) {
-            expanded = true;
-            hero.style.height = Math.round(window.innerHeight * 0.5) + 'px';
-            if (fade) fade.style.opacity = '1';
-          } else {
-            collapseHero();
+          if (expanded) {
+            if (lastDy < -28) collapseHero();
+            else openHero();
+            return;
           }
+          const curH = hero.getBoundingClientRect().height;
+          if (curH >= 70) openHero();
+          else collapseHero();
         }, { passive: true });
         document.addEventListener('scroll', (e) => {
-          if (expanded && e.target && e.target.id === 'profile-scroll-main' && e.target.scrollTop > 12) {
+          if (expanded && e.target && e.target.id === 'profile-scroll-main' && e.target.scrollTop > 24) {
             collapseHero();
           }
         }, true);
