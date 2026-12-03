@@ -91,6 +91,30 @@
     .thin-scroll { -webkit-overflow-scrolling: touch; overflow-y: auto; overflow-x: hidden; overscroll-behavior-x: none; overscroll-behavior-y: contain; touch-action: pan-y; min-height: 0; }
     button { -webkit-tap-highlight-color: transparent; transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease, opacity 0.16s ease; }
     button:active { transform: scale(0.965); }
+    video {
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    .shavlo-video-frame {
+      position: relative;
+      overflow: hidden !important;
+      border: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+      isolation: isolate;
+      -webkit-mask-image: -webkit-radial-gradient(white, black);
+      clip-path: inset(0 round 1rem);
+      transform: translateZ(0);
+    }
+    .shavlo-video-frame > video {
+      display: block;
+      border-radius: 0 !important;
+      border: 0 !important;
+      outline: none !important;
+      transform: translate3d(0, 0, 0) scale(var(--shavlo-vid-scale, 1.018));
+      transform-origin: center center;
+    }
     .glass-pill {
       background: rgba(255, 255, 255, 0.72);
       backdrop-filter: saturate(180%) blur(22px);
@@ -4033,6 +4057,27 @@
         }
       }
 
+      function applyShavloAppConfig(row) {
+        try {
+          if (!row) return;
+          const val = typeof row.value === 'string' ? JSON.parse(row.value) : (row.value || {});
+          if (row.key === 'video_frame_fix' && val) {
+            const sc = Number(val.scale || 1.018);
+            if (sc >= 1 && sc <= 1.1) {
+              document.documentElement.style.setProperty('--shavlo-vid-scale', String(sc));
+            }
+          }
+        } catch (_) {}
+      }
+
+      async function syncAppConfigFromSupabase() {
+        if (!getSupaCfg()) return;
+        try {
+          const rows = await supaFetch('shavlo_app_config', 'GET', '?select=key,value,updated_at').catch(() => null);
+          if (Array.isArray(rows)) rows.forEach(applyShavloAppConfig);
+        } catch (_) {}
+      }
+
       async function syncNotificationsFromSupabase() {
         if (!activeVaultId || !state || !getSupaCfg()) return;
         try {
@@ -4065,6 +4110,16 @@
         _socialSyncInFlight = true;
         try {
           const batchLimit = fastFirst ? 12 : 250;
+          if (activeVaultId && state) {
+            supaFetch('shavlo_follows', 'GET', `?follower_id=eq.${encodeURIComponent(activeVaultId)}&select=target_id`).then(fRows => {
+              if (Array.isArray(fRows) && state) {
+                const nextF = {};
+                fRows.forEach(fr => { if (fr && fr.target_id) nextF[fr.target_id] = true; });
+                state.followingIds = nextF;
+                persistCurrentVault();
+              }
+            }).catch(() => {});
+          }
           const rows = await supaFetch('shavlo_social_posts', 'GET', `?select=id,author_id,author_name,payload,created_at&order=created_at.desc&limit=${batchLimit}`).catch(() => null);
           if (Array.isArray(rows)) {
             const net = getNetwork();
@@ -5573,7 +5628,7 @@
               })
               .on('broadcast', { event: 'social_like_fast' }, ({ payload }) => {
                 try {
-                  if (!payload || !payload.id || payload.userId === activeVaultId) return;
+                  if (!payload || !payload.id) return;
                   const net = getNetwork();
                   const found = (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === payload.id);
                   if (found) {
@@ -5581,13 +5636,74 @@
                     if (typeof payload.likes === 'number') found.likes = payload.likes;
                     found.likedByMe = Array.isArray(found.likedBy) ? found.likedBy.includes(activeVaultId) : Boolean(found.likedByMe);
                     saveNetwork(net, 'social_like_rt');
-                    if (state && state.activeNav === 'calls' && !ui.modal) render();
+                    const likedNow = Boolean(found.likedByMe);
+                    const likesNow = Number(found.likes || 0);
+                    document.querySelectorAll(`[data-action="like-reel"][data-id="${payload.id}"]`).forEach(el => {
+                      const isDarkOverlay = Boolean(el.closest('[data-xv-slide], [data-st-slide]'));
+                      if (isDarkOverlay) {
+                        el.classList.toggle('text-rose-400', likedNow);
+                        el.classList.toggle('text-white', !likedNow);
+                      } else {
+                        el.classList.toggle('text-rose-500', likedNow);
+                        el.classList.toggle('hover:text-rose-500', !likedNow);
+                      }
+                      const svg = el.querySelector('svg');
+                      if (svg) svg.setAttribute('fill', likedNow ? 'currentColor' : 'none');
+                      const sp = el.querySelector('span');
+                      if (sp) sp.textContent = String(likesNow);
+                    });
+                    if (state && state.activeNav === 'calls' && !ui.modal) {
+                      if (!patchActiveTabContainerInPlace()) render();
+                    }
+                  }
+                } catch (_) {}
+              })
+              .on('broadcast', { event: 'social_repost_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || !payload.id) return;
+                  const net = getNetwork();
+                  const found = (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === payload.id);
+                  if (found) {
+                    if (Array.isArray(payload.repostedBy)) found.repostedBy = payload.repostedBy;
+                    if (typeof payload.reposts === 'number') found.reposts = payload.reposts;
+                    found.repostedByMe = Array.isArray(found.repostedBy) ? found.repostedBy.includes(activeVaultId) : Boolean(found.repostedByMe);
+                    saveNetwork(net, 'social_repost_rt');
+                    const repNow = Boolean(found.repostedByMe);
+                    const repCnt = Number(found.reposts || 0);
+                    document.querySelectorAll(`[data-action="repost-social-post"][data-id="${payload.id}"]`).forEach(el => {
+                      const isDarkOverlay = Boolean(el.closest('[data-xv-slide], [data-st-slide]'));
+                      if (isDarkOverlay) {
+                        el.classList.toggle('text-[#00BA7C]', repNow);
+                        el.classList.toggle('text-white', !repNow);
+                      } else {
+                        el.classList.toggle('text-[#00BA7C]', repNow);
+                      }
+                      const sp = el.querySelector('span');
+                      if (sp) sp.textContent = String(repCnt);
+                    });
+                    if (state && state.activeNav === 'calls' && !ui.modal) {
+                      if (!patchActiveTabContainerInPlace()) render();
+                    }
+                  }
+                } catch (_) {}
+              })
+                            .on('broadcast', { event: 'social_comment_update_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || !payload.postId) return;
+                  const net = getNetwork();
+                  const found = (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === payload.postId);
+                  if (found) {
+                    if (Array.isArray(payload.comments)) found.comments = payload.comments;
+                    if (typeof payload.pinnedCommentId === 'string') found.pinnedCommentId = payload.pinnedCommentId;
+                    saveNetwork(net, 'social_comment_update_rt');
+                    const openHc = document.getElementById('shavlo-home-comments-sheet');
+                    if (openHc && openHc.dataset.postId === payload.postId) openHomeCommentsSheet(payload.postId);
                   }
                 } catch (_) {}
               })
               .on('broadcast', { event: 'social_comment_fast' }, ({ payload }) => {
                 try {
-                  if (!payload || !payload.postId || !payload.comment || payload.comment.authorId === activeVaultId) return;
+                  if (!payload || !payload.postId || !payload.comment) return;
                   const net = getNetwork();
                   const found = (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === payload.postId);
                   if (found) {
@@ -5595,9 +5711,58 @@
                     if (!found.comments.some(c => c && c.id === payload.comment.id)) {
                       found.comments.push(payload.comment);
                       saveNetwork(net, 'social_comment_rt');
-                      if (state && state.activeNav === 'calls' && !ui.modal) render();
+                      const cnt = found.comments.length;
+                      document.querySelectorAll(`[data-action="open-video-reply"][data-id="${payload.postId}"], [data-action="toggle-social-reply"][data-id="${payload.postId}"]`).forEach(el => {
+                        let sp = el.querySelector('span');
+                        if (!sp && cnt > 0) {
+                          sp = document.createElement('span');
+                          sp.className = 'tabular-nums';
+                          el.appendChild(sp);
+                        }
+                        if (sp) sp.textContent = cnt > 0 ? String(cnt) : '';
+                      });
+                      const openHcSheet = document.getElementById('shavlo-home-comments-sheet');
+                      if (openHcSheet && openHcSheet.dataset.postId === payload.postId) openHomeCommentsSheet(payload.postId);
+                      const openSheet = document.getElementById('shavlo-vid-sheet');
+                      if (openSheet && openSheet.dataset.postId === payload.postId) {
+                        const lEl = document.getElementById('shavlo-vid-comments-list');
+                        if (lEl) {
+                          if (lEl.querySelector('p.text-center')) lEl.innerHTML = '';
+                          lEl.insertAdjacentHTML('beforeend', renderVideoCommentRow(payload.comment));
+                          lEl.scrollTop = lEl.scrollHeight;
+                        }
+                        const cEl = document.getElementById('shavlo-vid-comments-count');
+                        if (cEl) cEl.textContent = String(cnt);
+                      }
+                      else if (state && state.activeNav === 'calls' && !ui.modal) {
+                        if (!patchActiveTabContainerInPlace()) render();
+                      }
                     }
                   }
+                } catch (_) {}
+              })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_follows' }, (change) => {
+                try {
+                  if (!state || !activeVaultId) return;
+                  const rec = (change && (change.new || change.old)) || null;
+                  if (!rec || rec.follower_id !== activeVaultId || !rec.target_id) return;
+                  if (!state.followingIds) state.followingIds = {};
+                  if (change.eventType === 'DELETE') {
+                    delete state.followingIds[rec.target_id];
+                  } else {
+                    state.followingIds[rec.target_id] = true;
+                  }
+                  const isFol = Boolean(state.followingIds[rec.target_id]);
+                  persistCurrentVault();
+                  document.querySelectorAll(`[data-action="toggle-follow-creator"][data-id="${rec.target_id}"]`).forEach(b => {
+                    b.textContent = isFol ? 'Following' : 'Follow';
+                    b.classList.toggle('bg-white/20', isFol);
+                    b.classList.toggle('text-white', isFol);
+                    b.classList.toggle('border', isFol);
+                    b.classList.toggle('border-white/25', isFol);
+                    b.classList.toggle('bg-white', !isFol);
+                    b.classList.toggle('text-black', !isFol);
+                  });
                 } catch (_) {}
               })
               .on('broadcast', { event: 'crypto_tx_fast' }, ({ payload }) => {
@@ -5654,6 +5819,13 @@
                   net.libraryBooks = (Array.isArray(net.libraryBooks) ? net.libraryBooks : []).filter(b => b && b.id !== payload.id);
                   saveNetwork(net, 'library_del_rt');
                   if (state && state.activeNav === 'library' && !ui.modal) render();
+                } catch (_) {}
+              })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_app_config' }, (change) => {
+                try {
+                  if (change && change.new && typeof applyShavloAppConfig === 'function') {
+                    applyShavloAppConfig(change.new);
+                  }
                 } catch (_) {}
               })
               .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_notifications' }, (change) => {
@@ -7158,6 +7330,55 @@
         showToast(`Left ${grp.name}`);
       }
 
+      async function openProfileFromQrCode(rawCode) {
+        const rawStr = String(rawCode || '').trim();
+        if (!rawStr) { showToast('Invalid QR code'); return; }
+        const code = rawStr.toUpperCase();
+        if (state && state.userProfile && code === state.userProfile.friendCode) {
+          ui.modal = null;
+          state.activeNav = 'profile';
+          render();
+          renderModal();
+          return;
+        }
+        const net = getNetwork();
+        net.directory = net.directory || {};
+        let target = Object.values(net.directory).find(u => u && (
+          String(u.friendCode || '').toUpperCase() === code ||
+          u.vaultId === rawStr ||
+          normalizeUsername(u.username || '') === normalizeUsername(rawStr)
+        ));
+        if (getSupaCfg()) {
+          try {
+            const rows = await supaFetch('shavlo_users', 'GET', `?or=(friend_code.ilike.${encodeURIComponent(code)},vault_id.eq.${encodeURIComponent(rawStr)})&select=vault_id,friend_code,name,username,upi_id,avatar_text,avatar_url,pub_key,updated_at&limit=3`).catch(() =>
+              supaFetch('shavlo_users', 'GET', `?friend_code=ilike.${encodeURIComponent(code)}&select=vault_id,friend_code,name,upi_id,avatar_text,avatar_url,updated_at&limit=3`).catch(() => [])
+            );
+            if (Array.isArray(rows) && rows.length > 0) {
+              const u = rows[0];
+              target = {
+                vaultId: u.vault_id,
+                friendCode: u.friend_code || code,
+                name: u.name || 'Member',
+                username: u.username || '',
+                upiId: u.upi_id || '',
+                avatarText: u.avatar_text || getInitial(u.name || 'M'),
+                avatarUrl: u.avatar_url || '',
+                pubKey: u.pub_key || null
+              };
+              net.directory[u.vault_id] = target;
+              saveNetwork(net, 'qr_profile_lookup');
+            }
+          } catch (_) {}
+        }
+        if (!target) {
+          showToast('User profile not found for code ' + code);
+          return;
+        }
+        ui.scannedProfile = target;
+        ui.modal = 'scannedUserProfile';
+        renderModal();
+      }
+
       function sendFriendRequest(rawCode) { return sendFriendRequestByCode(rawCode); }
       async function sendFriendRequestByCode(rawCode) {
         const rawStr = String(rawCode || '').trim();
@@ -7799,7 +8020,7 @@
           const pendingAdd = sessionStorage.getItem('shavlo_pending_add_code');
           if (pendingAdd) {
             sessionStorage.removeItem('shavlo_pending_add_code');
-            setTimeout(() => { sendFriendRequestByCode(pendingAdd); }, 450);
+            setTimeout(() => { openProfileFromQrCode(pendingAdd); }, 450);
           }
         } catch (e) {}
       }
@@ -10782,8 +11003,8 @@
                         </div>
                         ${r.caption ? `<p class="mt-0.5 text-[16px] font-normal leading-[1.3] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
-                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="isolation:isolate; -webkit-mask-image:-webkit-radial-gradient(white, black);" class="mt-2 relative rounded-2xl overflow-hidden bg-black cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 6) ? `src="${escapeHtml(r.videoUrl)}" autoplay preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} muted loop playsinline webkit-playsinline style="transform:translate3d(0,0,0);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] object-cover rounded-2xl bg-black block pointer-events-none"></video>
+                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black cursor-pointer group min-h-[200px]">
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 6) ? `src="${escapeHtml(r.videoUrl)}" autoplay preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} muted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
                               <span class="w-8 h-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -11258,7 +11479,7 @@
                           </div>
                           ${r.caption ? `<p class="mt-0.5 text-[16px] font-normal leading-[1.3] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                           ${safeImgUrl(r.photoUrl) ? `<img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" data-action="view-media" data-kind="photo" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" class="mt-2 rounded-2xl w-full max-h-72 object-cover cursor-pointer border border-black/[0.08] dark:border-white/[0.12]" />` : ''}
-                          ${r.videoUrl ? `<video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}" preload="metadata" muted loop playsinline webkit-playsinline data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="isolation:isolate; transform:translate3d(0,0,0);" class="mt-2 rounded-2xl w-full max-h-72 object-cover bg-black cursor-pointer"></video>` : ''}
+                          ${r.videoUrl ? `<div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 shavlo-video-frame rounded-2xl overflow-hidden bg-black cursor-pointer"><video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}" preload="metadata" muted loop playsinline webkit-playsinline class="w-full max-h-72 object-cover bg-black block pointer-events-none"></video></div>` : ''}
                         </div>
                       </div>
                     </article>
@@ -12173,7 +12394,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               : `<p class="text-[13px] opacity-75">Photo unavailable</p>`;
           }
         } else if (msg.type === 'video') {
-          body = `<video src="${escapeHtml(msg.videoUrl)}" playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" onclick="if(this.paused){this.play().catch(()=>{});}else{this.pause();}" class="rounded-2xl max-w-[240px] sm:max-w-[280px] max-h-64 bg-black cursor-pointer"></video>`;
+          body = `<div onclick="const v=this.querySelector('video');if(v){if(v.paused){v.play().catch(()=>{});}else{v.pause();}}" class="shavlo-video-frame rounded-2xl max-w-[240px] sm:max-w-[280px] max-h-64 bg-black overflow-hidden cursor-pointer"><video src="${escapeHtml(msg.videoUrl)}" playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full max-h-64 object-cover bg-black block pointer-events-none"></video></div>`;
         } else if (msg.type === 'qr') {
           const amtVal = Number(msg.amount || 0);
           let qrSrc = safeImgUrl(msg.qrUrl || msg.imageUrl || '');
@@ -12818,36 +13039,58 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         `;
       }
 
+      function renderVideoCommentRow(c) {
+        const net = getNetwork();
+        const dir = (net && net.directory && c.authorId) ? net.directory[c.authorId] : null;
+        const avUrl = (c.avatarUrl) || (dir && dir.avatarUrl) || ((c.authorId === activeVaultId && state && state.userProfile) ? state.userProfile.avatarUrl : '') || '';
+        const name = (dir && dir.name) || c.authorName || 'Friend';
+        const handle = (dir && dir.username) ? ('@' + dir.username.replace(/^@+/, '')) : formatUserHandle(name, c.authorId || c.id);
+        return `
+          <div class="flex items-start gap-2.5">
+            ${renderAvatar(getInitial(name), avUrl, 'w-9 h-9 text-[12px] font-bold shrink-0', 'bg-zinc-800 text-white')}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 text-[14px] leading-tight">
+                <span class="font-bold text-white truncate">${escapeHtml(name)}</span>
+                <span class="text-[#71767B] text-[13px] truncate">${escapeHtml(handle)} · ${formatPostTimeAgo(c.createdAt)}</span>
+              </div>
+              <p class="mt-0.5 text-[15px] leading-[1.32] text-[#E7E9EA] break-words">${escapeHtml(c.text || '')}</p>
+            </div>
+            <button type="button" onclick="this.classList.toggle('text-rose-400'); this.classList.toggle('text-[#71767B]'); const s=this.querySelector('span'); if(s){ const n=Number(s.textContent||0); const on=this.classList.contains('text-rose-400'); s.textContent=on?String(n+1):String(Math.max(0,n-1)); this.firstChild.textContent=on?'♥ ':'♡ '; }" class="text-[#71767B] hover:text-rose-400 text-[12px] pt-1 shrink-0 transition">♡ <span class="tabular-nums">${Number(c.likes || 0)}</span></button>
+          </div>
+        `;
+      }
+
       function openVideoCommentsSheet(rid) {
         const existing = document.getElementById('shavlo-vid-sheet');
         if (existing) existing.remove();
         const net = getNetwork();
         const post = (Array.isArray(net.reels) ? net.reels : []).find(x => x && x.id === rid);
         const comments = (post && Array.isArray(post.comments)) ? post.comments : [];
+        const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
         const wrap = document.createElement('div');
         wrap.id = 'shavlo-vid-sheet';
-        wrap.className = 'fixed inset-0 z-[70] bg-black/55 backdrop-blur-sm flex items-end justify-center';
+        wrap.dataset.postId = rid;
+        wrap.className = 'fixed inset-0 z-[70] bg-black/50 backdrop-blur-[2px] flex items-end justify-center';
         wrap.onclick = (ev) => { if (ev.target === wrap) wrap.remove(); };
         wrap.innerHTML = `
-          <div style="padding-bottom:max(1rem, env(safe-area-inset-bottom));" class="w-full max-w-lg rounded-t-[28px] bg-[#141418] border-t border-white/12 text-white p-4 space-y-3 max-h-[72vh] flex flex-col shadow-2xl">
-            <div class="flex items-center justify-between">
-              <h3 class="text-[16px] font-extrabold">Replies (${comments.length})</h3>
-              <button type="button" onclick="document.getElementById('shavlo-vid-sheet')?.remove()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-white/20">✕</button>
+          <div style="background:rgba(18,18,22,0.88); backdrop-filter:blur(32px) saturate(210%); -webkit-backdrop-filter:blur(32px) saturate(210%);" class="animate-slide-up w-full max-w-lg rounded-t-[30px] border-t border-white/[0.12] text-white max-h-[76dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="pt-2.5 pb-2 flex justify-center shrink-0">
+              <span class="w-10 h-1 rounded-full bg-white/25"></span>
             </div>
-            <div id="shavlo-vid-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-2 py-1">
-              ${comments.length === 0 ? '<p class="text-[13.5px] text-white/55 text-center py-6">No replies yet. Start the conversation!</p>' : comments.map(c => `
-                <div class="px-3.5 py-2.5 rounded-2xl bg-white/[0.07] text-[13.5px]">
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-white">${escapeHtml(c.authorName || 'Friend')}</span>
-                    <span class="text-[11px] text-white/50 tabular-nums">${formatPostTimeAgo(c.createdAt)}</span>
-                  </div>
-                  <p class="text-white/90 mt-0.5 break-words">${escapeHtml(c.text || '')}</p>
-                </div>
-              `).join('')}
+            <div class="px-4 pb-3 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+              <div class="flex items-center gap-2">
+                <h3 class="text-[16px] font-bold text-white">Comments</h3>
+                <span id="shavlo-vid-comments-count" class="px-2 py-0.5 rounded-full bg-white/10 text-[11.5px] font-bold text-white/80 tabular-nums">${comments.length}</span>
+              </div>
+              <button type="button" onclick="document.getElementById('shavlo-vid-sheet')?.remove()" class="w-8 h-8 rounded-full bg-white/[0.08] text-white/75 hover:bg-white/[0.15] flex items-center justify-center text-sm transition">✕</button>
             </div>
-            <form id="shavlo-vid-reply-form" class="flex items-center gap-2 pt-1">
-              <input name="text" type="text" required maxlength="240" placeholder="Post your reply..." class="flex-1 h-10 px-4 rounded-full bg-white/10 text-[14px] text-white placeholder-white/45 focus:outline-none focus:ring-1 focus:ring-[#1D9BF0]" />
-              <button type="submit" class="h-10 px-4 rounded-full bg-[#1D9BF0] text-white text-[13px] font-bold shrink-0 active:scale-95 transition">Reply</button>
+            <div id="shavlo-vid-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-4">
+              ${comments.length === 0 ? '<p class="text-[14px] text-[#71767B] text-center py-8">No comments yet. Start the conversation!</p>' : comments.map(c => renderVideoCommentRow(c)).join('')}
+            </div>
+            <form id="shavlo-vid-reply-form" style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom));" class="p-3 border-t border-white/[0.08] flex items-center gap-2.5 bg-black/30 shrink-0">
+              ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-8 h-8 text-[12px] font-bold shrink-0', 'bg-white text-black')}
+              <input name="text" type="text" required maxlength="240" placeholder="Add a comment..." class="flex-1 h-10 px-4 rounded-full bg-white/[0.09] border border-white/[0.08] text-[14px] text-white placeholder-[#71767B] focus:outline-none focus:border-[#1D9BF0]/60" />
+              <button type="submit" class="h-10 px-4 rounded-full bg-[#1D9BF0] hover:bg-[#1A8CD8] text-white text-[13.5px] font-bold shrink-0 active:scale-95 transition">Post</button>
             </form>
           </div>
         `;
@@ -12892,6 +13135,271 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             });
             showToast('Reply posted');
             openVideoCommentsSheet(rid);
+          };
+        }
+      }
+
+      function syncPostCommentsToBackend(post) {
+        if (!post || !post.id) return;
+        const net = getNetwork();
+        saveNetwork(net, 'social_comment_update');
+        if (getSupaCfg()) {
+          supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(post.id)}`, { payload: post }).catch(() => {});
+          if (supaRealtimeChan) {
+            try {
+              supaRealtimeChan.send({
+                type: 'broadcast',
+                event: 'social_comment_update_fast',
+                payload: { postId: post.id, comments: post.comments || [], pinnedCommentId: post.pinnedCommentId || '' }
+              });
+            } catch (_) {}
+          }
+        }
+        const cnt = Array.isArray(post.comments) ? post.comments.length : 0;
+        document.querySelectorAll(`[data-action="toggle-social-reply"][data-id="${post.id}"] span`).forEach(sp => {
+          sp.textContent = String(cnt);
+        });
+      }
+
+      window._homeCommentExpanded = window._homeCommentExpanded || {};
+      window._homeCommentReplyTarget = null;
+
+      function openHomeCommentsSheet(rid) {
+        const existing = document.getElementById('shavlo-home-comments-sheet');
+        if (existing) existing.remove();
+        const net = getNetwork();
+        const post = (Array.isArray(net.reels) ? net.reels : []).find(x => x && x.id === rid);
+        if (!post) return;
+        const allComments = Array.isArray(post.comments) ? post.comments : [];
+        const isPostAuthor = Boolean(!post.authorId || post.authorId === activeVaultId);
+        const postAuthorHandle = formatUserHandle(post.authorName || 'creator', post.authorId || post.id);
+        const pinnedId = post.pinnedCommentId || '';
+
+        const topComments = allComments.filter(c => c && !c.parentId);
+        const repliesByParent = {};
+        allComments.forEach(c => {
+          if (c && c.parentId) {
+            repliesByParent[c.parentId] = repliesByParent[c.parentId] || [];
+            repliesByParent[c.parentId].push(c);
+          }
+        });
+        topComments.sort((a, b) => {
+          if (a.id === pinnedId) return -1;
+          if (b.id === pinnedId) return 1;
+          return Number(b.createdAt || 0) - Number(a.createdAt || 0);
+        });
+
+        const me = (state && state.userProfile) || { name: 'You', avatarUrl: '' };
+        const wrap = document.createElement('div');
+        wrap.id = 'shavlo-home-comments-sheet';
+        wrap.dataset.postId = rid;
+        wrap.className = 'fixed inset-0 z-[70] bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center';
+        wrap.onclick = (ev) => { if (ev.target === wrap) { window._homeCommentReplyTarget = null; wrap.remove(); } };
+
+        const renderCommentItem = (c, isReply) => {
+          const dir = (net.directory && c.authorId) ? net.directory[c.authorId] : null;
+          const name = (dir && dir.name) || c.authorName || 'Member';
+          const avUrl = c.avatarUrl || (dir && dir.avatarUrl) || (c.authorId === activeVaultId ? me.avatarUrl : '') || '';
+          const handle = (dir && dir.username) ? ('@' + dir.username.replace(/^@+/, '')) : formatUserHandle(name, c.authorId || c.id);
+          const isPinned = !isReply && pinnedId === c.id;
+          const likedBy = Array.isArray(c.likedBy) ? c.likedBy : [];
+          const dislikedBy = Array.isArray(c.dislikedBy) ? c.dislikedBy : [];
+          const isLiked = likedBy.includes(activeVaultId);
+          const isDisliked = dislikedBy.includes(activeVaultId);
+          const likeCount = Math.max(Number(c.likes || 0), likedBy.length);
+          const reps = !isReply ? (repliesByParent[c.id] || []) : [];
+          const isExpanded = Boolean(window._homeCommentExpanded[c.id]);
+          const creatorHearted = Boolean(c.creatorHeart);
+
+          return `
+            <div class="relative flex items-start gap-3 ${isReply ? 'pl-10 pt-2.5' : ''}">
+              <div class="flex flex-col items-center shrink-0">
+                ${renderAvatar(getInitial(name), avUrl, isReply ? 'w-6 h-6 text-[10px] font-bold' : 'w-8 h-8 text-[12px] font-bold', 'bg-[#E8E2D5] dark:bg-zinc-800 text-[#4A3B22] dark:text-white')}
+                ${(!isReply && reps.length > 0) ? '<div class="w-4 h-12 border-l border-b border-black/15 dark:border-white/20 rounded-bl-xl ml-4 mt-1"></div>' : ''}
+              </div>
+              <div class="flex-1 min-w-0">
+                ${isPinned ? `<div class="text-[12px] text-[#536471] dark:text-[#71767B] flex items-center gap-1 mb-0.5"><span>📌 Pinned by ${escapeHtml(postAuthorHandle)}</span></div>` : ''}
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 text-[13px] min-w-0">
+                    <span class="${isPinned ? 'px-2 py-0.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] font-semibold text-[12.5px]' : 'text-[#536471] dark:text-[#71767B] font-medium'} truncate">${escapeHtml(handle)}</span>
+                    <span class="text-[#536471] dark:text-[#71767B] shrink-0">· ${formatPostTimeAgo(c.createdAt)}</span>
+                  </div>
+                  ${(isPostAuthor && !isReply) ? `
+                    <button type="button" data-hc-pin="${escapeHtml(c.id)}" class="px-2 py-0.5 rounded-full text-[11.5px] font-bold transition shrink-0 ${isPinned ? 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419]' : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#536471] dark:text-[#71767B] hover:text-[#0F1419] dark:hover:text-white'}">${isPinned ? 'Unpin' : 'Pin'}</button>
+                  ` : ''}
+                </div>
+                <p class="mt-1 text-[15px] leading-[1.35] text-[#0F1419] dark:text-[#E7E9EA] break-words">${escapeHtml(c.text || '')}</p>
+                <div class="mt-2 flex items-center gap-5 text-[13px] text-[#536471] dark:text-[#71767B]">
+                  <button type="button" data-hc-like="${escapeHtml(c.id)}" class="inline-flex items-center gap-1 transition ${isLiked ? 'text-[#1D9BF0] font-bold' : 'hover:text-[#0F1419] dark:hover:text-white'}">
+                    <span>👍</span>${likeCount > 0 ? `<span class="tabular-nums">${likeCount}</span>` : ''}
+                  </button>
+                  <button type="button" data-hc-dislike="${escapeHtml(c.id)}" class="inline-flex items-center transition ${isDisliked ? 'text-rose-500 font-bold' : 'hover:text-[#0F1419] dark:hover:text-white'}">👎</button>
+                  ${!isReply ? `<button type="button" data-hc-reply="${escapeHtml(c.id)}" data-hc-handle="${escapeHtml(handle)}" class="hover:text-[#0F1419] dark:hover:text-white transition">💬</button>` : ''}
+                  ${(isPostAuthor || creatorHearted) ? `
+                    <button type="button" data-hc-heart="${escapeHtml(c.id)}" ${isPostAuthor ? '' : 'disabled'} title="${isPostAuthor ? 'Creator heart' : ''}" class="relative inline-flex items-center transition ${creatorHearted ? 'opacity-100' : 'opacity-45 hover:opacity-90'}">
+                      ${renderAvatar(getInitial(post.authorName || 'C'), post.avatarUrl || '', 'w-5 h-5 text-[9px] font-bold', 'bg-[#E8E2D5] dark:bg-zinc-700 text-[#4A3B22] dark:text-white')}
+                      <span class="-ml-1.5 mt-2 text-[10px]">${creatorHearted ? '❤️' : '🤍'}</span>
+                    </button>
+                  ` : ''}
+                </div>
+                ${(!isReply && reps.length > 0) ? `
+                  <button type="button" data-hc-toggle-replies="${escapeHtml(c.id)}" class="mt-2 text-[13.5px] font-bold text-[#0F1419] dark:text-white hover:opacity-80">
+                    ${isExpanded ? `Hide replies ⌃` : `${reps.length} ${reps.length === 1 ? 'reply' : 'replies'} ⌄`}
+                  </button>
+                  ${isExpanded ? `<div class="mt-1 space-y-2">${reps.map(rp => renderCommentItem(rp, true)).join('')}</div>` : ''}
+                ` : ''}
+              </div>
+            </div>
+          `;
+        };
+
+        const replyTgt = window._homeCommentReplyTarget;
+        wrap.innerHTML = `
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;" class="animate-slide-up w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-[#0B0B0E] text-[#0F1419] dark:text-[#E7E9EA] border-t sm:border border-black/[0.08] dark:border-white/[0.12] max-h-[82dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 py-3.5 border-b border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between shrink-0">
+              <div class="flex items-baseline gap-2">
+                <h3 class="text-[18px] font-extrabold text-[#0F1419] dark:text-white">Comments</h3>
+                <span class="text-[14px] font-medium text-[#536471] dark:text-[#71767B] tabular-nums">${allComments.length}</span>
+              </div>
+              <button type="button" id="hc-close-btn" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-lg">✕</button>
+            </div>
+            <div id="hc-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-5">
+              ${topComments.length === 0 ? '<p class="text-[14px] text-[#536471] dark:text-[#71767B] text-center py-10">No comments yet. Be the first to comment!</p>' : topComments.map(c => renderCommentItem(c, false)).join('')}
+            </div>
+            <div style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom));" class="p-3 border-t border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0B0B0E] shrink-0 space-y-2">
+              ${replyTgt ? `
+                <div class="flex items-center justify-between px-2 text-[12px] text-[#536471] dark:text-[#71767B]">
+                  <span>Replying to <strong class="text-[#0F1419] dark:text-white">${escapeHtml(replyTgt.handle)}</strong></span>
+                  <button type="button" id="hc-cancel-reply" class="text-rose-500 font-bold">Cancel</button>
+                </div>
+              ` : ''}
+              <form id="hc-comment-form" class="flex items-center gap-2.5">
+                ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-7 h-7 text-[11px] font-bold shrink-0', 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419]')}
+                <input name="text" type="text" required maxlength="280" placeholder="${replyTgt ? 'Add a reply...' : 'Add a comment...'}" class="flex-1 h-9 px-3.5 rounded-full bg-black/[0.05] dark:bg-white/[0.09] text-[14px] text-[#0F1419] dark:text-white placeholder-[#536471] dark:placeholder-[#71767B] focus:outline-none" />
+                <button type="submit" class="h-9 px-4 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] text-[13px] font-bold shrink-0 active:scale-95 transition">Send</button>
+              </form>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(wrap);
+
+        const closeBtn = document.getElementById('hc-close-btn');
+        if (closeBtn) closeBtn.onclick = () => { window._homeCommentReplyTarget = null; wrap.remove(); };
+        const cancelRepBtn = document.getElementById('hc-cancel-reply');
+        if (cancelRepBtn) cancelRepBtn.onclick = () => { window._homeCommentReplyTarget = null; openHomeCommentsSheet(rid); };
+
+        wrap.querySelectorAll('[data-hc-pin]').forEach(b => {
+          b.onclick = () => {
+            const cid = b.getAttribute('data-hc-pin');
+            post.pinnedCommentId = (post.pinnedCommentId === cid) ? '' : cid;
+            syncPostCommentsToBackend(post);
+            showToast(post.pinnedCommentId ? 'Comment pinned' : 'Comment unpinned');
+            openHomeCommentsSheet(rid);
+          };
+        });
+        wrap.querySelectorAll('[data-hc-like]').forEach(b => {
+          b.onclick = () => {
+            const cid = b.getAttribute('data-hc-like');
+            const cm = allComments.find(x => x && x.id === cid);
+            if (!cm) return;
+            cm.likedBy = Array.isArray(cm.likedBy) ? cm.likedBy : [];
+            cm.dislikedBy = Array.isArray(cm.dislikedBy) ? cm.dislikedBy : [];
+            if (cm.likedBy.includes(activeVaultId)) {
+              cm.likedBy = cm.likedBy.filter(id => id !== activeVaultId);
+            } else {
+              cm.likedBy.push(activeVaultId);
+              cm.dislikedBy = cm.dislikedBy.filter(id => id !== activeVaultId);
+            }
+            cm.likes = cm.likedBy.length;
+            syncPostCommentsToBackend(post);
+            openHomeCommentsSheet(rid);
+          };
+        });
+        wrap.querySelectorAll('[data-hc-dislike]').forEach(b => {
+          b.onclick = () => {
+            const cid = b.getAttribute('data-hc-dislike');
+            const cm = allComments.find(x => x && x.id === cid);
+            if (!cm) return;
+            cm.likedBy = Array.isArray(cm.likedBy) ? cm.likedBy : [];
+            cm.dislikedBy = Array.isArray(cm.dislikedBy) ? cm.dislikedBy : [];
+            if (cm.dislikedBy.includes(activeVaultId)) {
+              cm.dislikedBy = cm.dislikedBy.filter(id => id !== activeVaultId);
+            } else {
+              cm.dislikedBy.push(activeVaultId);
+              cm.likedBy = cm.likedBy.filter(id => id !== activeVaultId);
+            }
+            cm.likes = cm.likedBy.length;
+            syncPostCommentsToBackend(post);
+            openHomeCommentsSheet(rid);
+          };
+        });
+        wrap.querySelectorAll('[data-hc-heart]').forEach(b => {
+          b.onclick = () => {
+            if (!isPostAuthor) return;
+            const cid = b.getAttribute('data-hc-heart');
+            const cm = allComments.find(x => x && x.id === cid);
+            if (!cm) return;
+            cm.creatorHeart = !cm.creatorHeart;
+            syncPostCommentsToBackend(post);
+            openHomeCommentsSheet(rid);
+          };
+        });
+        wrap.querySelectorAll('[data-hc-reply]').forEach(b => {
+          b.onclick = () => {
+            window._homeCommentReplyTarget = { id: b.getAttribute('data-hc-reply'), handle: b.getAttribute('data-hc-handle') || '@user' };
+            openHomeCommentsSheet(rid);
+            setTimeout(() => {
+              const inp = document.querySelector('#hc-comment-form input[name="text"]');
+              if (inp) inp.focus();
+            }, 30);
+          };
+        });
+        wrap.querySelectorAll('[data-hc-toggle-replies]').forEach(b => {
+          b.onclick = () => {
+            const cid = b.getAttribute('data-hc-toggle-replies');
+            window._homeCommentExpanded[cid] = !window._homeCommentExpanded[cid];
+            openHomeCommentsSheet(rid);
+          };
+        });
+
+        const form = document.getElementById('hc-comment-form');
+        if (form) {
+          form.onsubmit = (ev) => {
+            ev.preventDefault();
+            const inp = form.querySelector('input[name="text"]');
+            const txt = String((inp && inp.value) || '').trim();
+            if (!txt) return;
+            post.comments = Array.isArray(post.comments) ? post.comments : [];
+            const parentId = (window._homeCommentReplyTarget && window._homeCommentReplyTarget.id) || '';
+            const comment = {
+              id: 'cm_' + Date.now(),
+              authorId: activeVaultId,
+              authorName: me.name || 'You',
+              avatarUrl: me.avatarUrl || '',
+              text: txt,
+              parentId: parentId || undefined,
+              likedBy: [],
+              dislikedBy: [],
+              likes: 0,
+              createdAt: Date.now()
+            };
+            post.comments.push(comment);
+            if (parentId) window._homeCommentExpanded[parentId] = true;
+            window._homeCommentReplyTarget = null;
+            if (post.authorId && typeof pushRealtimeNotif === 'function') pushRealtimeNotif(post.authorId, 'comment', 'commented on your post', rid);
+            saveNetwork(net, 'social_comment');
+            if (activeVaultId && getSupaCfg()) {
+              supaFetch('rpc/shavlo_add_social_comment', 'POST', '', { p_post_id: rid, p_comment: comment }).catch(() => {
+                supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: post });
+              });
+              if (supaRealtimeChan) {
+                try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_comment_fast', payload: { postId: rid, comment } }); } catch (_) {}
+              }
+            }
+            document.querySelectorAll(`[data-action="toggle-social-reply"][data-id="${rid}"] span`).forEach(sp => {
+              sp.textContent = String(post.comments.length);
+            });
+            openHomeCommentsSheet(rid);
           };
         }
       }
@@ -13050,49 +13558,84 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         }
       }
 
-      function onVidStagePressEnd(boxEl, ev) {
+      function showVideoHeartBurst(boxEl, likedNow, ev) {
         if (!boxEl) return;
-        clearTimeout(boxEl._lpTimer);
-        boxEl._lpTimer = null;
-        if (boxEl._lpTriggered) {
-          boxEl._lpTriggered = false;
-          boxEl._suppressNextClick = true;
-          setTimeout(() => { boxEl._suppressNextClick = false; }, 450);
-          const v = boxEl.querySelector('video');
-          if (v && boxEl._lpWasPlaying) {
-            v.play().catch(() => {});
+        try {
+          const rect = boxEl.getBoundingClientRect();
+          let cx = rect.width / 2;
+          let cy = rect.height / 2;
+          const pt = (ev && ev.changedTouches && ev.changedTouches[0]) ? ev.changedTouches[0] : ev;
+          if (pt && typeof pt.clientX === 'number' && typeof pt.clientY === 'number' && rect.width > 0 && rect.height > 0) {
+            cx = Math.max(44, Math.min(rect.width - 44, pt.clientX - rect.left));
+            cy = Math.max(44, Math.min(rect.height - 44, pt.clientY - rect.top));
           }
-          return;
-        }
-        if (ev && ev.type === 'touchend' && !boxEl._lpMoved) {
-          if (ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
-          toggleVideoPlayCenter(boxEl, ev);
-          boxEl._suppressNextClick = true;
-          setTimeout(() => { boxEl._suppressNextClick = false; }, 450);
-        }
+          const el = document.createElement('div');
+          el.className = 'pointer-events-none absolute z-30 flex items-center justify-center';
+          el.style.cssText = `left:${cx}px;top:${cy}px;transform:translate(-50%,-50%) scale(0.45);opacity:0;transition:transform 260ms cubic-bezier(0.16,1,0.3,1),opacity 240ms ease;`;
+          el.innerHTML = likedNow
+            ? '<svg width="78" height="78" viewBox="0 0 24 24" fill="#F43F5E" style="filter:drop-shadow(0 8px 24px rgba(244,63,94,0.55));"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+            : '<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6));"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/><line x1="4" y1="4" x2="20" y2="20"/></svg>';
+          boxEl.appendChild(el);
+          requestAnimationFrame(() => {
+            el.style.opacity = '1';
+            el.style.transform = 'translate(-50%,-50%) scale(1.12)';
+            setTimeout(() => {
+              el.style.opacity = '0';
+              el.style.transform = 'translate(-50%,-72%) scale(0.92)';
+              setTimeout(() => { try { el.remove(); } catch (_) {} }, 260);
+            }, 420);
+          });
+        } catch (_) {}
       }
 
-      function toggleVideoPlayCenter(boxEl, ev) {
+      function toggleSocialLikeById(rid) {
+        if (!rid) return null;
+        const net = getNetwork();
+        net.reels = Array.isArray(net.reels) ? net.reels : [];
+        const found = net.reels.find(r => r && r.id === rid);
+        if (!found) return null;
+        found.likedBy = Array.isArray(found.likedBy) ? found.likedBy : [];
+        found.likedByMe = !found.likedByMe;
+        if (found.likedByMe && activeVaultId && !found.likedBy.includes(activeVaultId)) {
+          found.likedBy.push(activeVaultId);
+          if (found.authorId && typeof pushRealtimeNotif === 'function') pushRealtimeNotif(found.authorId, 'like', 'liked your post', rid);
+        } else if (!found.likedByMe && activeVaultId) {
+          found.likedBy = found.likedBy.filter(id => id !== activeVaultId);
+        }
+        found.likes = Math.max(found.likedBy.length, Math.max(0, Number(found.likes || 0) + (found.likedByMe ? 1 : -1)));
+        saveNetwork(net, 'reel_like');
+        if (supaRealtimeChan) {
+          try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_like_fast', payload: { id: rid, userId: activeVaultId, likes: found.likes, likedBy: found.likedBy } }); } catch (_) {}
+        }
+        supaFetch('rpc/shavlo_toggle_social_like', 'POST', '', { p_post_id: rid, p_user_id: activeVaultId }).catch(() => {
+          supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: found });
+        });
+        const likedNow = Boolean(found.likedByMe);
+        const likesNow = Number(found.likes || 0);
+        document.querySelectorAll(`[data-action="like-reel"][data-id="${rid}"]`).forEach(el => {
+          const isDarkOverlay = Boolean(el.closest('[data-xv-slide], [data-st-slide]'));
+          if (isDarkOverlay) {
+            el.classList.toggle('text-rose-400', likedNow);
+            el.classList.toggle('text-white', !likedNow);
+          } else {
+            el.classList.toggle('text-rose-500', likedNow);
+            el.classList.toggle('hover:text-rose-500', !likedNow);
+          }
+          const svg = el.querySelector('svg');
+          if (svg) svg.setAttribute('fill', likedNow ? 'currentColor' : 'none');
+          const sp = el.querySelector('span');
+          if (sp) sp.textContent = String(likesNow);
+        });
+        return likedNow;
+      }
+
+      function showMuteRippleFeedback(boxEl, isMuted) {
         if (!boxEl) return;
-        if (ev && ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
-        if (boxEl._suppressNextClick) {
-          boxEl._suppressNextClick = false;
-          return;
-        }
-        const v = boxEl.querySelector('video');
-        if (!v) return;
-        v.muted = !v.muted;
-        window._shavloReelsMuted = v.muted;
-        if (!v.muted) {
-          try { v.removeAttribute('muted'); } catch (_) {}
-          v.volume = 1;
-          v.play().catch(() => {});
-        }
         const core = boxEl.querySelector('[data-mute-core]');
         const ring = boxEl.querySelector('[data-mute-ring]');
         if (core) {
           clearTimeout(core._t);
-          core.innerHTML = v.muted
+          core.innerHTML = isMuted
             ? '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
             : '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
           core.style.opacity = '1';
@@ -13111,6 +13654,93 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             core.style.transform = 'scale(0.8)';
           }, 650);
         }
+      }
+
+      function handleVidStageTap(boxEl, ev) {
+        if (!boxEl) return;
+        if (ev && ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
+        const v = boxEl.querySelector('video');
+        const now = Date.now();
+        if (boxEl._lastTapAt && (now - boxEl._lastTapAt) < 280) {
+          clearTimeout(boxEl._tapIconTimer);
+          boxEl._tapIconTimer = null;
+          boxEl._lastTapAt = 0;
+          if (v && typeof boxEl._preTapMuted === 'boolean') {
+            v.muted = boxEl._preTapMuted;
+            window._shavloReelsMuted = v.muted;
+            if (!v.muted) {
+              try { v.removeAttribute('muted'); } catch (_) {}
+              v.volume = 1;
+              v.play().catch(() => {});
+            }
+          }
+          const slide = boxEl.closest('[data-xv-slide], [data-st-slide]');
+          const likeBtn = slide && slide.querySelector('[data-action="like-reel"][data-id]');
+          const rid = likeBtn && likeBtn.dataset.id;
+          if (rid) {
+            const likedNow = toggleSocialLikeById(rid);
+            if (likedNow !== null) showVideoHeartBurst(boxEl, likedNow, ev);
+          }
+          return;
+        }
+        // SYNCHRONOUS mute/unmute inside user gesture (required by iOS Safari!)
+        boxEl._lastTapAt = now;
+        if (v) {
+          boxEl._preTapMuted = v.muted;
+          if (v.paused) {
+            v.muted = false;
+            try { v.removeAttribute('muted'); } catch (_) {}
+            v.volume = 1;
+            v.play().catch(() => {});
+          } else {
+            v.muted = !v.muted;
+            if (!v.muted) {
+              try { v.removeAttribute('muted'); } catch (_) {}
+              v.volume = 1;
+              v.play().catch(() => {});
+            }
+          }
+          window._shavloReelsMuted = v.muted;
+          const mutedAfter = v.muted;
+          clearTimeout(boxEl._tapIconTimer);
+          boxEl._tapIconTimer = setTimeout(() => {
+            boxEl._lastTapAt = 0;
+            boxEl._tapIconTimer = null;
+            showMuteRippleFeedback(boxEl, mutedAfter);
+          }, 210);
+        }
+      }
+
+      function onVidStagePressEnd(boxEl, ev) {
+        if (!boxEl) return;
+        clearTimeout(boxEl._lpTimer);
+        boxEl._lpTimer = null;
+        if (boxEl._lpTriggered) {
+          boxEl._lpTriggered = false;
+          boxEl._suppressNextClick = true;
+          setTimeout(() => { boxEl._suppressNextClick = false; }, 450);
+          const v = boxEl.querySelector('video');
+          if (v && boxEl._lpWasPlaying) {
+            v.play().catch(() => {});
+          }
+          return;
+        }
+        if (ev && ev.type === 'touchend' && !boxEl._lpMoved) {
+          if (ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
+          boxEl._suppressNextClick = true;
+          setTimeout(() => { boxEl._suppressNextClick = false; }, 450);
+          handleVidStageTap(boxEl, ev);
+        }
+      }
+
+      function toggleVideoPlayCenter(boxEl, ev) {
+        if (!boxEl) return;
+        if (ev && ev.target && ev.target.closest('button, a, input, textarea, [data-action]')) return;
+        if (boxEl._suppressNextClick) {
+          boxEl._suppressNextClick = false;
+          return;
+        }
+        handleVidStageTap(boxEl, ev);
       }
 
       function toggleVideoPlayFromOverlay(btnEl, event) {
@@ -13195,7 +13825,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 return `
                   <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
                     <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
-                      <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; transform:translate3d(0,0,0);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
+                      <video data-st-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
@@ -14027,7 +14657,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                   <section data-xv-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
                     <!-- Video Stage (Fits cleanly till the misty progress line) -->
                     <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
-                      <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; transform:translate3d(0,0,0);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
+                      <video data-xv-video ${sIdx < 2 ? `src="${escapeHtml(r.videoUrl)}" preload="${sIdx === 0 ? 'auto' : 'metadata'}"` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
@@ -15877,7 +16507,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           root.innerHTML = `
             <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 z-50 bg-white dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] flex flex-col overflow-hidden">
               <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 px-4 sm:px-6 pb-2.5 flex items-center justify-between">
-                <button type="button" data-action="close-modal" class="text-[16px] font-normal text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 transition">Cancel</button>
+                <button type="button" data-action="cancel-social-composer" class="text-[16px] font-normal text-[#0F1419] dark:text-[#E7E9EA] hover:opacity-70 transition">Cancel</button>
                 <button type="submit" form="social-post-form" class="h-8 px-4 rounded-full bg-[#3F89F6] text-white text-[14.5px] font-bold ${hasContent ? 'opacity-100' : 'opacity-65'} active:scale-95 transition">${draft.isReelOnly ? 'Post Reel' : 'Post'}</button>
               </header>
 
@@ -15894,10 +16524,10 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         </div>
                       ` : ''}
                       ${draft.videoUrl ? `
-                        <div data-action="open-media-editor" data-kind="video" data-target="social" class="mt-3 relative rounded-2xl overflow-hidden bg-black aspect-[9/12] max-h-72 cursor-pointer group">
+                        <div data-action="open-media-editor" data-kind="video" data-target="social" class="mt-3 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black aspect-[9/12] max-h-72 cursor-pointer group">
                           <video src="${escapeHtml(draft.videoUrl)}" autoplay muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full h-full object-cover pointer-events-none"></video>
                           <span class="pointer-events-none absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[12px] font-bold">Edit video</span>
-                          <button type="button" data-action="clear-social-media" onclick="event.stopPropagation()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/65 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
+                          <button type="button" data-action="clear-social-media" title="Remove video" aria-label="Remove video" class="z-20 absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/85 active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
                         </div>
                       ` : photosArr.length > 1 ? `
                         <div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -15905,7 +16535,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                             <div data-action="open-media-editor" data-kind="photo" data-target="social" data-idx="${idx}" class="relative w-44 h-52 rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black shrink-0 cursor-pointer group">
                               <img src="${escapeHtml(safeImgUrl(pu))}" alt="" class="w-full h-full object-cover pointer-events-none" />
                               <span class="pointer-events-none absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[11px] font-bold">Edit</span>
-                              <button type="button" data-action="remove-social-photo-at" data-idx="${idx}" onclick="event.stopPropagation()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 text-white flex items-center justify-center text-[12px]">✕</button>
+                              <button type="button" data-action="remove-social-photo-at" data-idx="${idx}" title="Remove photo" aria-label="Remove photo" class="z-20 absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center text-[12px]">✕</button>
                             </div>
                           `).join('')}
                         </div>
@@ -15913,7 +16543,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         <div data-action="open-media-editor" data-kind="photo" data-target="social" data-idx="0" class="mt-3 relative rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black max-h-72 cursor-pointer group">
                           <img src="${escapeHtml(safeImgUrl(photosArr[0]))}" alt="" class="w-full max-h-72 object-contain mx-auto pointer-events-none" />
                           <span class="pointer-events-none absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[12px] font-bold">Edit</span>
-                          <button type="button" data-action="clear-social-media" onclick="event.stopPropagation()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/65 backdrop-blur-md text-white flex items-center justify-center active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
+                          <button type="button" data-action="clear-social-media" title="Remove photo" aria-label="Remove photo" class="z-20 absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/85 active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
                         </div>
                       ` : ''}
                       ${draft.musicPickerOpen ? `
@@ -16057,6 +16687,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </aside>
             </div>
           `;
+          return;
         } else if (ui.modal === 'geminiChat') {
           const msgs = Array.isArray(ui.geminiMessages) ? ui.geminiMessages : [];
           const hasKey = Boolean(localStorage.getItem('shavlo_gemini_key') || '');
@@ -16582,6 +17213,72 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </div>
             </div>
           `;
+        } else if (ui.modal === 'scannedUserProfile' && ui.scannedProfile) {
+          const p = ui.scannedProfile;
+          const net = getNetwork();
+          const pId = p.vaultId || p.friendCode || '';
+          const isFol = Boolean(state && state.followingIds && state.followingIds[pId]);
+          const isFriend = Boolean((net.chats || []).some(c => c && (c.peerVaultId === pId || c.id === pId)));
+          const isPendingReq = Boolean((net.requests || []).some(r => r && r.fromId === activeVaultId && r.toId === pId && r.status === 'pending'));
+          const pPosts = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && r.authorId === pId);
+          const pHandle = p.username ? ('@' + p.username.replace(/^@+/, '')) : formatUserHandle(p.name || 'member', pId);
+          root.innerHTML = `
+            <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;" class="fixed inset-0 z-50 bg-white dark:bg-[#000000] text-[#0F1419] dark:text-[#E7E9EA] flex flex-col overflow-hidden">
+              <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 px-4 sm:px-6 pb-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08]">
+                <button type="button" data-action="close-modal" class="w-9 h-9 rounded-full bg-black/[0.05] dark:bg-white/[0.1] flex items-center justify-center active:scale-95 transition">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <div class="min-w-0 text-center">
+                  <div class="text-[16px] font-bold truncate">${escapeHtml(p.name || 'Member')}</div>
+                  <div class="text-[12px] text-[#536471] dark:text-[#71767B] truncate">${pPosts.length} ${pPosts.length === 1 ? 'post' : 'posts'}</div>
+                </div>
+                <span class="w-9 h-9 shrink-0"></span>
+              </header>
+              <div class="flex-1 min-h-0 overflow-y-auto thin-scroll">
+                <div class="max-w-xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+                  <div class="flex items-center gap-4">
+                    ${renderAvatar(p.avatarText || getInitial(p.name || 'M'), p.avatarUrl || '', 'w-20 h-20 text-[26px] font-bold shrink-0', 'bg-[#09090C] dark:bg-white text-white dark:text-[#09090C]')}
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        <h2 class="text-[20px] font-extrabold truncate">${escapeHtml(p.name || 'Member')}</h2>
+                        <svg class="w-4 h-4 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                      </div>
+                      <div class="text-[14.5px] text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(pHandle)}</div>
+                      ${p.friendCode ? `<div class="mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.09] text-[11.5px] font-semibold text-[#536471] dark:text-[#71767B]">Code: ${escapeHtml(p.friendCode)}</div>` : ''}
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" data-action="toggle-follow-creator" data-id="${escapeHtml(pId)}" data-name="${escapeHtml(p.name || 'Creator')}" class="h-10 rounded-full text-[14px] font-bold transition active:scale-95 ${isFol ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#0F1419] dark:text-white border border-black/15 dark:border-white/20' : 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419]'}">${isFol ? 'Following' : 'Follow'}</button>
+                    <button type="button" data-action="profile-friend-or-chat" data-code="${escapeHtml(p.friendCode || '')}" data-id="${escapeHtml(pId)}" class="h-10 rounded-full text-[14px] font-bold transition active:scale-95 ${isFriend ? 'bg-[#1D9BF0] text-white' : (isPendingReq ? 'bg-black/[0.06] dark:bg-white/[0.12] text-[#536471] dark:text-[#71767B]' : 'bg-[#1D9BF0] text-white')}">${isFriend ? 'Message' : (isPendingReq ? 'Requested ✓' : 'Add Friend')}</button>
+                  </div>
+                  <div class="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <div class="text-[13px] font-bold uppercase tracking-wider text-[#536471] dark:text-[#71767B] mb-3">Posts &amp; Videos</div>
+                    ${pPosts.length === 0 ? `
+                      <div class="py-10 text-center text-[14px] text-[#536471] dark:text-[#71767B]">No posts yet</div>
+                    ` : `
+                      <div class="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                        ${pPosts.map(r => `
+                          <article class="py-3.5 space-y-2">
+                            <div class="flex items-center gap-1.5 text-[14px]">
+                              <span class="font-bold text-[#0F1419] dark:text-[#E7E9EA] truncate">${escapeHtml(p.name || 'Member')}</span>
+                              <span class="text-[#536471] dark:text-[#71767B] truncate">${escapeHtml(pHandle)} · ${formatPostTimeAgo(r.createdAt)}</span>
+                            </div>
+                            ${r.caption ? `<p class="text-[15.5px] leading-[1.35] text-[#0F1419] dark:text-[#E7E9EA] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
+                            ${r.videoUrl ? `
+                              <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="shavlo-video-frame rounded-2xl overflow-hidden bg-black cursor-pointer">
+                                <video src="${escapeHtml(r.videoUrl)}" preload="metadata" muted loop playsinline webkit-playsinline class="w-full max-h-72 object-cover bg-black block pointer-events-none"></video>
+                              </div>
+                            ` : (safeImgUrl(r.photoUrl) ? `<img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" class="rounded-2xl w-full max-h-72 object-cover" />` : '')}
+                          </article>
+                        `).join('')}
+                      </div>
+                    `}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          return;
         } else if (ui.modal === 'aboutAccount') {
           const tgt = ui.aboutAccountTarget || 'self';
           const isSelf = tgt === 'self';
@@ -16725,6 +17422,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             </div>
           `;
           setTimeout(() => { const el = document.getElementById('edit-social-caption-input'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30);
+          return;
         } else if (ui.modal === 'startupPitch') {
           root.innerHTML = `
             <div class="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade">
@@ -19078,7 +19776,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           if (state.activeNav === 'calls' && typeof syncSocialFromSupabase === 'function') syncSocialFromSupabase();
           if (state.activeNav === 'calls') setTimeout(initFeedInlineVideoObserver, 30);
           if (state.activeNav === 'scroll') setTimeout(initScrollTabObserver, 20);
-          if (state.activeNav === 'notifications') { if (typeof syncNotificationsFromSupabase === 'function') syncNotificationsFromSupabase(); if (typeof markNotificationsReadAll === 'function') markNotificationsReadAll(); if (typeof scheduleSupaSync === 'function') scheduleSupaSync(10); }
+          if (state.activeNav === 'notifications') { if (typeof syncNotificationsFromSupabase === 'function') syncNotificationsFromSupabase(); syncAppConfigFromSupabase(); if (typeof markNotificationsReadAll === 'function') markNotificationsReadAll(); if (typeof scheduleSupaSync === 'function') scheduleSupaSync(10); }
           if (state.activeNav === 'library' && typeof syncLibraryFromSupabase === 'function') syncLibraryFromSupabase();
           ui.attachMenuOpen = false;
           saveUiNavState();
@@ -19270,11 +19968,27 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           ui.mediaFilter = btn.dataset.filter;
           renderModal();
         } else if (action === 'open-video-feed') {
-          window._shavloReelsMuted = false;
-          document.querySelectorAll('video[data-feed-inline-video]').forEach(v => { try { v.pause(); } catch (_) {} });
-          ui.activeVideoFeedId = btn.dataset.id || '';
-          ui.modal = 'videoFeedPlayer';
-          renderModal();
+          const rid = btn.dataset.id || '';
+          const now = Date.now();
+          if (btn._lastTapAt && (now - btn._lastTapAt) < 280) {
+            clearTimeout(btn._tapTimer);
+            btn._tapTimer = null;
+            btn._lastTapAt = 0;
+            const likedNow = toggleSocialLikeById(rid);
+            if (likedNow !== null) showVideoHeartBurst(btn, likedNow, e);
+            return;
+          }
+          btn._lastTapAt = now;
+          clearTimeout(btn._tapTimer);
+          btn._tapTimer = setTimeout(() => {
+            btn._lastTapAt = 0;
+            btn._tapTimer = null;
+            window._shavloReelsMuted = false;
+            document.querySelectorAll('video[data-feed-inline-video]').forEach(v => { try { v.pause(); } catch (_) {} });
+            ui.activeVideoFeedId = rid;
+            ui.modal = 'videoFeedPlayer';
+            renderModal();
+          }, 240);
         } else if (action === 'open-video-reply') {
           const rid = btn.dataset.id || '';
           if (rid) openVideoCommentsSheet(rid);
@@ -19405,8 +20119,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           render();
         } else if (action === 'toggle-social-reply') {
           const rid = btn.dataset.id || '';
-          ui.activeSocialReplyId = ui.activeSocialReplyId === rid ? null : rid;
-          render();
+          if (rid) openHomeCommentsSheet(rid);
         } else if (action === 'toggle-save-post') {
           const rid = btn.dataset.id || '';
           if (state && rid) {
@@ -19488,6 +20201,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               showToast('Reposted to your feed');
             }
             saveNetwork(net, 'reel_repost');
+            if (supaRealtimeChan) { try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_repost_fast', payload: { id: rid, userId: activeVaultId, reposts: found.reposts, repostedBy: found.repostedBy } }); } catch (_) {} }
             supaFetch('rpc/shavlo_toggle_social_repost', 'POST', '', { p_post_id: rid, p_user_id: activeVaultId }).catch(() => {
               supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: found });
             });
@@ -19507,33 +20221,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
         } else if (action === 'like-reel') {
           const rid = btn.dataset.id;
-          const net = getNetwork();
-          net.reels = Array.isArray(net.reels) ? net.reels : [];
-          const found = net.reels.find(r => r.id === rid);
-          if (found) {
-            found.likedBy = Array.isArray(found.likedBy) ? found.likedBy : [];
-            found.likedByMe = !found.likedByMe;
-            if (found.likedByMe && activeVaultId && !found.likedBy.includes(activeVaultId)) { found.likedBy.push(activeVaultId); if (found.authorId && typeof pushRealtimeNotif === 'function') pushRealtimeNotif(found.authorId, 'like', 'liked your post', rid); }
-            else if (!found.likedByMe && activeVaultId) found.likedBy = found.likedBy.filter(id => id !== activeVaultId);
-            found.likes = Math.max(found.likedBy.length, Math.max(0, Number(found.likes || 0) + (found.likedByMe ? 1 : -1)));
-            saveNetwork(net, 'reel_like');
-            if (supaRealtimeChan) {
-              try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_like_fast', payload: { id: rid, userId: activeVaultId, likes: found.likes, likedBy: found.likedBy } }); } catch (_) {}
-            }
-            supaFetch('rpc/shavlo_toggle_social_like', 'POST', '', { p_post_id: rid, p_user_id: activeVaultId }).catch(() => {
-              supaWriteReliable('shavlo_social_posts', 'PATCH', `?id=eq.${encodeURIComponent(rid)}`, { payload: found });
-            });
-          }
-          const likedNow = Boolean(found && found.likedByMe);
-          const likesNow = Number((found && found.likes) || 0);
-          document.querySelectorAll(`[data-action="like-reel"][data-id="${rid}"]`).forEach(el => {
-            el.classList.toggle('text-rose-400', likedNow);
-            el.classList.toggle('text-white', !likedNow);
-            const svg = el.querySelector('svg');
-            if (svg) svg.setAttribute('fill', likedNow ? 'currentColor' : 'none');
-            const sp = el.querySelector('span');
-            if (sp) sp.textContent = String(likesNow);
-          });
+          toggleSocialLikeById(rid);
           if (state.activeNav === 'calls' && !ui.modal) {
             if (!patchActiveTabContainerInPlace()) render();
           } else if (state.activeNav !== 'scroll' && !ui.modal) {
@@ -19656,6 +20344,23 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           scheduleUserPrefsSync(true);
           renderModal();
           render();
+        } else if (action === 'profile-friend-or-chat') {
+          const pid = btn.dataset.id || '';
+          const fcode = btn.dataset.code || '';
+          const net = getNetwork();
+          const chat = (net.chats || []).find(c => c && (c.peerVaultId === pid || c.id === pid));
+          if (chat) {
+            ui.modal = null;
+            state.activeChatId = chat.id;
+            state.activeNav = 'messages';
+            state.mobileView = 'chat';
+            render();
+            renderModal();
+          } else if (fcode) {
+            sendFriendRequestByCode(fcode).then(() => {
+              if (ui.modal === 'scannedUserProfile') renderModal();
+            });
+          }
         } else if (action === 'open-about-account') {
           ui.aboutAccountTarget = btn.dataset.target || btn.dataset.id || 'self';
           ui.modal = 'aboutAccount';
@@ -19739,8 +20444,35 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             renderModal();
           }
         } else if (action === 'clear-social-media') {
-          if (ui.socialDraft) { ui.socialDraft.photoUrls = []; ui.socialDraft.videoFile = null; }
-          if (ui.socialDraft) { ui.socialDraft.photoUrl = ''; ui.socialDraft.videoUrl = ''; }
+          if (ui.socialDraft) {
+            ui.socialDraft.photoUrls = [];
+            ui.socialDraft.photoUrl = '';
+            ui.socialDraft.videoUrl = '';
+            ui.socialDraft.videoFile = null;
+          }
+          ['social-video-input', 'social-photo-input'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) try { el.value = ''; } catch (_) {}
+          });
+          renderModal();
+        } else if (action === 'cancel-social-composer') {
+          ui.socialDraft = {
+            caption: '',
+            photoUrl: '',
+            photoUrls: [],
+            videoUrl: '',
+            videoFile: null,
+            music: null,
+            musicPickerOpen: false,
+            isReelOnly: false,
+            bg: 'from-[#111827] via-[#09090C] to-[#1E1B4B]'
+          };
+          ui.mediaEditor = null;
+          ['social-video-input', 'social-photo-input', 'social-music-input'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) try { el.value = ''; } catch (_) {}
+          });
+          ui.modal = null;
           renderModal();
         } else if (action === 'profile-media-tab') {
           ui.profileMediaTab = btn.dataset.tab || 'all';
@@ -23499,7 +24231,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                   stopQrScanner();
                   ui.modal = null;
                   renderModal();
-                  sendFriendRequestByCode(fc);
+                  openProfileFromQrCode(fc);
                   return;
                 }
               }
@@ -24969,7 +25701,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             const pendingAdd = sessionStorage.getItem('shavlo_pending_add_code');
             if (pendingAdd) {
               sessionStorage.removeItem('shavlo_pending_add_code');
-              setTimeout(() => { sendFriendRequestByCode(pendingAdd); }, 650);
+              setTimeout(() => { openProfileFromQrCode(pendingAdd); }, 650);
             }
           } catch (e) {}
         }
@@ -24981,7 +25713,20 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         if (e.touches && e.touches.length > 1) e.preventDefault();
       }, { passive: false });
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-        try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) {}
+        try {
+          let _swReloading = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (_swReloading) return;
+            _swReloading = true;
+            window.location.reload();
+          });
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+            try { reg.update(); } catch (_) {}
+            document.addEventListener('visibilitychange', () => {
+              if (!document.hidden) { try { reg.update(); } catch (_) {} }
+            });
+          }).catch(() => {});
+        } catch (e) {}
       }
       if (window.visualViewport) {
         const syncVvHeight = () => {
@@ -25209,7 +25954,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                   stopQrScanner();
                   ui.modal = null;
                   renderModal();
-                  sendFriendRequestByCode(fc);
+                  openProfileFromQrCode(fc);
                   return;
                 }
               }
