@@ -11,7 +11,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <link rel="preconnect" href="https://neohjlxwpinjnuapatlv.supabase.co" crossorigin />
+  <link rel="preconnect" href="https://vgtxcwltweprtuhgnabl.supabase.co" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1675,11 +1675,11 @@
       let supaStatus = 'local'; // 'local' | 'connected' | 'realtime' | 'error'
       let supaLastError = '';
 
-      const SUPA_SCHEMA_SQL = "-- shavlo v1.5.1 Production Supabase Schema\n-- Safe to run on both new and existing databases in Supabase -> SQL Editor -> New Query\n\ncreate table if not exists shavlo_users (\n  vault_id text primary key,\n  friend_code text unique not null,\n  name text not null,\n  upi_id text default '',\n  avatar_text text default 'S',\n  avatar_url text default '',\n  updated_at bigint default 0\n);\n\ncreate table if not exists shavlo_requests (\n  id text primary key,\n  from_id text not null,\n  from_name text not null,\n  from_code text not null,\n  to_id text not null,\n  to_name text not null,\n  to_code text not null,\n  created_time text default ''\n);\n\ncreate table if not exists shavlo_friendships (\n  id text primary key,\n  user_a text not null,\n  user_b text not null,\n  since text default ''\n);\n\ncreate table if not exists shavlo_groups (\n  id text primary key,\n  code text unique not null,\n  name text not null,\n  description text default '',\n  creator_id text not null,\n  member_ids jsonb default '[]'::jsonb,\n  created_at bigint default 0\n);\n\ncreate table if not exists shavlo_messages (\n  id text primary key,\n  room_id text not null,\n  author_id text not null,\n  author_name text default '',\n  payload jsonb not null,\n  created_at bigint not null\n);\n\ncreate table if not exists shavlo_statuses (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  expires_at bigint not null\n);\n\ncreate table if not exists shavlo_calls (\n  room_id text primary key,\n  caller_id text not null,\n  caller_name text not null,\n  callee_id text not null,\n  callee_name text not null,\n  call_type text not null,\n  status text not null,\n  started_at bigint not null\n);\n\ncreate table if not exists shavlo_read_receipts (\n  room_id text not null,\n  user_id text not null,\n  last_delivered_at bigint not null default 0,\n  last_read_at bigint not null default 0,\n  primary key (room_id, user_id)\n);\n\nalter table shavlo_read_receipts add column if not exists last_delivered_at bigint not null default 0;\n\ncreate table if not exists shavlo_push_subs (\n  vault_id text primary key,\n  subscription jsonb not null,\n  updated_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_upi_txns (\n  id text primary key,\n  room_id text default '',\n  sender_id text not null,\n  receiver_id text default '',\n  amount numeric not null,\n  note text default '',\n  status text default 'settled',\n  created_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_blocks (\n  id text primary key,\n  blocker_id text not null,\n  blocked_id text not null,\n  created_at bigint not null default 0\n);\n\n-- v1.5.3 Backend Upgrades: Message Expiry, Group Admins, Device Sessions & Anti-Spam\nalter table shavlo_messages add column if not exists expires_at bigint;\ncreate index if not exists idx_shavlo_msgs_exp on shavlo_messages (expires_at) where expires_at is not null;\n\nalter table shavlo_groups add column if not exists admin_ids jsonb default '[]'::jsonb;\n\ncreate table if not exists shavlo_sessions (\n  id text primary key,\n  vault_id text not null,\n  device_name text default '',\n  last_active bigint not null default 0\n);\ncreate index if not exists idx_shavlo_sessions_vault on shavlo_sessions (vault_id, last_active desc);\nalter table shavlo_sessions enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_open_all on shavlo_sessions for all using (true) with check (true);\n\ncreate table if not exists shavlo_user_prefs (\n  vault_id text primary key,\n  prefs jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_user_prefs enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ncreate table if not exists shavlo_vault_items (\n  id text primary key,\n  vault_id text not null,\n  payload jsonb not null,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_vault_vid on shavlo_vault_items (vault_id, created_at desc);\nalter table shavlo_vault_items enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\n-- Complete indexes\ncreate index if not exists idx_shavlo_msgs_created_at on shavlo_messages (created_at desc);\ncreate index if not exists idx_shavlo_msgs_room on shavlo_messages (room_id, created_at desc);\ncreate index if not exists idx_shavlo_req_from on shavlo_requests (from_id);\ncreate index if not exists idx_shavlo_req_to on shavlo_requests (to_id);\ncreate index if not exists idx_shavlo_fr_a on shavlo_friendships (user_a);\ncreate index if not exists idx_shavlo_fr_b on shavlo_friendships (user_b);\ncreate index if not exists idx_shavlo_st_exp on shavlo_statuses (expires_at);\ncreate index if not exists idx_shavlo_calls_caller on shavlo_calls (caller_id);\ncreate index if not exists idx_shavlo_calls_callee on shavlo_calls (callee_id);\ncreate index if not exists idx_shavlo_users_upd on shavlo_users (updated_at desc);\ncreate index if not exists idx_shavlo_rr_room on shavlo_read_receipts (room_id);\ncreate index if not exists idx_shavlo_upi_sender on shavlo_upi_txns (sender_id, created_at desc);\ncreate index if not exists idx_shavlo_blocks_blocker on shavlo_blocks (blocker_id);\n\nalter table shavlo_users enable row level security;\nalter table shavlo_requests enable row level security;\nalter table shavlo_friendships enable row level security;\nalter table shavlo_groups enable row level security;\nalter table shavlo_messages enable row level security;\nalter table shavlo_statuses enable row level security;\nalter table shavlo_calls enable row level security;\nalter table shavlo_read_receipts enable row level security;\nalter table shavlo_push_subs enable row level security;\nalter table shavlo_upi_txns enable row level security;\nalter table shavlo_blocks enable row level security;\n\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['shavlo_users','shavlo_requests','shavlo_friendships','shavlo_groups','shavlo_messages','shavlo_statuses','shavlo_calls','shavlo_read_receipts','shavlo_push_subs','shavlo_upi_txns','shavlo_blocks'] loop\n    execute format('drop policy if exists shavlo_open_all on %I', t);\n    execute format('create policy shavlo_open_all on %I for all using (true) with check (true)', t);\n  end loop;\nend $$;\n\ninsert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues (\n  'shavlo-media',\n  'shavlo-media',\n  true,\n  26214400,\n  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream']\n)\non conflict (id) do update set\n  public = true,\n  file_size_limit = 26214400,\n  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream'];\n\ndrop policy if exists shavlo_media_public_read on storage.objects;\ncreate policy shavlo_media_public_read on storage.objects for select using (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_write on storage.objects;\ncreate policy shavlo_media_public_write on storage.objects for insert with check (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_del on storage.objects;\ncreate policy shavlo_media_public_del on storage.objects for delete using (bucket_id = 'shavlo-media');\n\nalter table shavlo_messages replica identity full;\nalter table shavlo_statuses replica identity full;\nalter table shavlo_calls replica identity full;\n\ndo $$\nbegin\n  alter publication supabase_realtime add table shavlo_users;\n  alter publication supabase_realtime add table shavlo_messages;\n  alter publication supabase_realtime add table shavlo_requests;\n  alter publication supabase_realtime add table shavlo_friendships;\n  alter publication supabase_realtime add table shavlo_groups;\n  alter publication supabase_realtime add table shavlo_statuses;\n  alter publication supabase_realtime add table shavlo_calls;\n  alter publication supabase_realtime add table shavlo_read_receipts;\n  alter publication supabase_realtime add table shavlo_upi_txns;\nexception when duplicate_object then\n  null;\nend $$;\n\n-- Optional pg_cron auto-cleanup for expired 24h statuses & stale calls (safe if pg_cron is disabled)\ndo $$\nbegin\n  perform cron.schedule(\n    'shavlo-cleanup-expired',\n    '*/5 * * * *',\n    'delete from shavlo_statuses where expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_messages where expires_at is not null and expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_calls where started_at < ((extract(epoch from now()) * 1000)::bigint - 604800000);'\n  );\nexception when others then\n  null;\nend $$;\n\n-- v1.5.4 Security Hardening: Ownership Columns & Auth-Scoped RLS\nalter table shavlo_users add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_user_prefs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_vault_items add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_sessions add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_push_subs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_blocks add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_upi_txns add column if not exists owner_auth_id uuid default auth.uid();\n\n-- Allow multi-device 8-word seed sync on prefs/vault while keeping device-scoped sessions & push subs locked to auth.uid()\ndrop policy if exists shavlo_prefs_owner on shavlo_user_prefs;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ndrop policy if exists shavlo_vault_owner on shavlo_vault_items;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\ndrop policy if exists shavlo_sessions_owner on shavlo_sessions;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_sessions_owner on shavlo_sessions for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\ndrop policy if exists shavlo_push_owner on shavlo_push_subs;\ndrop policy if exists shavlo_open_all on shavlo_push_subs;\ncreate policy shavlo_push_owner on shavlo_push_subs for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\nalter table shavlo_users add column if not exists pub_key jsonb;\n\n-- User Login / Signup / Logout & Device Telemetry Audit Table\ncreate table if not exists shavlo_user_activity (\n  id text primary key,\n  vault_id text not null,\n  friend_code text default '',\n  user_name text default '',\n  upi_id text default '',\n  event_type text not null,\n  device_id text default '',\n  device_name text default '',\n  platform text default '',\n  browser text default '',\n  screen_size text default '',\n  timezone text default '',\n  language text default '',\n  is_pwa boolean default false,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_activity_vid on shavlo_user_activity (vault_id, created_at desc);\ncreate index if not exists idx_shavlo_activity_evt on shavlo_user_activity (event_type, created_at desc);\nalter table shavlo_user_activity enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_activity;\ncreate policy shavlo_open_all on shavlo_user_activity for all using (true) with check (true);\n\n-- Real-Time Onboarding & Active Users Summary View (visible in Supabase Table Editor -> shavlo_live_stats)\ncreate or replace view shavlo_live_stats as\nselect\n  (select count(*) from shavlo_users) as total_users,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 900000) and event_type <> 'logout') as active_last_15m,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as active_last_24h,\n  (select count(distinct vault_id) from shavlo_user_activity where event_type = 'signup' and created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as signups_last_24h,\n  (select count(*) from shavlo_messages) as total_messages,\n  (select count(*) from shavlo_upi_txns) as total_upi_txns;\n";
+      const SUPA_SCHEMA_SQL = "-- shavlo v1.5.1 Production Supabase Schema\n-- Safe to run on both new and existing databases in Supabase -> SQL Editor -> New Query\n\ncreate table if not exists shavlo_users (\n  vault_id text primary key,\n  friend_code text unique not null,\n  name text not null,\n  upi_id text default '',\n  avatar_text text default 'S',\n  avatar_url text default '',\n  updated_at bigint default 0\n);\n\ncreate table if not exists shavlo_requests (\n  id text primary key,\n  from_id text not null,\n  from_name text not null,\n  from_code text not null,\n  to_id text not null,\n  to_name text not null,\n  to_code text not null,\n  created_time text default ''\n);\n\ncreate table if not exists shavlo_friendships (\n  id text primary key,\n  user_a text not null,\n  user_b text not null,\n  since text default ''\n);\n\ncreate table if not exists shavlo_groups (\n  id text primary key,\n  code text unique not null,\n  name text not null,\n  description text default '',\n  creator_id text not null,\n  member_ids jsonb default '[]'::jsonb,\n  created_at bigint default 0\n);\n\ncreate table if not exists shavlo_messages (\n  id text primary key,\n  room_id text not null,\n  author_id text not null,\n  author_name text default '',\n  payload jsonb not null,\n  created_at bigint not null\n);\n\ncreate table if not exists shavlo_statuses (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  expires_at bigint not null\n);\n\ncreate table if not exists shavlo_calls (\n  room_id text primary key,\n  caller_id text not null,\n  caller_name text not null,\n  callee_id text not null,\n  callee_name text not null,\n  call_type text not null,\n  status text not null,\n  started_at bigint not null\n);\n\ncreate table if not exists shavlo_read_receipts (\n  room_id text not null,\n  user_id text not null,\n  last_delivered_at bigint not null default 0,\n  last_read_at bigint not null default 0,\n  primary key (room_id, user_id)\n);\n\nalter table shavlo_read_receipts add column if not exists last_delivered_at bigint not null default 0;\n\ncreate table if not exists shavlo_push_subs (\n  vault_id text primary key,\n  subscription jsonb not null,\n  updated_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_upi_txns (\n  id text primary key,\n  room_id text default '',\n  sender_id text not null,\n  receiver_id text default '',\n  amount numeric not null,\n  note text default '',\n  status text default 'settled',\n  created_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_blocks (\n  id text primary key,\n  blocker_id text not null,\n  blocked_id text not null,\n  created_at bigint not null default 0\n);\n\n-- v1.5.3 Backend Upgrades: Message Expiry, Group Admins, Device Sessions & Anti-Spam\nalter table shavlo_messages add column if not exists expires_at bigint;\ncreate index if not exists idx_shavlo_msgs_exp on shavlo_messages (expires_at) where expires_at is not null;\n\nalter table shavlo_groups add column if not exists admin_ids jsonb default '[]'::jsonb;\n\ncreate table if not exists shavlo_sessions (\n  id text primary key,\n  vault_id text not null,\n  device_name text default '',\n  last_active bigint not null default 0\n);\ncreate index if not exists idx_shavlo_sessions_vault on shavlo_sessions (vault_id, last_active desc);\nalter table shavlo_sessions enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_open_all on shavlo_sessions for all using (true) with check (true);\n\ncreate table if not exists shavlo_user_prefs (\n  vault_id text primary key,\n  prefs jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_user_prefs enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ncreate table if not exists shavlo_vault_items (\n  id text primary key,\n  vault_id text not null,\n  payload jsonb not null,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_vault_vid on shavlo_vault_items (vault_id, created_at desc);\nalter table shavlo_vault_items enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\n-- Complete indexes\ncreate index if not exists idx_shavlo_msgs_created_at on shavlo_messages (created_at desc);\ncreate index if not exists idx_shavlo_msgs_room on shavlo_messages (room_id, created_at desc);\ncreate index if not exists idx_shavlo_req_from on shavlo_requests (from_id);\ncreate index if not exists idx_shavlo_req_to on shavlo_requests (to_id);\ncreate index if not exists idx_shavlo_fr_a on shavlo_friendships (user_a);\ncreate index if not exists idx_shavlo_fr_b on shavlo_friendships (user_b);\ncreate index if not exists idx_shavlo_st_exp on shavlo_statuses (expires_at);\ncreate index if not exists idx_shavlo_calls_caller on shavlo_calls (caller_id);\ncreate index if not exists idx_shavlo_calls_callee on shavlo_calls (callee_id);\ncreate index if not exists idx_shavlo_users_upd on shavlo_users (updated_at desc);\ncreate index if not exists idx_shavlo_rr_room on shavlo_read_receipts (room_id);\ncreate index if not exists idx_shavlo_upi_sender on shavlo_upi_txns (sender_id, created_at desc);\ncreate index if not exists idx_shavlo_blocks_blocker on shavlo_blocks (blocker_id);\n\nalter table shavlo_users enable row level security;\nalter table shavlo_requests enable row level security;\nalter table shavlo_friendships enable row level security;\nalter table shavlo_groups enable row level security;\nalter table shavlo_messages enable row level security;\nalter table shavlo_statuses enable row level security;\nalter table shavlo_calls enable row level security;\nalter table shavlo_read_receipts enable row level security;\nalter table shavlo_push_subs enable row level security;\nalter table shavlo_upi_txns enable row level security;\nalter table shavlo_blocks enable row level security;\n\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['shavlo_users','shavlo_requests','shavlo_friendships','shavlo_groups','shavlo_messages','shavlo_statuses','shavlo_calls','shavlo_read_receipts','shavlo_push_subs','shavlo_upi_txns','shavlo_blocks'] loop\n    execute format('drop policy if exists shavlo_open_all on %I', t);\n    execute format('create policy shavlo_open_all on %I for all using (true) with check (true)', t);\n  end loop;\nend $$;\n\ninsert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues (\n  'shavlo-media',\n  'shavlo-media',\n  true,\n  26214400,\n  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream']\n)\non conflict (id) do update set\n  public = true,\n  file_size_limit = 26214400,\n  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream'];\n\ndrop policy if exists shavlo_media_public_read on storage.objects;\ncreate policy shavlo_media_public_read on storage.objects for select using (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_write on storage.objects;\ncreate policy shavlo_media_public_write on storage.objects for insert with check (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_del on storage.objects;\ncreate policy shavlo_media_public_del on storage.objects for delete using (bucket_id = 'shavlo-media');\n\nalter table shavlo_messages replica identity full;\nalter table shavlo_statuses replica identity full;\nalter table shavlo_calls replica identity full;\n\ndo $$\nbegin\n  alter publication supabase_realtime add table shavlo_users;\n  alter publication supabase_realtime add table shavlo_messages;\n  alter publication supabase_realtime add table shavlo_requests;\n  alter publication supabase_realtime add table shavlo_friendships;\n  alter publication supabase_realtime add table shavlo_groups;\n  alter publication supabase_realtime add table shavlo_statuses;\n  alter publication supabase_realtime add table shavlo_calls;\n  alter publication supabase_realtime add table shavlo_read_receipts;\n  alter publication supabase_realtime add table shavlo_upi_txns;\nexception when duplicate_object then\n  null;\nend $$;\n\n-- Optional pg_cron auto-cleanup for expired 24h statuses & stale calls (safe if pg_cron is disabled)\ndo $$\nbegin\n  perform cron.schedule(\n    'shavlo-cleanup-expired',\n    '*/5 * * * *',\n    'delete from shavlo_statuses where expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_messages where expires_at is not null and expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_calls where started_at < ((extract(epoch from now()) * 1000)::bigint - 604800000);'\n  );\nexception when others then\n  null;\nend $$;\n\n-- v1.5.4 Security Hardening: Ownership Columns & Auth-Scoped RLS\nalter table shavlo_users add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_user_prefs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_vault_items add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_sessions add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_push_subs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_blocks add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_upi_txns add column if not exists owner_auth_id uuid default auth.uid();\n\n-- Allow multi-device 8-word seed sync on prefs/vault while keeping device-scoped sessions & push subs locked to auth.uid()\ndrop policy if exists shavlo_prefs_owner on shavlo_user_prefs;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ndrop policy if exists shavlo_vault_owner on shavlo_vault_items;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\ndrop policy if exists shavlo_sessions_owner on shavlo_sessions;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_sessions_owner on shavlo_sessions for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\ndrop policy if exists shavlo_push_owner on shavlo_push_subs;\ndrop policy if exists shavlo_open_all on shavlo_push_subs;\ncreate policy shavlo_push_owner on shavlo_push_subs for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\nalter table shavlo_users add column if not exists pub_key jsonb;\n\n-- User Login / Signup / Logout & Device Telemetry Audit Table\ncreate table if not exists shavlo_user_activity (\n  id text primary key,\n  vault_id text not null,\n  friend_code text default '',\n  user_name text default '',\n  upi_id text default '',\n  event_type text not null,\n  device_id text default '',\n  device_name text default '',\n  platform text default '',\n  browser text default '',\n  screen_size text default '',\n  timezone text default '',\n  language text default '',\n  is_pwa boolean default false,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_activity_vid on shavlo_user_activity (vault_id, created_at desc);\ncreate index if not exists idx_shavlo_activity_evt on shavlo_user_activity (event_type, created_at desc);\nalter table shavlo_user_activity enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_activity;\ncreate policy shavlo_open_all on shavlo_user_activity for all using (true) with check (true);\n\n-- Real-Time Onboarding & Active Users Summary View (visible in Supabase Table Editor -> shavlo_live_stats)\ncreate or replace view shavlo_live_stats as\nselect\n  (select count(*) from shavlo_users) as total_users,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 900000) and event_type <> 'logout') as active_last_15m,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as active_last_24h,\n  (select count(distinct vault_id) from shavlo_user_activity where event_type = 'signup' and created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as signups_last_24h,\n  (select count(*) from shavlo_messages) as total_messages,\n  (select count(*) from shavlo_upi_txns) as total_upi_txns;\n\n-- v1.7.4 Auto-Show Uploaded Reels in Feed\ncreate table if not exists shavlo_social_posts (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  created_at bigint not null\n);\nalter table shavlo_social_posts enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_social_posts;\ncreate policy shavlo_open_all on shavlo_social_posts for all using (true) with check (true);\ncreate index if not exists idx_shavlo_social_created on shavlo_social_posts (created_at desc);\nalter table shavlo_social_posts replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_social_posts; exception when others then null; end $$;\nalter table shavlo_social_posts add column if not exists is_reel boolean not null default false;\nalter table shavlo_social_posts add column if not exists show_in_feed boolean not null default true;\ncreate index if not exists idx_shavlo_social_feed on shavlo_social_posts (show_in_feed, created_at desc);\nupdate shavlo_social_posts set is_reel = coalesce((payload->>'isReel')::boolean, false), show_in_feed = true, payload = jsonb_set(coalesce(payload, '{}'::jsonb), '{showInFeed}', 'true'::jsonb, true) where is_reel is distinct from coalesce((payload->>'isReel')::boolean, false) or show_in_feed is distinct from true or (payload->>'showInFeed') is distinct from 'true';\ncreate or replace function shavlo_sync_social_post_flags_fn() returns trigger language plpgsql as $$\nbegin\n  new.is_reel := coalesce((new.payload->>'isReel')::boolean, new.is_reel, false);\n  new.show_in_feed := coalesce((new.payload->>'showInFeed')::boolean, new.show_in_feed, true);\n  new.payload := jsonb_set(coalesce(new.payload, '{}'::jsonb), '{showInFeed}', to_jsonb(new.show_in_feed), true);\n  return new;\nend;\n$$;\ndrop trigger if exists trg_shavlo_sync_social_post_flags on shavlo_social_posts;\ncreate trigger trg_shavlo_sync_social_post_flags before insert or update on shavlo_social_posts for each row execute function shavlo_sync_social_post_flags_fn();\n";
 
       const SHAVLO_VERSION = 'v1.5.6';
-      const SUPA_DEFAULT_URL = 'https://neohjlxwpinjnuapatlv.supabase.co';
-      const SUPA_DEFAULT_KEY = 'sb_publishable_nuAxZ0wc33bSstZtEXfHiA_1hVw6c3p';
+      const SUPA_DEFAULT_URL = 'https://vgtxcwltweprtuhgnabl.supabase.co';
+      const SUPA_DEFAULT_KEY = 'sb_publishable__twtq_01qxArecbTMAdPXQ_LzSfaI1V';
       const SHAVLO_VAPID_PUBLIC_KEY = '';
 
       function getSupaCfg() {
@@ -1688,7 +1688,7 @@
           const raw = localStorage.getItem(SUPA_CFG_KEY);
           if (raw) {
             const c = JSON.parse(raw);
-            if (c && c.url && c.url.includes('vgtxcwltweprtuhgnabl.supabase.co')) {
+            if (c && c.url && c.url.includes('neohjlxwpinjnuapatlv.supabase.co')) {
               localStorage.removeItem(SUPA_CFG_KEY);
               return { url: SUPA_DEFAULT_URL, key: SUPA_DEFAULT_KEY };
             }
@@ -11070,7 +11070,7 @@
         const savedMap = (state && state.savedSocialIds && typeof state.savedSocialIds === 'object') ? state.savedSocialIds : {};
         const algo = ensureAlgorithmDefaults();
         const reels = allReels.filter(r => {
-          if (r.isReel) return false;
+          if (r.showInFeed === false) return false;
           if (state.security && state.security.hiddenSocialIds && state.security.hiddenSocialIds[r.id]) return false;
           if (sTab === 'following' && r.authorId && !isFriendOrSelf(r.authorId)) return false;
           if (sTab === 'media' && !r.photoUrl && !(Array.isArray(r.photoUrls) && r.photoUrls.length) && !r.videoUrl) return false;
@@ -13428,16 +13428,18 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const name = (dir && dir.name) || c.authorName || 'Friend';
         const handle = (dir && dir.username) ? ('@' + dir.username.replace(/^@+/, '')) : formatUserHandle(name, c.authorId || c.id);
         return `
-          <div class="flex items-start gap-2.5">
-            ${renderAvatar(getInitial(name), avUrl, 'w-9 h-9 text-[12px] font-bold shrink-0', 'bg-zinc-800 text-white')}
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1.5 text-[14px] leading-tight">
-                <span class="font-bold text-white truncate">${escapeHtml(name)}</span>
-                <span class="text-[#71767B] text-[13px] truncate">${escapeHtml(handle)} · ${formatPostTimeAgo(c.createdAt)}</span>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${renderAvatar(getInitial(name), avUrl, 'w-8 h-8 text-[11.5px] font-bold shrink-0', 'bg-zinc-800 text-white')}
+                <div class="flex items-center gap-1.5 text-[13.5px] leading-tight min-w-0">
+                  <span class="font-bold text-white truncate">${escapeHtml(name)}</span>
+                  <span class="text-[#71767B] text-[12.5px] truncate">${escapeHtml(handle)} · ${formatPostTimeAgo(c.createdAt)}</span>
+                </div>
               </div>
-              <p class="mt-0.5 text-[15px] leading-[1.32] text-[#E7E9EA] break-words">${escapeHtml(c.text || '')}</p>
+              <button type="button" onclick="this.classList.toggle('text-rose-400'); this.classList.toggle('text-[#71767B]'); const s=this.querySelector('span'); if(s){ const n=Number(s.textContent||0); const on=this.classList.contains('text-rose-400'); s.textContent=on?String(n+1):String(Math.max(0,n-1)); this.firstChild.textContent=on?'♥ ':'♡ '; }" class="text-[#71767B] hover:text-rose-400 text-[12px] shrink-0 transition">♡ <span class="tabular-nums">${Number(c.likes || 0)}</span></button>
             </div>
-            <button type="button" onclick="this.classList.toggle('text-rose-400'); this.classList.toggle('text-[#71767B]'); const s=this.querySelector('span'); if(s){ const n=Number(s.textContent||0); const on=this.classList.contains('text-rose-400'); s.textContent=on?String(n+1):String(Math.max(0,n-1)); this.firstChild.textContent=on?'♥ ':'♡ '; }" class="text-[#71767B] hover:text-rose-400 text-[12px] pt-1 shrink-0 transition">♡ <span class="tabular-nums">${Number(c.likes || 0)}</span></button>
+            <p class="text-[13.5px] leading-[1.18] text-[#E7E9EA] break-words">${escapeHtml(c.text || '')}</p>
           </div>
         `;
       }
@@ -13466,7 +13468,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </div>
               <button type="button" onclick="document.getElementById('shavlo-vid-sheet')?.remove()" class="w-8 h-8 rounded-full bg-white/[0.08] text-white/75 hover:bg-white/[0.15] flex items-center justify-center text-sm transition">✕</button>
             </div>
-            <div id="shavlo-vid-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-4">
+            <div id="shavlo-vid-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-3 py-3 space-y-4">
               ${comments.length === 0 ? '<p class="text-[14px] text-[#71767B] text-center py-8">No comments yet. Start the conversation!</p>' : comments.map(c => renderVideoCommentRow(c)).join('')}
             </div>
             <form id="shavlo-vid-reply-form" style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom));" class="p-3 border-t border-white/[0.08] flex items-center gap-2.5 bg-black/30 shrink-0">
@@ -13594,24 +13596,23 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const creatorHearted = Boolean(c.creatorHeart);
 
           return `
-            <div class="relative flex items-start gap-3 ${isReply ? 'pl-10 pt-2.5' : ''}">
-              <div class="flex flex-col items-center shrink-0">
-                ${renderAvatar(getInitial(name), avUrl, isReply ? 'w-6 h-6 text-[10px] font-bold' : 'w-8 h-8 text-[12px] font-bold', 'bg-[#E8E2D5] dark:bg-zinc-800 text-[#4A3B22] dark:text-white')}
-                ${(!isReply && reps.length > 0) ? '<div class="w-4 h-12 border-l border-b border-black/15 dark:border-white/20 rounded-bl-xl ml-4 mt-1"></div>' : ''}
-              </div>
-              <div class="flex-1 min-w-0">
-                ${isPinned ? `<div class="text-[12px] text-[#536471] dark:text-[#71767B] flex items-center gap-1 mb-0.5"><span>📌 Pinned by ${escapeHtml(postAuthorHandle)}</span></div>` : ''}
-                <div class="flex items-center justify-between gap-2">
+            <div class="relative space-y-1.5 ${isReply ? 'pl-4 pt-2.5 border-l border-black/[0.08] dark:border-white/[0.12]' : ''}">
+              ${isPinned ? `<div class="text-[11.5px] text-[#536471] dark:text-[#71767B] flex items-center gap-1"><span>📌 Pinned by ${escapeHtml(postAuthorHandle)}</span></div>` : ''}
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderAvatar(getInitial(name), avUrl, isReply ? 'w-6 h-6 text-[10px] font-bold shrink-0' : 'w-8 h-8 text-[12px] font-bold shrink-0', 'bg-[#E8E2D5] dark:bg-zinc-800 text-[#4A3B22] dark:text-white')}
                   <div class="flex items-center gap-1.5 text-[13px] min-w-0">
-                    <span class="${isPinned ? 'px-2 py-0.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] font-semibold text-[12.5px]' : 'text-[#536471] dark:text-[#71767B] font-medium'} truncate">${escapeHtml(handle)}</span>
+                    <span class="${isPinned ? 'px-2 py-0.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419] font-semibold text-[12px]' : 'text-[#0F1419] dark:text-[#E7E9EA] font-bold'} truncate">${escapeHtml(handle)}</span>
                     <span class="text-[#536471] dark:text-[#71767B] shrink-0">· ${formatPostTimeAgo(c.createdAt)}</span>
                   </div>
-                  ${(isPostAuthor && !isReply) ? `
-                    <button type="button" data-hc-pin="${escapeHtml(c.id)}" class="px-2 py-0.5 rounded-full text-[11.5px] font-bold transition shrink-0 ${isPinned ? 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419]' : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#536471] dark:text-[#71767B] hover:text-[#0F1419] dark:hover:text-white'}">${isPinned ? 'Unpin' : 'Pin'}</button>
-                  ` : ''}
                 </div>
-                <p class="mt-1 text-[15px] leading-[1.35] text-[#0F1419] dark:text-[#E7E9EA] break-words">${escapeHtml(c.text || '')}</p>
-                <div class="mt-2 flex items-center gap-5 text-[13px] text-[#536471] dark:text-[#71767B]">
+                ${(isPostAuthor && !isReply) ? `
+                  <button type="button" data-hc-pin="${escapeHtml(c.id)}" class="px-2 py-0.5 rounded-full text-[11.5px] font-bold transition shrink-0 ${isPinned ? 'bg-[#0F1419] dark:bg-white text-white dark:text-[#0F1419]' : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#536471] dark:text-[#71767B] hover:text-[#0F1419] dark:hover:text-white'}">${isPinned ? 'Unpin' : 'Pin'}</button>
+                ` : ''}
+              </div>
+              <div class="w-full min-w-0">
+                <p class="text-[13.5px] leading-[1.18] text-[#0F1419] dark:text-[#E7E9EA] break-words">${escapeHtml(c.text || '')}</p>
+                <div class="mt-1.5 flex items-center gap-5 text-[12.5px] text-[#536471] dark:text-[#71767B]">
                   <button type="button" data-hc-like="${escapeHtml(c.id)}" class="inline-flex items-center gap-1 transition ${isLiked ? 'text-[#1D9BF0] font-bold' : 'hover:text-[#0F1419] dark:hover:text-white'}">
                     <span>👍</span>${likeCount > 0 ? `<span class="tabular-nums">${likeCount}</span>` : ''}
                   </button>
@@ -13645,7 +13646,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </div>
               <button type="button" id="hc-close-btn" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-lg">✕</button>
             </div>
-            <div id="hc-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 space-y-5">
+            <div id="hc-comments-list" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-3 py-3 space-y-4">
               ${topComments.length === 0 ? '<p class="text-[14px] text-[#536471] dark:text-[#71767B] text-center py-10">No comments yet. Be the first to comment!</p>' : topComments.map(c => renderCommentItem(c, false)).join('')}
             </div>
             <div style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom));" class="p-3 border-t border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0B0B0E] shrink-0 space-y-2">
@@ -15103,6 +15104,196 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
       }
 
       // MODALS (including Add a Friend via Code!)
+      function formatXvTime(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const pad = n => (n < 10 ? '0' + n : String(n));
+        return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
+      }
+
+      function formatXvMetaDate(ts) {
+        try {
+          const d = new Date(Number(ts) || Date.now());
+          return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+        } catch (_) {
+          return formatPostTimeAgo(ts);
+        }
+      }
+
+      function syncXvSlideUi(slideEl) {
+        if (!slideEl) return;
+        const v = slideEl.querySelector('video[data-xv-video]');
+        if (!v) return;
+        const curEl = slideEl.querySelector('[data-xv-cur]');
+        const durEl = slideEl.querySelector('[data-xv-dur]');
+        const fillEl = slideEl.querySelector('[data-xv-fill]');
+        const thumbEl = slideEl.querySelector('[data-xv-thumb]');
+        const playBtn = slideEl.querySelector('[data-xv-play-icon]');
+        const muteBtn = slideEl.querySelector('[data-xv-mute-icon]');
+        const dur = Number(v.duration) || 0;
+        const cur = Number(v.currentTime) || 0;
+        const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
+        if (curEl) curEl.textContent = formatXvTime(cur);
+        if (durEl) durEl.textContent = dur > 0 ? formatXvTime(dur) : '0:00';
+        if (fillEl) fillEl.style.width = pct.toFixed(2) + '%';
+        if (thumbEl) thumbEl.style.left = pct.toFixed(2) + '%';
+        if (playBtn) {
+          playBtn.innerHTML = v.paused
+            ? '<svg class="w-8 h-8 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+            : '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+        }
+        if (muteBtn) {
+          muteBtn.innerHTML = v.muted
+            ? '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+            : '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        }
+      }
+
+      function showXvControls(slideEl, autoHideMs = 2600) {
+        if (!slideEl) return;
+        const ctrl = slideEl.querySelector('[data-xv-controls]');
+        if (!ctrl) return;
+        ctrl.style.opacity = '1';
+        ctrl.style.pointerEvents = 'auto';
+        clearTimeout(slideEl._xvCtrlTimer);
+        const v = slideEl.querySelector('video[data-xv-video]');
+        if (autoHideMs > 0 && v && !v.paused) {
+          slideEl._xvCtrlTimer = setTimeout(() => {
+            if (v && !v.paused) {
+              ctrl.style.opacity = '0';
+              ctrl.style.pointerEvents = 'none';
+            }
+          }, autoHideMs);
+        }
+      }
+
+      function onXvStageClick(boxEl, ev) {
+        if (!boxEl) return;
+        if (ev && ev.target && ev.target.closest('button, a, input, textarea, [data-action], [data-xv-seek]')) return;
+        if (boxEl._suppressNextClick) {
+          boxEl._suppressNextClick = false;
+          return;
+        }
+        const slideEl = boxEl.closest('[data-xv-slide]');
+        const ctrl = slideEl && slideEl.querySelector('[data-xv-controls]');
+        const now = Date.now();
+        if (boxEl._lastXvTapAt && (now - boxEl._lastXvTapAt) < 270) {
+          boxEl._lastXvTapAt = 0;
+          const likeBtn = slideEl && slideEl.querySelector('[data-action="like-reel"][data-id]');
+          const rid = likeBtn && likeBtn.dataset.id;
+          if (rid) {
+            const likedNow = toggleSocialLikeById(rid);
+            if (likedNow !== null) showVideoHeartBurst(boxEl, likedNow, ev);
+          }
+          return;
+        }
+        boxEl._lastXvTapAt = now;
+        if (ctrl) {
+          const isVis = ctrl.style.opacity !== '0';
+          if (isVis) {
+            const v = slideEl.querySelector('video[data-xv-video]');
+            if (v && !v.paused) {
+              ctrl.style.opacity = '0';
+              ctrl.style.pointerEvents = 'none';
+              clearTimeout(slideEl._xvCtrlTimer);
+            }
+          } else {
+            showXvControls(slideEl, 2600);
+          }
+        }
+      }
+
+      function xvTogglePlay(btnEl, ev) {
+        if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+        const slideEl = btnEl && btnEl.closest('[data-xv-slide]');
+        const v = slideEl && slideEl.querySelector('video[data-xv-video]');
+        if (!v) return;
+        if (v.paused) {
+          playVideoWithAudioPref(v);
+          syncXvSlideUi(slideEl);
+          showXvControls(slideEl, 2200);
+        } else {
+          v.pause();
+          syncXvSlideUi(slideEl);
+          showXvControls(slideEl, 0);
+        }
+      }
+
+      function xvSeekBy(btnEl, deltaSec, ev) {
+        if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+        const slideEl = btnEl && btnEl.closest('[data-xv-slide]');
+        const v = slideEl && slideEl.querySelector('video[data-xv-video]');
+        if (!v) return;
+        const dur = Number(v.duration) || 0;
+        const next = Math.max(0, dur > 0 ? Math.min(dur, v.currentTime + deltaSec) : v.currentTime + deltaSec);
+        try { v.currentTime = next; } catch (_) {}
+        syncXvSlideUi(slideEl);
+        showXvControls(slideEl, 2600);
+      }
+
+      function xvToggleMute(btnEl, ev) {
+        if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+        const slideEl = btnEl && btnEl.closest('[data-xv-slide]');
+        const v = slideEl && slideEl.querySelector('video[data-xv-video]');
+        if (!v) return;
+        v.muted = !v.muted;
+        window._shavloReelsMuted = v.muted;
+        if (!v.muted) {
+          try { v.removeAttribute('muted'); } catch (_) {}
+          v.volume = 1;
+          if (v.paused) v.play().catch(() => {});
+        }
+        syncXvSlideUi(slideEl);
+      }
+
+      function xvToggleFit(btnEl, ev) {
+        if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+        const slideEl = btnEl && btnEl.closest('[data-xv-slide]');
+        const v = slideEl && slideEl.querySelector('video[data-xv-video]');
+        if (!v) return;
+        const nextFit = v.style.objectFit === 'cover' ? 'contain' : 'cover';
+        v.style.objectFit = nextFit;
+        v.style.borderRadius = nextFit === 'cover' ? '0px' : '12px';
+        showToast(nextFit === 'cover' ? 'Fill Screen' : 'Fit Screen');
+      }
+
+      function xvSeekFromClientX(trackEl, clientX) {
+        const slideEl = trackEl && trackEl.closest('[data-xv-slide]');
+        const v = slideEl && slideEl.querySelector('video[data-xv-video]');
+        if (!v || !trackEl) return;
+        const rect = trackEl.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const dur = Number(v.duration) || 0;
+        if (dur > 0) {
+          try { v.currentTime = ratio * dur; } catch (_) {}
+        }
+        syncXvSlideUi(slideEl);
+      }
+
+      function xvStartSeek(trackEl, ev) {
+        if (!trackEl) return;
+        if (ev) { ev.stopPropagation(); }
+        const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+        xvSeekFromClientX(trackEl, pt.clientX);
+        const onMove = (me) => {
+          const mp = (me.touches && me.touches[0]) ? me.touches[0] : me;
+          if (mp) xvSeekFromClientX(trackEl, mp.clientX);
+        };
+        const onUp = () => {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          window.removeEventListener('touchmove', onMove);
+          window.removeEventListener('touchend', onUp);
+        };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onUp);
+      }
+
       function renderVideoFeedPlayerWindow() {
         const net = getNetwork();
         const allReels = (typeof getScrollReelsList === 'function') ? getScrollReelsList() : (Array.isArray(net.reels) ? net.reels : []);
@@ -15112,12 +15303,12 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const ordered = firstIdx >= 0
           ? [videoPosts[firstIdx], ...videoPosts.slice(firstIdx + 1), ...videoPosts.slice(0, firstIdx)]
           : videoPosts;
-        // Loop recommended videos so user can scroll continuously
         const loopList = ordered;
         const savedMap = (state && state.savedSocialIds) || {};
+        const isMutedPref = Boolean(window._shavloReelsMuted);
 
         return `
-          <div id="x-video-feed-modal" class="fixed inset-0 z-50 bg-black text-white flex flex-col overflow-hidden">
+          <div id="x-video-feed-modal" class="fixed inset-0 z-50 bg-black text-white flex flex-col overflow-hidden select-none">
             <div id="x-video-snap-scroller" style="overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;" class="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory no-scrollbar">
               ${loopList.length === 0 ? `
                 <div class="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-3">
@@ -15129,80 +15320,99 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 const isSaved = Boolean(savedMap[r.id]);
                 const repostCount = Math.max(Number(r.reposts || 0), Array.isArray(r.repostedBy) ? r.repostedBy.length : 0);
                 const isRepostedByMe = Boolean(r.repostedByMe || (Array.isArray(r.repostedBy) && r.repostedBy.includes(activeVaultId)));
-                const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
+                const isFollowing = Boolean(state && state.followingIds && state.followingIds[r.authorId || r.authorName || 'creator']);
                 return `
                   <section data-xv-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
-                    <!-- Video Stage (Fits cleanly till the misty progress line) -->
-                    <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none" onclick="toggleVideoPlayCenter(this, event)">
-                      <video data-xv-video ${sIdx < 3 ? `src="${escapeHtml(r.videoUrl)}" preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-xv-slide]'); if(!s) return; const bar=s.querySelector('[data-xv-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
-                      <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
-                      </div>
-                      <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                        <div class="relative flex items-center justify-center">
-                          <span data-mute-ring style="opacity:0; transform:scale(0.8);" class="absolute w-[58px] h-[58px] rounded-full border-2 border-white/65"></span>
-                          <span data-mute-core style="opacity:0; transform:scale(0.8); transition:opacity 180ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="w-[54px] h-[54px] rounded-full bg-black/55 backdrop-blur-xl text-white flex items-center justify-center"></span>
-                        </div>
-                      </div>
-
-                      <!-- Top Bar: Back & More -->
-                      <div style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20 px-4 flex items-center justify-between pointer-events-none">
-                        <button type="button" data-action="close-modal" title="Back" class="pointer-events-auto w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 active:scale-95 transition">
-                          ${icon('back', 'w-5 h-5')}
+                    <!-- Top X-Style Minimal Bar -->
+                    <div style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="relative z-30 px-4 pb-2 flex items-center justify-between shrink-0">
+                      <button type="button" data-action="close-modal" title="Back" class="w-10 h-10 -ml-1.5 rounded-full text-white flex items-center justify-center hover:bg-white/10 active:scale-95 transition">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                      </button>
+                      <div class="flex items-center gap-3.5">
+                        <button type="button" data-xv-mute-icon onclick="xvToggleMute(this, event)" title="Mute / Unmute" class="w-9 h-9 rounded-full text-white flex items-center justify-center hover:bg-white/10 active:scale-95 transition">
+                          ${isMutedPref
+                            ? '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+                            : '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'}
                         </button>
-                        <button type="button" data-action="open-video-options" data-id="${escapeHtml(r.id)}" data-author-id="${escapeHtml(r.authorId || '')}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" title="Options" class="pointer-events-auto w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65 active:scale-95 transition">
-                          ${icon('dots', 'w-5 h-5')}
+                        <button type="button" onclick="xvToggleFit(this, event)" title="Fit / Fill Screen" class="w-9 h-9 rounded-full text-white flex items-center justify-center hover:bg-white/10 active:scale-95 transition">
+                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
                         </button>
-                      </div>
-
-                      <!-- Sample 3 Vignette Mist + Author & Glass Action Pills -->
-                      <div style="background:linear-gradient(to top, rgba(10,12,18,0.96) 0%, rgba(16,24,40,0.55) 45%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-48"></div>
-                      <div class="absolute inset-x-0 bottom-0 z-20 px-4 pb-3 space-y-2.5">
-                        <div class="flex items-center justify-between gap-3">
-                          <button type="button" data-action="open-user-profile" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2.5 min-w-0 text-left">
-                            ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-10 h-10 text-[14px] shrink-0', 'bg-zinc-800 text-white')}
-                            <div class="min-w-0">
-                              <div class="flex items-center gap-1 min-w-0">
-                                <span class="text-[15px] font-medium tracking-[-0.005em] text-white truncate">${escapeHtml(r.authorName || 'Creator')}</span>
-                                <svg class="w-4 h-4 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
-                              </div>
-                              <div class="text-[13px] text-white/75 truncate">${escapeHtml(handle)}</div>
-                            </div>
-                          </button>
-                          <button type="button" data-action="toggle-follow-creator" data-id="${escapeHtml(r.authorId || r.authorName || 'creator')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-8 px-4 rounded-full ${Boolean(state && state.followingIds && state.followingIds[r.authorId || r.authorName || 'creator']) ? 'bg-white/20 text-white border border-white/25' : 'bg-white text-black'} text-[13px] font-extrabold shrink-0 active:scale-95 transition">${Boolean(state && state.followingIds && state.followingIds[r.authorId || r.authorName || 'creator']) ? 'Following' : 'Follow'}</button>
-                        </div>
-
-                        ${r.caption ? `<p class="text-[14px] leading-snug text-white/95 line-clamp-2">${escapeHtml(r.caption)}</p>` : ''}
-
-                        <div class="flex items-center justify-between gap-2">
-                          <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" class="h-9 px-4 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[13px] font-bold text-white active:scale-95 transition">
-                            ${icon('messages', 'w-[17px] h-[17px]')}
-                            ${comments.length > 0 ? `<span class="tabular-nums">${comments.length}</span>` : ''}
-                          </button>
-                          <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" class="h-9 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[13px] font-bold ${isRepostedByMe ? 'text-[#00BA7C]' : 'text-white'} active:scale-95 transition">
-                            <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                            <span class="tabular-nums">${repostCount}</span>
-                          </button>
-                          <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" class="h-9 px-3.5 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center gap-1.5 text-[13px] font-bold ${r.likedByMe ? 'text-rose-400' : 'text-white'} active:scale-95 transition">
-                            <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                            <span class="tabular-nums">${Number(r.likes || 0)}</span>
-                          </button>
-                          <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" class="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center justify-center ${isSaved ? 'text-[#1D9BF0]' : 'text-white'} active:scale-95 transition">
-                            <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                          </button>
-                          <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" class="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md inline-flex items-center justify-center text-white active:scale-95 transition">
-                            ${icon('share', 'w-[17px] h-[17px]')}
-                          </button>
-                        </div>
+                        <button type="button" data-action="open-video-options" data-id="${escapeHtml(r.id)}" data-author-id="${escapeHtml(r.authorId || '')}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" title="Options" class="w-9 h-9 rounded-full text-white flex items-center justify-center hover:bg-white/10 active:scale-95 transition">
+                          <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="14" y2="15"/></svg>
+                        </button>
                       </div>
                     </div>
 
-                    <!-- Sample 3 Ambient Glow Mist Line -->
-                    <div class="relative z-10 shrink-0 w-full bg-black">
-                      <div class="w-full h-[2.5px] bg-white/20 relative overflow-visible">
-                        <div data-xv-bar style="transform:scaleX(0); transform-origin:left; will-change:transform; background:linear-gradient(90deg, rgba(255,255,255,0.75), #FFFFFF); box-shadow:0 0 14px rgba(255,255,255,0.85), 0 4px 18px rgba(147,197,253,0.45);" class="w-full h-full"></div>
+                    <!-- Center Video Stage (Full Frame on Pure Black, Tap for Glass Controls) -->
+                    <div data-vid-stage style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" onclick="onXvStageClick(this, event)" class="relative flex-1 min-h-0 w-full bg-black flex items-center justify-center px-2 overflow-hidden cursor-pointer">
+                      <video data-xv-video ${sIdx < 3 ? `src="${escapeHtml(r.videoUrl)}" preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain; object-position:center; border-radius:12px; display:block; border:0; outline:none;" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';syncXvSlideUi(this.closest('[data-xv-slide]'));" onerror="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';syncXvSlideUi(this.closest('[data-xv-slide]'));" onpause="syncXvSlideUi(this.closest('[data-xv-slide]'));" ontimeupdate="syncXvSlideUi(this.closest('[data-xv-slide]'));" class="pointer-events-none"></video>
+                      <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                       </div>
-                      <div style="height:max(1rem, env(safe-area-inset-bottom)); background:radial-gradient(ellipse at 35% 0%, rgba(255,255,255,0.16), rgba(59,130,246,0.08) 45%, transparent 80%);" class="pointer-events-none w-full"></div>
+
+                      <!-- Glass Center Controls (-15s / Play-Pause / +15s) -->
+                      <div data-xv-controls style="opacity:0; pointer-events:none; transition:opacity 200ms ease;" class="absolute inset-0 z-20 flex items-center justify-center gap-6">
+                        <button type="button" onclick="xvSeekBy(this, -15, event)" title="Rewind 15s" class="w-12 h-12 rounded-full bg-black/50 backdrop-blur-md border border-white/25 text-white flex items-center justify-center active:scale-90 transition">
+                          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.5" font-weight="700">15</text></svg>
+                        </button>
+                        <button type="button" data-xv-play-icon onclick="xvTogglePlay(this, event)" title="Play / Pause" class="w-16 h-16 rounded-full bg-black/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center active:scale-90 transition">
+                          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                        </button>
+                        <button type="button" onclick="xvSeekBy(this, 15, event)" title="Forward 15s" class="w-12 h-12 rounded-full bg-black/50 backdrop-blur-md border border-white/25 text-white flex items-center justify-center active:scale-90 transition">
+                          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.5" font-weight="700">15</text></svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Bottom X-Style Author, Caption, Scrubbable Timeline & Clean Action Row -->
+                    <div style="padding-bottom:max(1rem, env(safe-area-inset-bottom)); background:linear-gradient(to top, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.72) 70%, rgba(0,0,0,0) 100%);" class="relative z-30 shrink-0 px-4 pt-4 space-y-2.5">
+                      <div class="flex items-center gap-2.5">
+                        <button type="button" data-action="open-user-profile" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left">
+                          ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-8 h-8 text-[12px] shrink-0', 'bg-zinc-800 text-white')}
+                          <span class="text-[15px] font-bold tracking-[-0.01em] text-white truncate">${escapeHtml(r.authorName || 'Creator')}</span>
+                          <svg class="w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                        </button>
+                        <button type="button" data-action="toggle-follow-creator" data-id="${escapeHtml(r.authorId || r.authorName || 'creator')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-7 px-3.5 rounded-full ${isFollowing ? 'bg-white/15 border border-white/25 text-white' : 'border border-white/40 text-white hover:bg-white/10'} text-[12.5px] font-semibold shrink-0 active:scale-95 transition">${isFollowing ? 'Following' : 'Follow'}</button>
+                      </div>
+
+                      ${r.caption ? `<p class="text-[15px] font-bold leading-snug text-white line-clamp-2">${escapeHtml(r.caption)}</p>` : ''}
+                      <div class="text-[12.5px] text-white/60">${formatXvMetaDate(r.createdAt)}</div>
+
+                      <!-- Scrubbable Timeline Bar -->
+                      <div class="flex items-center gap-2.5 pt-0.5">
+                        <span data-xv-cur class="text-[12px] text-white/75 tabular-nums w-10 text-left shrink-0">0:00</span>
+                        <div data-xv-seek onmousedown="xvStartSeek(this, event)" ontouchstart="xvStartSeek(this, event)" class="flex-1 h-6 flex items-center cursor-pointer touch-none">
+                          <div class="w-full h-[3px] rounded-full bg-white/25 relative">
+                            <div data-xv-fill style="width:0%;" class="h-full rounded-full bg-white"></div>
+                            <span data-xv-thumb style="left:0%; transform:translate(-50%, -50%);" class="absolute top-1/2 w-2.5 h-2.5 rounded-full bg-white shadow"></span>
+                          </div>
+                        </div>
+                        <span data-xv-dur class="text-[12px] text-white/75 tabular-nums w-10 text-right shrink-0">0:00</span>
+                      </div>
+
+                      <!-- Clean X-Style Bottom Action Row -->
+                      <div class="flex items-center justify-between pt-0.5 pb-1">
+                        <div class="flex items-center gap-5">
+                          <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" class="inline-flex items-center gap-1.5 text-[13.5px] font-medium ${r.likedByMe ? 'text-rose-500' : 'text-white'} active:scale-95 transition">
+                            <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                            <span class="tabular-nums">${Number(r.likes || 0)}</span>
+                          </button>
+                          <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" class="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-white active:scale-95 transition">
+                            <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span class="tabular-nums">${comments.length}</span>
+                          </button>
+                          <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" class="inline-flex items-center gap-1.5 text-[13.5px] font-medium ${isRepostedByMe ? 'text-[#00BA7C]' : 'text-white'} active:scale-95 transition">
+                            <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                            <span class="tabular-nums">${repostCount}</span>
+                          </button>
+                          <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" class="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-white active:scale-95 transition">
+                            <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                          </button>
+                        </div>
+                        <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" class="inline-flex items-center justify-center ${isSaved ? 'text-[#1D9BF0]' : 'text-white'} active:scale-95 transition">
+                          <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                        </button>
+                      </div>
                     </div>
                   </section>
                 `;
@@ -23208,6 +23418,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             avatarUrl: (state && state.userProfile && state.userProfile.avatarUrl) || '',
             caption,
             isReel: Boolean(draft.isReelOnly),
+            showInFeed: true,
             photoUrl: draftPhotoList[0] || '',
             photoUrls: draftPhotoList,
             music: musicObj,
