@@ -94,9 +94,6 @@
       will-change: transform;
     }
     #app.shavlo-drawer-pushed {
-      transform: translate3d(min(78vw, 305px), 0, 0);
-      border-radius: 0;
-      overflow: hidden;
       pointer-events: none;
     }
     #mobile-dock-root {
@@ -108,7 +105,6 @@
       will-change: transform;
     }
     body.shavlo-drawer-open #mobile-dock-root {
-      transform: translate3d(min(78vw, 305px), 0, 0);
       pointer-events: none;
     }
     button { -webkit-tap-highlight-color: transparent; transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease, opacity 0.16s ease; }
@@ -151,13 +147,15 @@
       display: grid;
       grid-template-rows: 0fr;
       opacity: 0;
-      transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
-      will-change: grid-template-rows, opacity;
+      margin-top: 0px;
+      transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease, margin-top 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: grid-template-rows, opacity, margin-top;
       transform: translate3d(0, 0, 0);
     }
     #profile-cover-wrap.is-open {
       grid-template-rows: 1fr;
       opacity: 1;
+      margin-top: calc(-1 * (max(0.85rem, env(safe-area-inset-top)) + 48px));
     }
     #profile-cover-wrap > div {
       min-height: 0;
@@ -296,6 +294,30 @@
     [data-social-hide-on-scroll] {
       transition: opacity 160ms ease, transform 200ms ease;
     }
+    .shavlo-misty-top {
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.44) 58%, rgba(255, 255, 255, 0) 100%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent 100%);
+    }
+    .dark .shavlo-misty-top {
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.44) 58%, rgba(0, 0, 0, 0) 100%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+    }
+    .shavlo-misty-bottom {
+      background: linear-gradient(to top, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.44) 60%, rgba(255, 255, 255, 0) 100%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      mask-image: linear-gradient(to top, #000 68%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, #000 68%, transparent 100%);
+    }
+    .dark .shavlo-misty-bottom {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.46) 60%, rgba(0, 0, 0, 0) 100%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+    }
     #social-top-header {
       background: linear-gradient(to bottom, rgba(255, 255, 255, 0.36) 24%, rgba(255, 255, 255, 0.10) 56%, rgba(255, 255, 255, 0) 100%);
       backdrop-filter: blur(14px) saturate(190%);
@@ -321,22 +343,29 @@
       pointer-events: none !important;
     }
     .dock-glossy-fill {
-      background: rgba(255,255,255,0.56);
-      border: 1.5px solid rgba(255,255,255,0.88);
-      box-shadow: 0 16px 40px -6px rgba(0,0,0,0.32), inset 0 2px 6px rgba(255,255,255,0.98);
+      background: rgba(255, 255, 255, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.16);
     }
     .dark .dock-glossy-fill {
-      background: rgba(14,14,22,0.58);
-      border: 1.5px solid rgba(255,255,255,0.34);
-      box-shadow: 0 16px 40px -6px rgba(0,0,0,0.72), inset 0 1.5px 4px rgba(255,255,255,0.42);
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.65);
+    }
+    .dock-mist-scrim {
+      background: linear-gradient(to top, rgba(255, 255, 255, 0.52) 18%, rgba(255, 255, 255, 0) 100%);
+    }
+    .dark .dock-mist-scrim, .dock-mist-scrim-dark {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.58) 18%, rgba(0, 0, 0, 0) 100%);
     }
     #mobile-dock-nav {
       will-change: transform, opacity;
-      transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), opacity 620ms ease;
+      transform-origin: center bottom;
+      transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 240ms ease;
     }
     body.dock-shrunk #mobile-dock-nav {
-      transform: translate3d(0, 10px, 0) scale(0.86) !important;
-      opacity: 0.85 !important;
+      transform: translate3d(0, 11px, 0) scale(0.83);
+      opacity: 0.82;
     }
     #mobile-dock-nav [data-dock-btn] svg {
       transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
@@ -509,12 +538,20 @@
       will-change: transform, opacity;
     }
     @keyframes slideLeftDrawer {
-      0% { transform: translate3d(-100%, 0, 0); opacity: 0.85; }
+      0% { transform: translate3d(-108%, 0, 0); opacity: 0.94; }
       100% { transform: translate3d(0, 0, 0); opacity: 1; }
     }
     .animate-slide-left {
-      animation: slideLeftDrawer 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      animation: slideLeftDrawer 320ms cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform, opacity;
+    }
+    @keyframes shelfBackdropFade {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    .animate-shelf-backdrop {
+      animation: shelfBackdropFade 260ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity;
     }
     @keyframes attachShelfRise {
       0% { opacity: 0; transform: translate3d(0, 28px, 0); }
@@ -832,6 +869,32 @@
         inset 0 -1px 2px rgba(0, 0, 0, 0.35),
         0 12px 30px -6px rgba(0, 0, 0, 0.55);
     }
+    .shavlo-liquid-avatar {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.92), transparent 58%),
+        linear-gradient(155deg, rgba(232, 236, 242, 0.92) 0%, rgba(203, 210, 222, 0.94) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 2px rgba(15, 23, 42, 0.12),
+        0 2px 8px rgba(0, 0, 0, 0.08);
+      color: #111318;
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+    }
+    .dark .shavlo-liquid-avatar {
+      background:
+        radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.28), transparent 55%),
+        linear-gradient(155deg, rgba(64, 67, 80, 0.72) 0%, rgba(16, 17, 22, 0.88) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.34),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+        0 4px 12px rgba(0, 0, 0, 0.35);
+      color: #FFFFFF;
+    }
     .smart-search-wrap {
       max-height: 72px;
       margin-bottom: 0px;
@@ -1128,23 +1191,24 @@
       }
 
 
+      const _NOIR_MONOLITH_SVG = '<svg class="w-full h-full pointer-events-none" viewBox="0 0 100 100" aria-hidden="true"><rect x="25" y="56" width="50" height="36" rx="22" fill="currentColor" opacity="0.22"/><rect x="30" y="59" width="40" height="33" rx="19" fill="currentColor" opacity="0.9"/><circle cx="50" cy="35" r="14.5" fill="currentColor"/></svg>';
       window._shavloAvErr = function (el) {
         if (!el || !el.parentNode) return;
         const s = document.createElement('span');
         s.className = el.getAttribute('data-fb') || '';
-        s.textContent = el.getAttribute('data-in') || 'U';
+        s.innerHTML = _NOIR_MONOLITH_SVG;
         el.replaceWith(s);
       };
       const _avatarHtmlCache = new Map();
       function renderAvatar(initial, avatarUrl, sizeCls, fallbackCls) {
         const cleanUrl = safeImgUrl(avatarUrl);
-        const key = `${initial || ''}|${cleanUrl || ''}|${sizeCls || ''}|${fallbackCls || ''}`;
+        const key = `${cleanUrl || ''}|${sizeCls || ''}`;
         const cached = _avatarHtmlCache.get(key);
         if (cached) return cached;
-        const fbCls = `${sizeCls} rounded-full ${fallbackCls} title-display font-bold flex items-center justify-center shrink-0`;
+        const fbCls = `${sizeCls} rounded-full shavlo-liquid-avatar flex items-center justify-center shrink-0`;
         const out = cleanUrl
           ? `<img src="${cleanUrl}" alt="" decoding="sync" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} block aspect-square rounded-full object-cover shrink-0" />`
-          : `<span class="${fbCls}">${escapeHtml(initial)}</span>`;
+          : `<span class="${fbCls}">${_NOIR_MONOLITH_SVG}</span>`;
         if (_avatarHtmlCache.size > 300) _avatarHtmlCache.clear();
         _avatarHtmlCache.set(key, out);
         return out;
@@ -5184,12 +5248,21 @@
                       }
                       if (pr.notifPrefs) state.security.notifPrefs = Object.assign({ videoCall: true, voiceCall: true, messages: true, walkie: true, audio: true, media: true }, pr.notifPrefs);
                       if (typeof pr.hideWorldChat === 'boolean') { state.security.hideWorldChat = pr.hideWorldChat; if (pr.hideWorldChat) ui.worldChatOpen = false; }
+                      if (typeof pr.streaksEnabled === 'boolean') state.security.streaksEnabled = pr.streaksEnabled;
+                      if (pr.savedSocialIds && typeof pr.savedSocialIds === 'object') state.savedSocialIds = Object.assign({}, pr.savedSocialIds);
+                      if (pr.algoPrefs && typeof pr.algoPrefs === 'object') state.algoPrefs = pr.algoPrefs;
+                      if (pr.secretChatIds && typeof pr.secretChatIds === 'object') state.security.secretChatIds = Object.assign({}, pr.secretChatIds);
+                      if (pr.hiddenChatIds && typeof pr.hiddenChatIds === 'object') state.security.hiddenChatIds = Object.assign({}, pr.hiddenChatIds);
               if (typeof pr.liveSketchEnabled === 'boolean') { state.security.liveSketchEnabled = pr.liveSketchEnabled; if (!pr.liveSketchEnabled && ui.sketchActive) ui.sketchActive = false; }
                       if (typeof pr.permissionsPrompted === 'boolean') state.security.permissionsPrompted = pr.permissionsPrompted;
                       if (pr.permissionsState) state.security.permissionsState = Object.assign({}, state.security.permissionsState || {}, pr.permissionsState);
                       state.prefsUpdatedAt = Number(change.new.updated_at || Date.now());
                       persistCurrentVault();
-                      safeBackgroundRender();
+                      if (state.activeNav === 'messages' && !ui.modal && typeof patchChatsScrollInPlace === 'function' && patchChatsScrollInPlace()) {
+                        // Patched chats & streak pills in place
+                      } else {
+                        safeBackgroundRender();
+                      }
                     }
                     return;
                   }
@@ -10530,30 +10603,55 @@
       function isDockHidden() {
         return Boolean(ui && ui.worldChatOpen) || Boolean(state && (state.activeNav === 'you' || state.activeNav === 'library' || state.activeNav === 'settings' || state.activeNav === 'connections' || (state.activeNav === 'calls' && ui.scrollReelsOpen) || (state.activeNav === 'messages' && state.mobileView === 'chat')));
       }
-      // Auto-Shrink Lower Shelf on Scroll Down, Expand on Scroll Up
+      // Apple Safari-style Live Finger-Tracked Lower Shelf Scrub (Sample 4)
       (function initDockScrollShrink() {
         const lastYMap = new WeakMap();
         let isShrunk = false;
+        let dockProgress = 0;
+        function applyDockProgress(p, immediate) {
+          dockProgress = Math.max(0, Math.min(1, p));
+          const nav = document.getElementById('mobile-dock-nav');
+          if (nav) {
+            nav.style.transition = immediate ? 'none' : 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 240ms ease';
+            if (immediate && dockProgress > 0 && dockProgress < 1) {
+              const sc = 1 - dockProgress * 0.17;
+              const ty = dockProgress * 11;
+              const op = 1 - dockProgress * 0.18;
+              nav.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(3)})`;
+              nav.style.opacity = op.toFixed(2);
+            } else if (dockProgress <= 0) {
+              nav.style.transform = '';
+              nav.style.opacity = '';
+            } else {
+              nav.style.transform = 'translate3d(0, 11px, 0) scale(0.83)';
+              nav.style.opacity = '0.82';
+            }
+          }
+          const nextShrunk = dockProgress > 0.55;
+          if (nextShrunk !== isShrunk) {
+            isShrunk = nextShrunk;
+            document.body.classList.toggle('dock-shrunk', isShrunk);
+            const fab = document.getElementById('social-search-fab');
+            if (fab) {
+              if (isShrunk) {
+                fab.style.transform = 'translate3d(0, 115%, 0) scale(0.86)';
+                fab.style.opacity = '0';
+                fab.style.pointerEvents = 'none';
+              } else {
+                fab.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                fab.style.opacity = '1';
+                fab.style.pointerEvents = 'auto';
+              }
+            }
+          }
+        }
         window._setDockShrunk = function(shrink) {
-          isShrunk = Boolean(shrink);
-          document.body.classList.toggle('dock-shrunk', isShrunk);
+          applyDockProgress(shrink ? 1 : 0, false);
           const wrap = document.getElementById('mobile-dock-wrap');
-          const fab = document.getElementById('social-search-fab');
           if (wrap) {
             wrap.style.transform = 'translate3d(0, 0, 0) scale(1)';
             wrap.style.opacity = '1';
             wrap.style.pointerEvents = 'auto';
-          }
-          if (fab) {
-            if (isShrunk) {
-              fab.style.transform = 'translate3d(0, 115%, 0) scale(0.86)';
-              fab.style.opacity = '0';
-              fab.style.pointerEvents = 'none';
-            } else {
-              fab.style.transform = 'translate3d(0, 0, 0) scale(1)';
-              fab.style.opacity = '1';
-              fab.style.pointerEvents = 'auto';
-            }
           }
         };
         let dockScrollRaf = 0;
@@ -10571,37 +10669,15 @@
             const curY = t.scrollTop || 0;
             const prevY = lastYMap.has(t) ? lastYMap.get(t) : curY;
             const delta = curY - prevY;
-            if (curY <= 16) {
-              lastYMap.set(t, curY);
-              if (isShrunk) window._setDockShrunk(false);
+            lastYMap.set(t, curY);
+            if (curY <= 12) {
+              if (dockProgress !== 0) applyDockProgress(0, false);
               return;
             }
-            if (delta > 12) {
-              lastYMap.set(t, curY);
-              if (!isShrunk) window._setDockShrunk(true);
-            } else if (delta < -10) {
-              lastYMap.set(t, curY);
-              if (isShrunk) window._setDockShrunk(false);
-            }
+            if (Math.abs(delta) < 0.5) return;
+            applyDockProgress(dockProgress + delta / 96, true);
           });
         }, { passive: true, capture: true });
-        let dockTouchY = 0;
-        document.addEventListener('touchstart', (e) => {
-          if (e.touches && e.touches[0]) dockTouchY = e.touches[0].clientY;
-        }, { passive: true });
-        document.addEventListener('touchmove', (e) => {
-          if (!e.touches || !e.touches[0]) return;
-          const t = e.target;
-          if (!t || !t.closest || t.closest('#modal-root') || t.closest('#mobile-dock-wrap') || t.closest('#message-feed')) return;
-          const dy = e.touches[0].clientY - dockTouchY;
-          if (dy < -24) {
-            dockTouchY = e.touches[0].clientY;
-            if (!isShrunk) window._setDockShrunk(true);
-          } else if (dy > 24) {
-            dockTouchY = e.touches[0].clientY;
-            if (isShrunk) window._setDockShrunk(false);
-          }
-        }, { passive: true });
       })();
 
       function renderMobileBottomBar() {
@@ -10617,8 +10693,8 @@
           { id: 'messages', label: 'Spaces', ico: 'messages', badge: unreadTotal }
         ];
         return `
-          <div id="mobile-dock-wrap" style="padding-bottom:max(0.65rem, env(safe-area-inset-bottom)); transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 240ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 flex justify-center px-3.5 pointer-events-none">
-            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(32px) saturate(260%); backdrop-filter:blur(32px) saturate(260%);" class="dock-glossy-fill pointer-events-auto relative w-full max-w-[390px] grid grid-cols-5 items-center px-1.5 h-[66px] rounded-full">
+          <div id="mobile-dock-wrap" style="padding-bottom:max(0.65rem, env(safe-area-inset-bottom)); transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 240ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 pt-5 flex justify-center px-3.5 pointer-events-none ${state.activeNav === 'scroll' ? 'dock-mist-scrim-dark' : 'dock-mist-scrim'}">
+            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(16px) saturate(180%); backdrop-filter:blur(16px) saturate(180%);" class="dock-glossy-fill pointer-events-auto relative w-full max-w-[390px] grid grid-cols-5 items-center px-1.5 h-[66px] rounded-full">
               ${items.map(it => {
                 const active = state.activeNav === it.id;
                 return `
@@ -10823,7 +10899,7 @@
 
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] overflow-hidden">
-            <header style="padding-top:max(0.95rem, env(safe-area-inset-top)); transform:translateZ(0);" class="shrink-0 bg-[#FFFFFF] dark:bg-[#000000] z-20 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <header style="padding-top:max(0.95rem, env(safe-area-inset-top)); transform:translateZ(0);" class="shrink-0 shavlo-misty-top z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3">
                 <button type="button" data-action="open-modal" data-modal="profileDrawer" title="Your Profile" class="w-9 h-9 rounded-full overflow-hidden shrink-0 active:scale-95 transition">
                   ${renderAvatar(getInitial(me.name || 'S'), me.avatarUrl || '', 'w-9 h-9 text-[13px] font-bold', 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]')}
@@ -10923,7 +10999,7 @@
 
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] overflow-hidden">
-            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/45 dark:bg-[#000000]/45 backdrop-blur-lg z-20">
+            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3">
                 <button type="button" data-action="nav" data-nav="messages" title="Back to Spaces" class="w-9 h-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0 active:scale-95 transition">
                   ${icon('back', 'w-5 h-5')}
@@ -11603,7 +11679,7 @@
         });
         return `
           <div class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white overflow-hidden">
-            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] z-20">
+            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3">
                 <button type="button" data-action="nav" data-nav="you" title="Back to Profile" class="w-10 h-10 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-ink dark:text-white flex items-center justify-center shrink-0 active:scale-95 transition">
                   ${icon('back', 'w-5 h-5')}
@@ -12283,18 +12359,28 @@
           .slice(0, 8);
 
         return `
-          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 ${isPage ? 'md:static flex-1' : 'z-50'} bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] flex flex-col overflow-hidden">
-            <!-- Top Shelf: < Username (No Blue Tick) + Bell + More -->
-            <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/95 dark:bg-[#000000]/95 backdrop-blur-xl px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3 z-20">
-              <div class="flex items-center gap-3 min-w-0">
-                <button type="button" data-action="${isPage ? 'nav' : 'close-modal'}" ${isPage ? 'data-nav="calls"' : ''} title="Back" class="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 ${isPage ? 'md:static flex-1' : 'z-50'} bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] flex flex-col overflow-hidden relative">
+            <!-- Sample 1: X / Twitter Blurred Sticky Top Shelf -->
+            <header id="profile-top-shelf" style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="absolute inset-x-0 top-0 z-30 pointer-events-none px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3 overflow-hidden transition-colors duration-200">
+              <div id="profile-top-shelf-solid" class="absolute inset-0 bg-[#FFFFFF]/95 dark:bg-[#000000]/95 backdrop-blur-xl transition-opacity duration-200"></div>
+              <div id="profile-top-shelf-blur" class="absolute inset-0 opacity-0 transition-opacity duration-200 overflow-hidden bg-gradient-to-br from-[#334155] via-[#1E293B] to-[#0F172A]">
+                ${coverSrc ? `<img src="${escapeHtml(coverSrc)}" alt="" class="w-full h-full object-cover scale-125" style="filter:blur(22px) brightness(0.6);" />` : ''}
+                <div class="absolute inset-0 bg-black/25 backdrop-blur-xl"></div>
+              </div>
+              <div class="relative z-10 flex items-center gap-3 min-w-0">
+                <button id="profile-top-back-btn" type="button" data-action="${isPage ? 'nav' : 'close-modal'}" ${isPage ? 'data-nav="calls"' : ''} title="Back" class="pointer-events-auto w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>
-                <span class="text-[19px] font-extrabold tracking-[-0.02em] text-[#000000] dark:text-white truncate">${escapeHtml(handle.replace(/^@+/, ''))}</span>
+                <span id="profile-top-title" class="text-[18px] font-extrabold tracking-[-0.02em] text-[#000000] dark:text-white truncate transition-all duration-200">${escapeHtml(handle.replace(/^@+/, ''))}</span>
               </div>
+              ${isSelf ? `
+                <button id="profile-top-menu-btn" type="button" data-action="open-modal" data-modal="profileDrawer" title="Menu" aria-label="Menu" class="pointer-events-auto relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
+                  <svg class="w-[23px] h-[23px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3.5" y1="8.5" x2="20.5" y2="8.5"/><line x1="10.5" y1="15.5" x2="20.5" y2="15.5"/></svg>
+                </button>
+              ` : ''}
             </header>
 
-            <main id="profile-scroll-main" style="padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll relative">
+            <main id="profile-scroll-main" style="padding-top:calc(max(0.85rem, env(safe-area-inset-top)) + 48px); padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll relative">
               <div class="w-full max-w-2xl mx-auto">
                 <!-- Hidden Cover Photo Shelf (Swipe Down toggles open/close smoothly) -->
                 <div id="profile-cover-wrap" class="w-full">
@@ -12480,6 +12566,43 @@
                           </div>
                         </div>
                       `).join('');
+                    }
+                    if (pfTab === 'all' || pfTab === 'reels') {
+                      const tileAspect = pfTab === 'reels' ? 'aspect-[3/4]' : 'aspect-square';
+                      return `
+                        <div class="grid grid-cols-3 gap-[2px] pt-[2px]">
+                          ${activeList.map(r => {
+                            const imgSrc = safeImgUrl(r.photoUrl || (Array.isArray(r.photoUrls) && r.photoUrls[0]) || '');
+                            const hasMulti = Array.isArray(r.photoUrls) && r.photoUrls.length > 1;
+                            const isVid = Boolean(r.videoUrl);
+                            const vidSrc = isVid ? (escapeHtml(r.videoUrl) + (String(r.videoUrl).includes('#') ? '' : '#t=0.001')) : '';
+                            return `
+                              <div ${isVid ? `data-action="open-video-feed" data-id="${escapeHtml(r.id)}"` : (imgSrc ? `data-action="view-media" data-kind="photo" data-url="${escapeHtml(imgSrc)}"` : `data-action="open-video-feed" data-id="${escapeHtml(r.id)}"`)} class="relative ${tileAspect} bg-[#F2F3F5] dark:bg-[#111114] overflow-hidden cursor-pointer group active:opacity-85 transition">
+                                ${isVid ? `
+                                  <video src="${vidSrc}" muted playsinline webkit-playsinline preload="metadata" disableRemotePlayback disablePictureInPicture class="w-full h-full object-cover bg-black pointer-events-none"></video>
+                                  <span class="pointer-events-none absolute top-2 right-2 w-6 h-6 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center shadow-sm">
+                                    <svg class="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                                  </span>
+                                ` : imgSrc ? `
+                                  <img src="${escapeHtml(imgSrc)}" alt="" loading="lazy" class="w-full h-full object-cover pointer-events-none" />
+                                  ${hasMulti ? `
+                                    <span class="pointer-events-none absolute top-2 right-2 w-5 h-5 rounded-md bg-black/55 backdrop-blur-md text-white flex items-center justify-center">
+                                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+                                    </span>
+                                  ` : ''}
+                                ` : `
+                                  <div class="w-full h-full p-2.5 flex items-center justify-center text-center bg-gradient-to-br from-[#F2F3F5] to-[#E5E7EB] dark:from-[#18181C] dark:to-[#09090C]">
+                                    <p class="text-[11.5px] font-semibold leading-snug text-[#000000] dark:text-[#FFFFFF] line-clamp-4">${escapeHtml(r.caption || 'Post')}</p>
+                                  </div>
+                                `}
+                                ${pinnedMap[r.id] ? `
+                                  <span class="pointer-events-none absolute top-2 left-2 w-5 h-5 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center">${icon('pin', 'w-2.5 h-2.5')}</span>
+                                ` : ''}
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      `;
                     }
                     return activeList.map(r => `
                     <article class="px-4 py-3.5 hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
@@ -12703,11 +12826,11 @@
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="flex-1 flex h-full min-h-0 overflow-hidden bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF]">
             <!-- X-Style Messages List Column -->
             <section class="${listMobileCls} relative flex-col w-full md:w-[350px] lg:w-[380px] shrink-0 h-full min-h-0 overflow-hidden bg-[#FFFFFF] dark:bg-[#000000]">
-              <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF] dark:bg-[#000000] z-20">
+              <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20 shavlo-misty-top pb-2">
                 <div class="relative px-4 sm:px-5 pb-2.5 flex items-center justify-between gap-2">
                   <div data-msg-filter-wrap class="relative shrink-0">
                     <button type="button" data-action="toggle-msg-filter-menu" title="Messages menu" aria-label="Messages menu" class="w-9 h-9 rounded-full flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-95 transition">
-                      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+                      <svg class="w-[23px] h-[23px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3.5" y1="8.5" x2="20.5" y2="8.5"/><line x1="3.5" y1="15.5" x2="13.5" y2="15.5"/></svg>
                     </button>
                     ${ui.msgFilterMenuOpen ? `
                       <div class="fixed inset-0 z-40" data-action="close-msg-filter-menu"></div>
@@ -12756,18 +12879,16 @@
                     `;
                   })()}
                 </div>
-                <div class="px-4 sm:px-5">
-                  <div data-smart-search="chats-scroll" class="smart-search-wrap">
-                    <div class="relative pb-2.5">
-                      <span class="absolute left-4 top-[22px] -translate-y-1/2 text-[#71767B]">${icon('search', 'w-[17px] h-[17px]')}</span>
-                      <input id="chat-search-input" type="text" value="${escapeHtml(ui.searchQuery)}" placeholder="Search" class="w-full h-10 pl-11 pr-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[15px] text-[#000000] dark:text-[#FFFFFF] placeholder-[#71767B] focus:outline-none focus:ring-1 focus:ring-black/15 dark:focus:ring-white/20 focus:bg-[#ECEEF0] dark:focus:bg-[#1E2025] transition-colors duration-150" />
-                      ${ui.searchQuery ? `<button data-action="clear-search" data-target="chat" class="absolute right-3.5 top-[22px] -translate-y-1/2 text-[#687684] hover:text-[#000000] dark:hover:text-white">${icon('close', 'w-4 h-4')}</button>` : ''}
-                    </div>
-                  </div>
-                </div>
               </header>
 
-              <div id="chats-scroll" data-scroll-host="chats-scroll" style="-webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; will-change:scroll-position;" class="flex-1 min-h-0 overflow-y-auto thin-scroll pb-32 md:pb-6">
+              <div id="chats-scroll" data-scroll-host="chats-scroll" style="padding-top:calc(max(0.95rem, env(safe-area-inset-top)) + 52px); -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; contain:layout style; transform:translate3d(0,0,0);" class="flex-1 min-h-0 overflow-y-auto thin-scroll pb-32 md:pb-6">
+                <div class="px-4 sm:px-5 pt-0.5 pb-2">
+                  <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-[#71767B]">${icon('search', 'w-[17px] h-[17px]')}</span>
+                    <input id="chat-search-input" type="text" value="${escapeHtml(ui.searchQuery)}" placeholder="Search" class="w-full h-10 pl-11 pr-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[15px] text-[#000000] dark:text-[#FFFFFF] placeholder-[#71767B] focus:outline-none focus:ring-1 focus:ring-black/15 dark:focus:ring-white/20 focus:bg-[#ECEEF0] dark:focus:bg-[#1E2025]" />
+                    ${ui.searchQuery ? `<button data-action="clear-search" data-target="chat" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#687684] hover:text-[#000000] dark:hover:text-white">${icon('close', 'w-4 h-4')}</button>` : ''}
+                  </div>
+                </div>
                 ${ui.msgRequestsOpen ? `
                   <div class="px-4 sm:px-5 py-2 space-y-2">
                                         <div class="flex items-center justify-between px-1 pb-1">
@@ -12889,8 +13010,8 @@
                   ];
                   const avCls = softAvPalette[idx % softAvPalette.length];
                   return `
-                    <div data-chat-swipe-wrap="${c.id}" style="content-visibility:auto; contain-intrinsic-size:auto 78px;" class="relative overflow-hidden">
-                      <button data-action="select-chat" data-chat-item="${c.id}" data-id="${c.id}" style="touch-action: pan-y;" class="relative z-10 w-full text-left px-4 py-3 flex items-center gap-3 select-none transition-colors duration-150 ease-out active:bg-black/[0.035] dark:active:bg-white/[0.045] ${isSel ? 'md:bg-[#F2F3F5] md:dark:bg-[#16181C]' : 'bg-[#FFFFFF] dark:bg-[#000000] hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'}">
+                    <div data-chat-swipe-wrap="${c.id}" style="contain:layout style paint;" class="relative overflow-hidden">
+                      <button data-action="select-chat" data-chat-item="${c.id}" data-id="${c.id}" style="touch-action: pan-y;" class="relative z-10 w-full text-left px-4 py-3 flex items-center gap-3 select-none active:bg-black/[0.035] dark:active:bg-white/[0.045] ${isSel ? 'md:bg-[#F2F3F5] md:dark:bg-[#16181C]' : 'bg-[#FFFFFF] dark:bg-[#000000] hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'}">
                         <div class="relative shrink-0 w-[54px] h-[54px]" data-chat-av-wrap="${c.id}" data-av-url="${escapeHtml(c.avatarUrl || '')}">
                           ${(ui.ringPingChats && ui.ringPingChats[c.id] > Date.now()) ? '<span class="ring-ping-wave" aria-hidden="true"></span><span class="ring-ping-wave ring-ping-wave-2" aria-hidden="true"></span>' : ''}
                           ${(c.peerVaultId && _chatStatusMap.has(c.peerVaultId)) ? renderSegmentedStatusRing(_chatStatusMap.get(c.peerVaultId), false, '-inset-[3px] w-[60px] h-[60px]') : ''}
@@ -12910,14 +13031,15 @@
                             <span data-chat-streak="${c.id}" class="inline-flex items-center shrink-0">${(() => {
                               if (state && state.security && state.security.streaksEnabled === false) return '';
                               const st = computeChatStreak(c);
-                              const boltSvg = '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>';
+                              const flameSvg = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12.7 2.3c.3 2.7-1.1 4.6-2.7 6.2-1.4 1.4-2.5 2.7-2.5 4.8a4.5 4.5 0 0 0 9 0c0-1.6-.7-3-1.6-4.1.2 1.2-.3 2.2-1.2 2.7.5-2.1-.1-4.8-1-9.6z"/></svg>';
+                              const flameOutlineSvg = '<svg class="w-2.5 h-2.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12.7 2.3c.3 2.7-1.1 4.6-2.7 6.2-1.4 1.4-2.5 2.7-2.5 4.8a4.5 4.5 0 0 0 9 0c0-1.6-.7-3-1.6-4.1"/></svg>';
                               if (st && st.count > 0) {
-                                return `<span title="${st.count}-day streak" class="h-[19px] px-2 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-white text-[10.5px] leading-none font-extrabold inline-flex items-center gap-0.5 tabular-nums shadow-[0_2px_8px_-2px_rgba(212,175,55,0.55)]">${boltSvg}${st.count}${st.expiringSoon ? '⌛' : ''}</span>`;
+                                return `<span title="${st.count}-day streak" class="h-[20px] px-2 rounded-full bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000] text-[11px] leading-none font-extrabold inline-flex items-center gap-1 tabular-nums">${flameSvg}${st.count}${st.expiringSoon ? '⌛' : ''}</span>`;
                               }
                               if (st && st.pending) {
-                                return `<span title="Photo/video sent — waiting for reply" class="h-[19px] px-2 rounded-full bg-[#D4AF37]/85 text-white text-[10.5px] leading-none font-extrabold inline-flex items-center gap-0.5 tabular-nums">${boltSvg}1</span>`;
+                                return `<span title="Photo/video sent — waiting for reply" class="h-[20px] px-2 rounded-full bg-black/10 dark:bg-white/15 text-[#000000] dark:text-[#FFFFFF] text-[11px] leading-none font-bold inline-flex items-center gap-1 tabular-nums">${flameSvg}1</span>`;
                               }
-                              return `<span title="Send a photo or video to start a streak" class="h-[19px] px-2 rounded-full bg-[#D4AF37]/15 dark:bg-[#D4AF37]/20 text-[#B8860B] dark:text-[#E5C158] text-[10.5px] leading-none font-bold inline-flex items-center gap-0.5 tabular-nums">${boltSvg}0</span>`;
+                              return `<span title="Send a photo or video to start a streak" class="h-[20px] px-2 rounded-full border border-black/15 dark:border-white/15 text-black/45 dark:text-white/45 text-[11px] leading-none font-semibold inline-flex items-center gap-1 tabular-nums">${flameOutlineSvg}0</span>`;
                             })()}</span>
                           </div>
                           <div class="flex items-center justify-between gap-2.5 mt-1">
@@ -12952,9 +13074,9 @@
         return `
           <main id="active-chat-main" class="${mobileCls} absolute inset-0 md:relative md:inset-auto flex-1 flex flex-col h-full min-h-0 min-w-0 ${isPrivateMode ? 'private-chat-box' : 'bg-[#FFFFFF] dark:bg-[#000000]'} ${ui.typingRhythm === 'calm' ? 'rhythm-calm-chat' : ''} overflow-hidden transition-colors duration-500">
             <!-- Compact Clean White & Black Upper Shelf -->
-            <header id="active-chat-header" data-chat-id="${escapeHtml(chat.id)}" style="padding-top:max(0.6rem, env(safe-area-inset-top)); transform:translateZ(0);" class="shrink-0 relative z-20 pl-1.5 pr-3 sm:px-4 pb-2.5 flex items-center justify-between gap-2 bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF]">
+            <header id="active-chat-header" data-chat-id="${escapeHtml(chat.id)}" style="padding-top:max(0.6rem, env(safe-area-inset-top)); transform:translateZ(0);" class="${ui.inChatSearchOpen ? 'shrink-0 relative' : 'absolute top-0 inset-x-0'} z-20 pl-1.5 pr-3 sm:px-4 pb-5 flex items-center justify-between gap-2 shavlo-misty-top text-[#000000] dark:text-[#FFFFFF]">
               <div class="flex items-center gap-1 min-w-0">
-                <button data-action="mobile-back" title="Back" class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center transition bg-transparent backdrop-blur-sm text-ink dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] border border-black/[0.12] dark:border-white/[0.22]">
+                <button data-action="mobile-back" title="Back" class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center transition bg-transparent text-[#000000] dark:text-[#FFFFFF] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] active:scale-90">
                   ${icon('back', 'w-5 h-5')}
                 </button>
                 <button data-action="open-modal" data-modal="contactMenu" title="Contact info, search &amp; options" class="flex items-center gap-2 min-w-0 text-left rounded-full pl-0.5 pr-1.5 py-1.5 hover:opacity-80 transition overflow-visible">
@@ -12968,15 +13090,23 @@
                   </div>
                 </button>
               </div>
-              <div class="shrink-0 flex items-center gap-3.5">
-                <button type="button" data-action="start-call" data-type="video" title="Video Call" class="p-1 flex items-center justify-center text-ink dark:text-white hover:opacity-70 active:scale-90 transition">
-                  ${icon('video', 'w-[21px] h-[21px]')}
-                </button>
-                <button type="button" data-action="start-call" data-type="voice" title="Audio Call" class="p-1 flex items-center justify-center text-ink dark:text-white hover:opacity-70 active:scale-90 transition">
-                  ${icon('calls', 'w-[20px] h-[20px]')}
+              <div class="shrink-0 flex items-center gap-1.5">
+                ${ui.chatCallShelfOpen ? `
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="start-call" data-type="video" title="Video Call" aria-label="Video Call" class="w-9 h-9 rounded-full bg-[#FFFFFF]/80 dark:bg-[#000000]/75 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.16] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.18)] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] hover:scale-105 active:scale-90 transition">
+                      <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="14.5" height="12" rx="3.5"/><path d="M17.5 10.1l3.6-2.3a1 1 0 0 1 1.5.85v6.7a1 1 0 0 1-1.5.85l-3.6-2.3v-3.8z"/></svg>
+                    </button>
+                    <button type="button" data-action="start-call" data-type="voice" title="Audio Call" aria-label="Audio Call" class="w-9 h-9 rounded-full bg-[#FFFFFF]/80 dark:bg-[#000000]/75 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.16] shadow-[0_6px_18px_-6px_rgba(0,0,0,0.18)] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] hover:scale-105 active:scale-90 transition">
+                      <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 15.8l-3.2-.4a1.8 1.8 0 0 0-1.6.5l-1.5 1.5a14.4 14.4 0 0 1-7.6-7.6l1.5-1.5a1.8 1.8 0 0 0 .5-1.6l-.4-3.2A1.8 1.8 0 0 0 6.4 2H3.8A1.8 1.8 0 0 0 2 3.9 18.2 18.2 0 0 0 20.1 22a1.8 1.8 0 0 0 1.9-1.8v-2.6a1.8 1.8 0 0 0-1.5-1.8z"/></svg>
+                    </button>
+                  </div>
+                ` : ''}
+                <button type="button" data-action="toggle-chat-call-shelf" title="Call options" aria-label="Call options" class="w-9 h-9 rounded-full flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] hover:bg-black/[0.06] dark:hover:bg-white/[0.1] active:scale-90 transition">
+                  <svg class="w-[23px] h-[23px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3.5" y1="8.5" x2="20.5" y2="8.5"/><line x1="10.5" y1="15.5" x2="20.5" y2="15.5"/></svg>
                 </button>
               </div>
             </header>
+            ${ui.chatCallShelfOpen ? '<div class="fixed inset-0 z-10" data-action="close-chat-call-shelf"></div>' : ''}
 
             ${ui.inChatSearchOpen ? `
               <div data-smart-search="message-feed" class="smart-search-wrap shrink-0 relative z-20 px-4 sm:px-6 py-2 border-b border-black/[0.08] dark:border-white/[0.08] bg-[#FFFFFF]/95 dark:bg-[#111116]/95 flex items-center gap-2">
@@ -12986,7 +13116,7 @@
             ` : ''}
 
             <!-- Messages Feed -->
-            <div id="message-feed" data-scroll-host="message-feed" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 pt-3 pb-28 space-y-2 ${ui.shoulderVeil ? 'shoulder-veil-on' : ''} ${isPrivateMode ? 'private-chat-box' : (state.wallpaper === 'custom' ? 'bg-cover bg-center' : ((state.wallpaper || 'clean') === 'clean' ? 'bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white' : 'wp-' + state.wallpaper))}" ${!isPrivateMode && state.wallpaper === 'custom' && state.customWallpaperUrl ? `style="background-image:url('${safeImgUrl(state.customWallpaperUrl)}')"` : ''}>
+            <div id="message-feed" data-scroll-host="message-feed" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 ${ui.inChatSearchOpen ? 'pt-3' : ''} pb-28 space-y-2 ${ui.shoulderVeil ? 'shoulder-veil-on' : ''} ${isPrivateMode ? 'private-chat-box' : (state.wallpaper === 'custom' ? 'bg-cover bg-center' : ((state.wallpaper || 'clean') === 'clean' ? 'bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white' : 'wp-' + state.wallpaper))}" style="${ui.inChatSearchOpen ? '' : 'padding-top:calc(max(0.6rem, env(safe-area-inset-top)) + 70px);'}${!isPrivateMode && state.wallpaper === 'custom' && state.customWallpaperUrl ? `background-image:url('${safeImgUrl(state.customWallpaperUrl)}');` : ''}">
               <div class="flex justify-center pb-2.5">
                 ${isPrivateMode ? `
                   <div class="flex flex-col items-center gap-2 py-2">
@@ -12996,7 +13126,7 @@
                   </div>
                 ` : `
 ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `<button type="button" data-action="load-older-msgs" data-id="${chat.id}" class="mr-2 px-3 py-1 rounded-full bg-white/15 text-[11px] font-semibold text-white hover:opacity-80 transition">${roomOlderLoading[chat.id] ? 'Loading...' : 'Load older'}</button>` : ''}
-                                    <span class="px-3.5 py-1 rounded-full bg-black/[0.06] dark:bg-white/12 border border-black/[0.08] dark:border-white/15 backdrop-blur-md text-[11px] font-semibold text-ink/75 dark:text-white/85 tracking-tight">Today</span>
+                                    <span class="px-3.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.08] border-0 backdrop-blur-md text-[11px] font-semibold text-black/55 dark:text-white/60 tracking-tight">Today</span>
                 `}
               </div>
               ${(() => {
@@ -13028,9 +13158,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             </div>
 
             <!-- Seamless Floating Composer Shelf (lifted slightly, borderless, merged into chat) -->
-            <div id="composer-dock" style="padding-bottom:${ui.attachMenuOpen ? '0px' : 'max(1.75rem, env(safe-area-inset-bottom))'}; transform:translateZ(0);" class="absolute bottom-0 inset-x-0 z-20 ${ui.attachMenuOpen ? 'px-0' : 'px-3.5 sm:px-6'} pt-1 bg-transparent pointer-events-none">
-
-              <div class="pointer-events-auto ${ui.attachMenuOpen ? 'space-y-2.5' : ''}">
+            <div id="composer-dock" style="padding-bottom:${ui.attachMenuOpen ? '0px' : 'max(1.75rem, env(safe-area-inset-bottom))'}; transform:translateZ(0);" class="absolute bottom-0 inset-x-0 z-20 ${ui.attachMenuOpen ? 'px-0' : 'px-3.5 sm:px-6'} pt-4 bg-transparent pointer-events-none">
+              <div class="absolute inset-x-0 bottom-0 h-24 pointer-events-none shavlo-misty-bottom" aria-hidden="true"></div>
+              <div class="relative z-10 pointer-events-auto ${ui.attachMenuOpen ? 'space-y-2.5' : ''}">
               <div class="${ui.attachMenuOpen ? 'px-3.5 sm:px-6' : ''}">
               ${ui.sketchActive ? `
                 <div class="relative z-30 flex flex-col items-end gap-2.5 mb-2.5 pointer-events-auto">
@@ -13140,7 +13270,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                     </div>
                     <span class="text-[13.5px] font-semibold tabular-nums text-[#000000] dark:text-white shrink-0 pr-1">${escapeHtml(ui.pendingVoiceDraft.duration || '0:01')}</span>
                   </div>
-                  <button type="button" id="voice-draft-send-btn" data-action="send-voice-draft" title="Tap to send • Hold to schedule" class="w-12 h-12 rounded-full bg-gradient-to-br from-[#4D96FF] to-[#2B73E8] text-white flex items-center justify-center shrink-0 shadow-[0_6px_18px_-4px_rgba(63,137,246,0.55)] active:scale-90 transition">
+                  <button type="button" id="voice-draft-send-btn" data-action="send-voice-draft" title="Tap to send • Hold to schedule" class="w-12 h-12 rounded-full bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000] flex items-center justify-center shrink-0 active:scale-90 transition">
                     <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
                   </button>
                 </div>
@@ -13170,7 +13300,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                             <svg id="plus-ring-dotted" class="ring-second-layer ring-second-dotted ${showDotNow ? 'opacity-100' : 'opacity-0 pointer-events-none'}" viewBox="0 0 64 64" aria-hidden="true">
                               <circle cx="32" cy="32" r="30.4" fill="none" stroke="#C6A76D" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.2 6.2"/>
                             </svg>
-                            <button id="chat-plus-btn" type="button" data-action="toggle-attach" title="Tap for menu • Double-tap for timer" class="${ui.attachMenuOpen ? 'bg-[#3F89F6] text-white' : 'bg-white/95 dark:bg-[#17171D]/95 text-ink dark:text-white border border-black/[0.08] dark:border-white/[0.1]'} w-10 h-10 rounded-full flex items-center justify-center shadow-sm select-none">
+                            <button id="chat-plus-btn" type="button" data-action="toggle-attach" title="Tap for menu • Double-tap for timer" class="${ui.attachMenuOpen ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'bg-black/[0.045] dark:bg-white/[0.085] backdrop-blur-xl text-[#000000] dark:text-[#FFFFFF] border-0'} w-10 h-10 rounded-full flex items-center justify-center select-none transition">
                               ${icon(ui.attachMenuOpen ? 'close' : 'plus', 'w-[18px] h-[18px]')}
                             </button>
                           </span>
@@ -13178,12 +13308,12 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       `;
                     })()}
                   </div>
-                  <div id="composer-pill" class="bg-[#F1F2F6]/95 dark:bg-[#22232B]/95 border-0 focus-within:ring-0 focus-within:outline-none backdrop-blur-xl ${ui.typingRhythm === 'fast' ? 'rhythm-fast-glass' : (ui.typingRhythm === 'calm' ? 'rhythm-calm-glass' : '')} flex-1 min-w-0 h-12 rounded-full pl-4 pr-1.5 flex items-center gap-1 shadow-sm dark:shadow-none transition">
-                    <input id="message-input" type="text" enterkeyhint="send" value="${escapeHtml((ui.draftsByChat && ui.draftsByChat[chat.id]) || '')}" autocomplete="off" placeholder="${isPrivateMode ? 'Private message...' : 'Message...'}" class="w-full min-w-0 h-full bg-transparent text-[15.5px] font-medium tracking-[-0.015em] text-ink dark:text-white placeholder:text-zinc-400 dark:placeholder:text-white/45 focus:outline-none" />
-                    <button id="chat-mic-btn" type="button" data-action="start-voice" title="Tap to record voice" style="touch-action: none;" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-ink/75 dark:text-white/85 hover:text-ink dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition">
+                  <div id="composer-pill" class="bg-black/[0.045] dark:bg-white/[0.085] border-0 focus-within:ring-0 focus-within:outline-none backdrop-blur-xl ${ui.typingRhythm === 'fast' ? 'rhythm-fast-glass' : (ui.typingRhythm === 'calm' ? 'rhythm-calm-glass' : '')} flex-1 min-w-0 h-12 rounded-full pl-4 pr-1.5 flex items-center gap-1 transition">
+                    <input id="message-input" type="text" enterkeyhint="send" value="${escapeHtml((ui.draftsByChat && ui.draftsByChat[chat.id]) || '')}" autocomplete="off" placeholder="${isPrivateMode ? 'Private message...' : 'Message...'}" class="w-full min-w-0 h-full bg-transparent text-[15.5px] font-medium tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none" />
+                    <button id="chat-mic-btn" type="button" data-action="start-voice" title="Tap to record voice" style="touch-action: none;" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-black/75 dark:text-white/80 hover:text-[#000000] dark:hover:text-[#FFFFFF] hover:bg-black/5 dark:hover:bg-white/10 active:scale-90 transition">
                       ${icon('mic', 'w-[20px] h-[20px]')}
                     </button>
-                    <button id="chat-send-btn" type="button" data-action="send-chat-now" title="Tap to send • Hold to schedule" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault()" class="hidden w-9 h-9 rounded-full bg-gradient-to-br from-[#4D96FF] to-[#2B73E8] text-white flex items-center justify-center shadow-[0_4px_12px_-3px_rgba(63,137,246,0.55)] shrink-0 antialiased active:scale-90 transition-transform duration-150">
+                    <button id="chat-send-btn" type="button" data-action="send-chat-now" title="Tap to send • Hold to schedule" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault()" class="hidden w-9 h-9 rounded-full bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000] flex items-center justify-center shrink-0 antialiased active:scale-90 transition-transform duration-150">
                       <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
                     </button>
                   </div>
@@ -13423,40 +13553,40 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const srcInner = document.querySelector(`[data-msg-bubble="${msg.id}"] [data-bubble-inner]`);
         const bubbleCloneHtml = srcInner
           ? `<div data-msg-menu-wrap class="${srcInner.className}" style="max-width:84vw; width:fit-content;">${srcInner.innerHTML}</div>`
-          : `<div data-msg-menu-wrap class="px-4 py-2.5 rounded-[20px] ${isMe ? 'bg-[#3F89F6] text-white' : 'bg-[#F1F2F6] dark:bg-[#272830] text-ink dark:text-[#F3F4F6]'} text-[14.5px]">${escapeHtml(msg.text || msg.type || 'Message')}</div>`;
+          : `<div data-msg-menu-wrap class="px-4 py-2.5 rounded-[20px] ${isMe ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'bg-black/[0.045] dark:bg-white/[0.085] backdrop-blur-xl text-[#000000] dark:text-[#FFFFFF]'} text-[14.5px]">${escapeHtml(msg.text || msg.type || 'Message')}</div>`;
         const portal = document.createElement('div');
         portal.id = 'msg-menu-portal';
-        portal.className = 'fixed inset-0 z-[60] bg-black/45 backdrop-blur-xl flex flex-col justify-center px-5 sm:px-8 overflow-y-auto py-8 animate-fade';
+        portal.className = 'fixed inset-0 z-[60] bg-white/35 dark:bg-white/10 backdrop-blur-2xl flex flex-col justify-center px-5 sm:px-8 overflow-y-auto py-8 animate-fade';
         portal.innerHTML = `
           <div class="w-full max-w-md mx-auto flex flex-col ${isMe ? 'items-end' : 'items-start'} gap-2.5">
-            <div data-msg-menu-wrap class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/92 dark:bg-[#1C1D22]/92 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.14] shadow-[0_14px_34px_-8px_rgba(0,0,0,0.5)] whitespace-nowrap">
+            <div data-msg-menu-wrap style="background:linear-gradient(180deg,rgba(255,255,255,0.96) 0%,rgba(255,255,255,0.84) 100%); box-shadow:0 18px 42px -10px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,1);" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full backdrop-blur-2xl border border-white/90 text-[#000000] whitespace-nowrap">
               ${['❤️', '😂', '😮', '😢', '😡', '👍'].map(em => `
-                <button type="button" data-action="msg-ctx-react" data-id="${msg.id}" data-emoji="${em}" class="w-8 h-8 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.14] text-[20px] flex items-center justify-center transition hover:scale-115 active:scale-95">${em}</button>
+                <button type="button" data-action="msg-ctx-react" data-id="${msg.id}" data-emoji="${em}" class="w-8 h-8 rounded-full hover:bg-black/[0.07] text-[20px] flex items-center justify-center transition hover:scale-115 active:scale-95">${em}</button>
               `).join('')}
-              <button type="button" data-action="msg-ctx-react" data-id="${msg.id}" data-emoji="🙏" title="More" class="w-8 h-8 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.14] text-ink/70 dark:text-white/75 flex items-center justify-center transition active:scale-95">
+              <button type="button" data-action="msg-ctx-react" data-id="${msg.id}" data-emoji="🙏" title="More" class="w-8 h-8 rounded-full hover:bg-black/[0.07] text-[#000000]/70 flex items-center justify-center transition active:scale-95">
                 ${icon('plus', 'w-4 h-4')}
               </button>
             </div>
             ${bubbleCloneHtml}
-            <div data-msg-menu-wrap class="w-[220px] p-1.5 rounded-[24px] bg-white/92 dark:bg-[#242529]/90 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.14] shadow-[0_24px_54px_-10px_rgba(0,0,0,0.58)] flex flex-col gap-0.5 text-ink dark:text-white">
-              <div class="px-3.5 pt-1.5 pb-1 text-[11px] font-medium text-muted dark:text-white/55 tabular-nums">${escapeHtml(msg.time || '')}</div>
-              <button type="button" data-action="msg-ctx-reply" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.12] flex items-center gap-3.5 transition">
+            <div data-msg-menu-wrap style="background:linear-gradient(180deg,rgba(255,255,255,0.96) 0%,rgba(255,255,255,0.86) 100%); box-shadow:0 24px 56px -12px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,1);" class="w-[224px] p-1.5 rounded-[24px] backdrop-blur-2xl border border-white/90 flex flex-col gap-0.5 text-[#000000]">
+              <div class="px-3.5 pt-1.5 pb-1 text-[11px] font-semibold text-black/45 tabular-nums">${escapeHtml(msg.time || '')}</div>
+              <button type="button" data-action="msg-ctx-reply" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-semibold text-[#000000] hover:bg-black/[0.06] flex items-center gap-3.5 transition">
                 ${icon('reply', 'w-[18px] h-[18px] opacity-85')}<span>Reply</span>
               </button>
               ${msg.type === 'text' ? `
-                <button type="button" data-action="msg-ctx-forward" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.12] flex items-center gap-3.5 transition">
+                <button type="button" data-action="msg-ctx-forward" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-semibold text-[#000000] hover:bg-black/[0.06] flex items-center gap-3.5 transition">
                   ${icon('forward', 'w-[18px] h-[18px] opacity-85')}<span>Forward</span>
                 </button>
-                <button type="button" data-action="msg-ctx-copy" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.12] flex items-center gap-3.5 transition">
+                <button type="button" data-action="msg-ctx-copy" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-semibold text-[#000000] hover:bg-black/[0.06] flex items-center gap-3.5 transition">
                   ${icon('copy', 'w-[18px] h-[18px] opacity-85')}<span>Copy</span>
                 </button>
               ` : ''}
               ${(msg.type === 'text' && isMe) ? `
-                <button type="button" data-action="msg-ctx-edit" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-medium hover:bg-black/[0.06] dark:hover:bg-white/[0.12] flex items-center gap-3.5 transition">
+                <button type="button" data-action="msg-ctx-edit" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-semibold text-[#000000] hover:bg-black/[0.06] flex items-center gap-3.5 transition">
                   ${icon('edit', 'w-[18px] h-[18px] opacity-85')}<span>Edit</span>
                 </button>
               ` : ''}
-              <button type="button" data-action="msg-ctx-delete" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 flex items-center gap-3.5 transition">
+              <button type="button" data-action="msg-ctx-delete" data-id="${msg.id}" class="w-full px-3.5 py-2.5 rounded-[15px] text-left text-[15px] font-semibold text-rose-600 hover:bg-rose-500/12 flex items-center gap-3.5 transition">
                 ${icon('trash', 'w-[18px] h-[18px]')}<span>Delete</span>
               </button>
             </div>
@@ -13470,11 +13600,11 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const isMe = msg.sender === 'me';
         const hasReply = Boolean(msg.replyTo);
         const cls = isMe
-          ? `bg-[#3F89F6] text-white shadow-[0_2px_10px_-4px_rgba(63,137,246,0.3)] rounded-[20px] rounded-tr-[4px]`
-          : `bg-[#F1F2F6] dark:bg-[#272830] text-ink dark:text-[#F3F4F6] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.08)] dark:shadow-none rounded-[20px] rounded-tl-[4px]`;
+          ? `bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000] rounded-[20px] rounded-tr-[4px]`
+          : `bg-black/[0.045] dark:bg-white/[0.085] backdrop-blur-xl text-[#000000] dark:text-[#FFFFFF] rounded-[20px] rounded-tl-[4px]`;
 
         const metaHtml = `
-          <span class="inline-flex items-center gap-1 text-[10px] font-medium tabular-nums tracking-[-0.01em] leading-none select-none ${isMe ? 'text-white/80' : 'text-zinc-500 dark:text-white/55'}">
+          <span class="inline-flex items-center gap-1 text-[10px] font-medium tabular-nums tracking-[-0.01em] leading-none select-none ${isMe ? 'text-white/65 dark:text-black/60' : 'text-black/45 dark:text-white/45'}">
             ${msg.edited ? '<span class="italic">edited</span>' : ''}
             <span>${escapeHtml(msg.time)}</span>
             ${isMe ? renderTicks(msg.status, true) : ''}
@@ -13844,7 +13974,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                     <div class="text-[13px] font-bold text-ink dark:text-white">Hidden secret chats (${secretChats.length})</div>
                   </div>
                   ${secretChats.length === 0 ? `
-                    <p class="text-[12.5px] text-muted">Double-tap any chat in Chats (or double-tap a chat header) to hide it here.</p>
+                    <p class="text-[12.5px] text-muted">Double-tap any chat in Chats to hide it here.</p>
                   ` : secretChats.map(sc => `
                     <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-surface dark:bg-zinc-900">
                       <button type="button" data-action="open-peer-chat" data-room="${sc.id}" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
@@ -15079,93 +15209,112 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const list = allVideos;
         const savedMap = (state && state.savedSocialIds) || {};
         return `
-          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#000000] text-white overflow-hidden">
-            <!-- Top Shelf: Centered Scroll + Right + Upload Icon (Auto-hides on scroll) -->
-            <header id="scroll-tab-header" style="padding-top:max(0.85rem, env(safe-area-inset-top)); transition:transform 240ms cubic-bezier(0.22,1,0.36,1), opacity 200ms ease;" class="absolute top-0 inset-x-0 z-20 px-4 sm:px-6 pb-4 flex items-center justify-between pointer-events-none bg-gradient-to-b from-black/75 via-black/30 to-transparent">
-              <button type="button" id="st-top-mute-btn" onclick="stToggleTopMute(this, event)" title="Mute / Unmute" aria-label="Mute / Unmute" class="pointer-events-auto w-9 h-9 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center hover:bg-white/25 active:scale-95 transition">
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#000000] text-[#FFFFFF] overflow-hidden">
+            <!-- Top Pure Monochrome Glass Header -->
+            <header id="scroll-tab-header" style="padding-top:max(0.85rem, env(safe-area-inset-top)); transition:transform 240ms cubic-bezier(0.22,1,0.36,1), opacity 200ms ease;" class="absolute top-0 inset-x-0 z-20 px-4 sm:px-6 pb-4 flex items-center justify-between pointer-events-none bg-gradient-to-b from-black/70 via-black/25 to-transparent">
+              <button type="button" id="st-top-mute-btn" onclick="stToggleTopMute(this, event)" title="Mute / Unmute" aria-label="Mute / Unmute" class="pointer-events-auto w-9 h-9 rounded-full bg-black/50 backdrop-blur-xl border border-white/15 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition">
                 ${Boolean(window._shavloReelsMuted)
-                  ? '<svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
-                  : '<svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'}
+                  ? '<svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+                  : '<svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'}
               </button>
-              <h1 class="title-display text-[19px] font-bold tracking-[-0.02em] text-white pointer-events-auto">Scroll</h1>
-              <button type="button" data-action="open-reel-composer" title="Upload Reel" aria-label="Upload Reel" class="pointer-events-auto w-9 h-9 rounded-full bg-white/15 backdrop-blur-md text-white flex items-center justify-center hover:bg-white/25 active:scale-95 transition">
-                ${icon('plus', 'w-5 h-5')}
+              <h1 class="title-display text-[19px] font-extrabold tracking-[-0.025em] text-white pointer-events-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">Scroll</h1>
+              <button type="button" data-action="open-reel-composer" title="Upload Reel" aria-label="Upload Reel" class="pointer-events-auto w-9 h-9 rounded-full bg-white text-[#000000] flex items-center justify-center shadow-lg hover:bg-white/90 active:scale-95 transition">
+                ${icon('plus', 'w-[19px] h-[19px]')}
               </button>
             </header>
 
             <div id="scroll-tab-snap" style="overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;" class="flex-1 min-h-0 overflow-y-auto snap-y snap-mandatory no-scrollbar">
               ${list.length === 0 ? `
-                <div class="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-3">
-                  <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center">${icon('scroll', 'w-6 h-6')}</div>
-                  <div class="text-[17px] font-extrabold">No Reels yet</div>
-                  <p class="text-[13.5px] text-white/65 max-w-[250px]">Tap + in the top right to upload a video to Scroll.</p>
-                  <button type="button" data-action="open-reel-composer" class="h-10 px-5 rounded-full bg-[#1D9BF0] text-white text-[13.5px] font-bold active:scale-95 transition">+ Upload Video</button>
+                <div class="h-full w-full flex flex-col items-center justify-center p-6 text-center space-y-3.5">
+                  <div class="w-14 h-14 rounded-full bg-white/10 border border-white/15 flex items-center justify-center">${icon('scroll', 'w-6 h-6')}</div>
+                  <div class="text-[18px] font-extrabold tracking-[-0.02em]">No Reels yet</div>
+                  <p class="text-[13.5px] text-white/60 max-w-[250px]">Tap + in the top right to share a video to Scroll.</p>
+                  <button type="button" data-action="open-reel-composer" class="h-10 px-5 rounded-full bg-[#FFFFFF] text-[#000000] text-[13.5px] font-extrabold active:scale-95 transition">+ Upload Video</button>
                 </div>
               ` : list.map((r, sIdx) => {
                 const comments = Array.isArray(r.comments) ? r.comments : [];
                 const isSaved = Boolean(savedMap[r.id]);
                 const repostCount = Math.max(Number(r.reposts || 0), Array.isArray(r.repostedBy) ? r.repostedBy.length : 0);
                 const isRepostedByMe = Boolean(r.repostedByMe || (Array.isArray(r.repostedBy) && r.repostedBy.includes(activeVaultId)));
+                const isFollowing = Boolean(state && state.followingIds && state.followingIds[r.authorId || r.authorName || 'creator']);
                 const handle = formatUserHandle(r.authorName || 'creator', r.authorId || r.id);
                 return `
-                  <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-black flex flex-col overflow-hidden">
-                    <div data-vid-stage data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-black overflow-hidden cursor-pointer select-none">
+                  <section data-st-slide="${sIdx}" class="relative w-full h-full snap-start snap-always bg-[#000000] flex flex-col overflow-hidden">
+                    <div data-vid-stage data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-[#000000] overflow-hidden cursor-pointer select-none">
                       <video data-st-video ${sIdx < 3 ? `src="${escapeHtml(r.videoUrl)}" preload="auto"` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata"`} ${sIdx === 0 ? 'autoplay' : ''} loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; min-width:100%; min-height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translate3d(0,0,0) scale(1.012);" onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const s=this.closest('[data-st-slide]'); if(!s) return; const bar=s.querySelector('[data-st-bar]'); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <span class="w-9 h-9 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
+                        <span class="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin"></span>
                       </div>
                       <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
                         <div class="relative flex items-center justify-center">
                           <span data-mute-ring style="opacity:0; transform:scale(0.8);" class="absolute w-[58px] h-[58px] rounded-full border-2 border-white/65"></span>
-                          <span data-mute-core style="opacity:0; transform:scale(0.8); transition:opacity 180ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="w-[54px] h-[54px] rounded-full bg-black/55 backdrop-blur-xl text-white flex items-center justify-center"></span>
+                          <span data-mute-core style="opacity:0; transform:scale(0.8); transition:opacity 180ms ease, transform 220ms cubic-bezier(0.22,1,0.36,1);" class="w-[54px] h-[54px] rounded-full bg-black/60 backdrop-blur-xl text-white flex items-center justify-center"></span>
                         </div>
                       </div>
-                      <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 55%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-44"></div>
-                      <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-3 space-y-2">
+
+                      <!-- Bottom Gradient Scrim -->
+                      <div style="background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.48) 52%, rgba(0,0,0,0) 100%);" class="pointer-events-none absolute inset-x-0 bottom-0 h-52"></div>
+
+                      <!-- Right Vertical Action Rail (1-Tap Pure Monochrome) -->
+                      <div class="pointer-events-auto absolute right-3 bottom-4 z-20 flex flex-col items-center gap-4">
+                        <button type="button" data-action="like-reel" data-action-like-mirror data-id="${escapeHtml(r.id)}" title="Like" class="flex flex-col items-center gap-1 active:scale-90 transition ${r.likedByMe ? 'text-white' : 'text-white/95'}">
+                          <span class="w-10 h-10 rounded-full ${r.likedByMe ? 'bg-white text-[#000000]' : 'bg-black/45 backdrop-blur-md border border-white/15 text-white'} flex items-center justify-center shadow-lg transition">
+                            <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                          </span>
+                          <span data-reel-like-cnt class="text-[11px] font-bold tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">${Number(r.likes || 0)}</span>
+                        </button>
+                        <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" title="Comment" class="flex flex-col items-center gap-1 text-white active:scale-90 transition">
+                          <span class="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center shadow-lg">
+                            <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                          </span>
+                          <span class="text-[11px] font-bold tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">${comments.length}</span>
+                        </button>
+                        <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" title="Repost" class="flex flex-col items-center gap-1 text-white active:scale-90 transition">
+                          <span class="w-10 h-10 rounded-full ${isRepostedByMe ? 'bg-white text-[#000000]' : 'bg-black/45 backdrop-blur-md border border-white/15 text-white'} flex items-center justify-center shadow-lg transition">
+                            <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                          </span>
+                          <span class="text-[11px] font-bold tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">${repostCount}</span>
+                        </button>
+                        <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" title="Save" class="flex flex-col items-center gap-1 text-white active:scale-90 transition">
+                          <span class="w-10 h-10 rounded-full ${isSaved ? 'bg-white text-[#000000]' : 'bg-black/45 backdrop-blur-md border border-white/15 text-white'} flex items-center justify-center shadow-lg transition">
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                          </span>
+                        </button>
+                        <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" title="Share" class="flex flex-col items-center gap-1 text-white active:scale-90 transition">
+                          <span class="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center shadow-lg">
+                            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                          </span>
+                        </button>
+                      </div>
+
+                      <!-- Bottom-Left Creator & Caption -->
+                      <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 pl-4 pr-16 pb-4 space-y-2">
                         <div class="pointer-events-auto flex items-center gap-2.5">
-                          <button type="button" data-action="open-user-profile" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2 min-w-0 text-left">
-                            ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-11 h-11 text-[16px] shrink-0', 'bg-zinc-800 text-white')}
-                            <span class="text-[15px] font-bold tracking-[-0.01em] text-white truncate">${escapeHtml(r.authorName || 'Creator')}</span>
-                            <svg class="w-4 h-4 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                          <button type="button" data-action="open-user-profile" data-target="${escapeHtml(r.authorId || 'self')}" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-2.5 min-w-0 text-left active:scale-95 transition">
+                            <span class="w-10 h-10 rounded-full overflow-hidden ring-1 ring-white/25 shrink-0">
+                              ${renderAvatar(r.avatarText || getInitial(r.authorName || 'S'), r.avatarUrl || '', 'w-10 h-10 text-[15px] font-bold', 'bg-zinc-900 text-white')}
+                            </span>
+                            <span class="min-w-0">
+                              <span class="flex items-center gap-1">
+                                <span class="text-[15px] font-extrabold tracking-[-0.015em] text-white truncate">${escapeHtml(r.authorName || 'Creator')}</span>
+                                <svg class="w-3.5 h-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                              </span>
+                              <span class="block text-[12px] font-medium text-white/65 truncate">${escapeHtml(handle)}</span>
+                            </span>
                           </button>
-                          <button type="button" data-action="toggle-follow-creator" data-follow-variant="video" data-id="${escapeHtml(r.authorId || r.authorName || 'creator')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-7 px-3.5 rounded-full ${Boolean(state && state.followingIds && state.followingIds[r.authorId || r.authorName || 'creator']) ? 'bg-white/15 border border-white/25 text-white' : 'border border-white/40 text-white hover:bg-white/10'} text-[12.5px] font-semibold shrink-0 active:scale-95 transition">${Boolean(state && state.followingIds && state.followingIds[r.authorId || r.authorName || 'creator']) ? 'Following' : 'Follow'}</button>
-                          <div data-reel-shelf-wrap class="relative shrink-0 ml-auto w-12 h-12 flex items-end justify-end">
-                            <div data-reel-shelf-pill data-reel-shelf-menu style="transition:all 260ms cubic-bezier(0.22,1,0.36,1);" class="absolute bottom-0 right-0 z-40 rounded-full bg-black/50 backdrop-blur-2xl border border-white/25 text-white shadow-2xl flex flex-col items-center overflow-hidden w-12 h-12 justify-center">
-                              <div data-reel-shelf-items class="hidden flex-col items-center gap-3 pt-3 pb-1.5">
-                                <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Watch on shavlo')}" title="Share" class="w-10 h-10 rounded-full text-white hover:bg-white/10 flex items-center justify-center active:scale-90 transition">
-                                  <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                                </button>
-                                <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" title="Save" class="w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition ${isSaved ? 'bg-white text-black' : 'text-white hover:bg-white/10'}">
-                                  <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                                </button>
-                                <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" title="Repost" class="w-10 py-1 rounded-full flex flex-col items-center justify-center active:scale-90 transition ${isRepostedByMe ? 'bg-white text-black' : 'text-white hover:bg-white/10'}">
-                                  <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-                                  <span class="text-[10px] font-bold leading-none mt-1 tabular-nums">${repostCount}</span>
-                                </button>
-                                <button type="button" data-action="open-video-reply" data-id="${escapeHtml(r.id)}" title="Comment" class="w-10 py-1 rounded-full text-white hover:bg-white/10 flex flex-col items-center justify-center active:scale-90 transition">
-                                  <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                                  <span class="text-[10px] font-bold leading-none mt-1 tabular-nums">${comments.length}</span>
-                                </button>
-                              </div>
-                              <button type="button" data-reel-shelf-trigger data-action-like-mirror data-id="${escapeHtml(r.id)}" onclick="window._shavloToggleReelShelf && window._shavloToggleReelShelf(this, event)" title="Like &amp; Actions" aria-label="Like and Actions" class="w-11 h-11 shrink-0 rounded-full flex flex-col items-center justify-center active:scale-90 transition ${r.likedByMe ? 'bg-white text-black' : 'text-white'}">
-                                <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                                <span data-reel-like-cnt class="text-[10px] font-bold leading-none mt-0.5 tabular-nums">${Number(r.likes || 0)}</span>
-                              </button>
-                            </div>
-                          </div>
+                          <button type="button" data-action="toggle-follow-creator" data-follow-variant="video" data-id="${escapeHtml(r.authorId || r.authorName || 'creator')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="h-7 px-3.5 rounded-full ${isFollowing ? 'bg-white/15 border border-white/25 text-white' : 'bg-[#FFFFFF] text-[#000000]'} text-[12px] font-extrabold shrink-0 active:scale-95 transition">${isFollowing ? 'Following' : 'Follow'}</button>
                         </div>
-
-                        ${r.caption ? `<p class="pointer-events-auto text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-white/95 line-clamp-2">${escapeHtml(r.caption)}</p>` : ''}
+                        ${r.caption ? `<p class="pointer-events-auto text-[14.5px] font-normal leading-[1.35] tracking-[-0.01em] text-white/95 line-clamp-2">${escapeHtml(r.caption)}</p>` : ''}
                       </div>
                     </div>
 
-                    <div class="relative z-10 shrink-0 w-full bg-black">
-                      <div class="w-full h-[2.5px] bg-white/20 relative overflow-visible">
-                        <div data-st-bar style="transform:scaleX(0); transform-origin:left; will-change:transform; background:linear-gradient(90deg, rgba(255,255,255,0.75), #FFFFFF); box-shadow:0 0 14px rgba(255,255,255,0.85), 0 4px 18px rgba(147,197,253,0.45);" class="w-full h-full"></div>
+                    <!-- Pure Monochrome Scrubber Bar -->
+                    <div class="relative z-10 shrink-0 w-full bg-[#000000]">
+                      <div class="w-full h-[2.5px] bg-white/20 relative overflow-hidden">
+                        <div data-st-bar style="transform:scaleX(0); transform-origin:left; will-change:transform; background:#FFFFFF;" class="w-full h-full"></div>
                       </div>
-                      <div style="height:16px; background:radial-gradient(ellipse at 35% 0%, rgba(255,255,255,0.16), rgba(59,130,246,0.08) 45%, transparent 80%);" class="pointer-events-none w-full"></div>
                     </div>
-                    <div style="height:max(4.15rem, calc(env(safe-area-inset-bottom) + 3.45rem));" class="shrink-0 w-full bg-black md:h-2"></div>
+                    <div style="height:max(4.15rem, calc(env(safe-area-inset-bottom) + 3.45rem));" class="shrink-0 w-full bg-[#000000] md:h-2"></div>
                   </section>
                 `;
               }).join('')}
@@ -15323,7 +15472,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const showFollowView = Boolean(ui.notifFollowReqsOpen);
         return `
           <div class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white overflow-hidden">
-            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/45 dark:bg-[#000000]/45 backdrop-blur-lg z-20">
+            <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
                 ${showFollowView ? `
                   <button type="button" data-action="toggle-notif-follow-reqs" title="Back to Notifications" aria-label="Back" class="w-9 h-9 rounded-full flex items-center justify-center text-ink dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
@@ -15542,7 +15691,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         });
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white overflow-hidden">
-            <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] z-20">
+            <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
               <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between gap-3">
                 <button type="button" data-action="nav" data-nav="calls" title="Back" class="w-9 h-9 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-ink dark:text-white flex items-center justify-center shrink-0 active:scale-95 transition">
                   ${icon('back', 'w-5 h-5')}
@@ -15626,7 +15775,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
       function renderSettingsPrivacyPage() {
         return `
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white overflow-hidden">
-            <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] z-20">
+            <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
               <div class="w-full max-w-4xl mx-auto px-4 sm:px-8 pb-3 flex items-center justify-between gap-3">
                 <button type="button" data-action="nav" data-nav="calls" title="Back" class="w-10 h-10 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-ink dark:text-white flex items-center justify-center shrink-0 active:scale-95 transition">
                   ${icon('back', 'w-5 h-5')}
@@ -18326,8 +18475,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                       ` : ''}
                       ${draft.videoUrl ? `
                         <div data-action="open-media-editor" data-kind="video" data-target="social" class="mt-3 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black aspect-[9/12] max-h-72 cursor-pointer group">
-                          <video src="${escapeHtml(draft.videoUrl)}" autoplay muted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full h-full object-cover pointer-events-none"></video>
+                          <video src="${escapeHtml(draft.videoUrl)}" autoplay muted loop playsinline webkit-playsinline preload="auto" disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full h-full object-cover pointer-events-none"></video>
                           <span class="pointer-events-none absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[12px] font-bold">Edit video</span>
+                          <span id="social-video-preupload-badge" class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[11px] font-semibold tabular-nums">${draft._preuploadCdnUrl ? '✓ Ready' : (draft._preuploadProgress ? `Preparing ${Math.round(draft._preuploadProgress)}%` : 'Ready')}</span>
                           <button type="button" data-action="clear-social-media" title="Remove video" aria-label="Remove video" class="z-20 absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/85 active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
                         </div>
                       ` : photosArr.length > 1 ? `
@@ -18377,7 +18527,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 </div>
 
                 <input id="social-photo-input" type="file" accept="image/*" multiple class="sr-only" />
-                <input id="social-media-input" type="file" accept="image/*,video/*" class="sr-only" />
+                <input id="social-media-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" class="sr-only" />
 
                 <div style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom));" class="shrink-0 bg-white dark:bg-[#000000]">
                   <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-1.5 text-[#3F89F6] text-[13.5px] font-semibold">
@@ -18422,27 +18572,28 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const pendingReqs = (net.requests || []).filter(r => r && r.toId === activeVaultId).length;
           const handle = formatUserHandle(u.name || 'shavlo', activeVaultId);
           root.innerHTML = `
-            <div data-action="close-modal-backdrop" class="fixed inset-0 z-[60] bg-transparent flex justify-start overflow-hidden">
-              <aside style="padding-top:max(1.25rem, env(safe-area-inset-top)); padding-bottom:max(1.5rem, env(safe-area-inset-bottom)); transition:transform 320ms cubic-bezier(0.22, 1, 0.36, 1);" class="animate-slide-left w-[78%] max-w-[305px] h-[100dvh] max-h-[100dvh] bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] border-r border-black/[0.07] dark:border-white/[0.1] flex flex-col overflow-hidden px-5">
-                <div class="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-5 pr-1 pb-4">
-                  <!-- Top X-Style Profile Header -->
-                  <div class="space-y-3 pt-1">
+            <div id="shavlo-floating-shelf-backdrop" data-action="close-modal-backdrop" onclick="if(event.target===this && window.closeProfileShelfAnimated) window.closeProfileShelfAnimated();" style="transition:opacity 240ms cubic-bezier(0.16, 1, 0.3, 1); touch-action:manipulation;" class="animate-shelf-backdrop cursor-pointer fixed inset-0 z-[60] bg-black/55 dark:bg-black/68 backdrop-blur-[3px] flex justify-start overflow-hidden">
+              <aside id="shavlo-floating-shelf" style="top:max(0.75rem, env(safe-area-inset-top)); bottom:max(0.75rem, env(safe-area-inset-bottom)); left:0.75rem; transition:transform 340ms cubic-bezier(0.16, 1, 0.3, 1); will-change:transform;" class="animate-slide-left cursor-default fixed w-[80%] max-w-[300px] rounded-[28px] bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] border border-black/[0.08] dark:border-white/[0.15] shadow-2xl p-4 flex flex-col overflow-hidden">
+                <div class="flex-1 min-h-0 overflow-y-auto thin-scroll space-y-4 pr-0.5 pb-1">
+                  <!-- Top Pure Monochrome Profile Card -->
+                  <div class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#000000] border border-black/[0.1] dark:border-white/[0.16] space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                      <button type="button" data-action="open-modal" data-modal="igProfile" class="w-11 h-11 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/15 shrink-0 active:scale-95 transition">
-                        ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-11 h-11 text-[15px] font-bold', 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]')}
+                      <button type="button" data-action="open-modal" data-modal="igProfile" class="flex items-center gap-2.5 min-w-0 text-left active:scale-95 transition">
+                        <span class="w-11 h-11 rounded-full overflow-hidden ring-1 ring-black/10 dark:ring-white/20 shrink-0">
+                          ${renderAvatar(getInitial(u.name || 'Y'), u.avatarUrl || '', 'w-11 h-11 text-[15px] font-extrabold', 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]')}
+                        </span>
+                        <span class="min-w-0">
+                          <span class="block text-[15.5px] font-extrabold tracking-[-0.02em] truncate">${escapeHtml(u.name || 'Member')}</span>
+                          <span class="block text-[12.5px] font-medium text-[#687684] dark:text-white/60 truncate">${escapeHtml(handle)}</span>
+                        </span>
                       </button>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" data-action="open-friends-hub" title="Friend Requests &amp; Add Friends" class="relative w-9 h-9 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.09] text-[#000000] dark:text-[#FFFFFF] flex items-center justify-center active:scale-95 transition">
-                          <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="8.5" cy="7" r="4"/>
-                            <line x1="20" y1="8" x2="20" y2="14"/>
-                            <line x1="23" y1="11" x2="17" y2="11"/>
-                          </svg>
-                          ${pendingReqs > 0 ? `<span class="absolute top-0 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-[#1D9BF0] text-white text-[10px] font-extrabold leading-[16px] text-center tabular-nums">${pendingReqs > 9 ? '9+' : pendingReqs}</span>` : ''}
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-action="open-friends-hub" title="Friend Requests &amp; Add Friends" class="relative w-8 h-8 rounded-full hover:bg-black/[0.07] dark:hover:bg-white/12 flex items-center justify-center active:scale-95 transition">
+                          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                          ${pendingReqs > 0 ? `<span class="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#1D9BF0] text-white text-[9.5px] font-extrabold leading-[15px] text-center tabular-nums">${pendingReqs > 9 ? '9+' : pendingReqs}</span>` : ''}
                         </button>
-                        <button type="button" data-action="toggle-theme" title="${state.darkMode ? 'Light mode' : 'Dark mode'}" class="w-9 h-9 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.09] text-[#000000] dark:text-[#FFFFFF] flex items-center justify-center active:scale-95 transition">
-                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <button type="button" data-action="toggle-theme" title="${state.darkMode ? 'Light mode' : 'Dark mode'}" class="w-8 h-8 rounded-full hover:bg-black/[0.07] dark:hover:bg-white/12 flex items-center justify-center active:scale-95 transition">
+                          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">
                             ${state.darkMode
                               ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
                               : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'}
@@ -18450,83 +18601,71 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         </button>
                       </div>
                     </div>
-
-                    <button type="button" data-action="open-modal" data-modal="igProfile" class="block text-left w-full">
-                      <div class="text-[18px] font-extrabold tracking-[-0.02em] text-[#000000] dark:text-[#FFFFFF] leading-tight truncate">${escapeHtml(u.name || 'Member')}</div>
-                      <div class="text-[14.5px] font-normal text-[#687684] dark:text-[#71767B] truncate mt-0.5">${escapeHtml(handle)}</div>
-                    </button>
-
-                    <div class="flex items-center gap-4 text-[14px]">
+                    <div class="flex items-center gap-3.5 text-[13px] pt-0.5">
                       <button type="button" data-action="open-follow-list" data-id="${escapeHtml(activeVaultId)}" data-tab="following" class="hover:opacity-75 transition">
-                        <strong data-prof-following="${escapeHtml(activeVaultId)}" class="font-bold text-[#000000] dark:text-[#FFFFFF] tabular-nums">${followingCnt}</strong> <span class="text-[#687684] dark:text-[#71767B]">Following</span>
+                        <strong data-prof-following="${escapeHtml(activeVaultId)}" class="font-extrabold tabular-nums">${followingCnt}</strong> <span class="text-[#687684] dark:text-white/55 font-medium">Following</span>
                       </button>
                       <button type="button" data-action="open-follow-list" data-id="${escapeHtml(activeVaultId)}" data-tab="followers" class="hover:opacity-75 transition">
-                        <strong data-prof-followers="${escapeHtml(activeVaultId)}" class="font-bold text-[#000000] dark:text-[#FFFFFF] tabular-nums">${followersCnt}</strong> <span class="text-[#687684] dark:text-[#71767B]">Followers</span>
+                        <strong data-prof-followers="${escapeHtml(activeVaultId)}" class="font-extrabold tabular-nums">${followersCnt}</strong> <span class="text-[#687684] dark:text-white/55 font-medium">Followers</span>
                       </button>
                     </div>
                   </div>
 
-                  <!-- Clean X-Style Vertical Menu -->
-                  <nav class="space-y-1 pt-1">
-                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full py-2.5 flex items-center gap-4 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                      <span>Profile</span>
+                  <!-- Bold Twitter-style Vertical Nav List -->
+                  <nav class="space-y-0.5 text-[16px] font-bold tracking-[-0.015em]">
+                    <button type="button" data-action="open-modal" data-modal="igProfile" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      <span>My Profile</span>
                     </button>
-                    <button type="button" data-action="open-upi-wallet" class="w-full py-2.5 flex items-center justify-between gap-3 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <span class="flex items-center gap-4">
-                        <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                        <span>UPI</span>
+                    <button type="button" data-action="open-upi-wallet" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center justify-between gap-2 text-left active:scale-[0.98] transition">
+                      <span class="flex items-center gap-3.5">
+                        <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                        <span>UPI &amp; Receipts</span>
                       </span>
-                      <span class="px-2 py-0.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B] text-[11px] font-bold">Soon</span>
+                      <span class="px-2 py-0.5 rounded-full bg-black/[0.07] dark:bg-white/12 text-[10.5px] font-extrabold opacity-75">Soon</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="cryptoWallet" class="w-full py-2.5 flex items-center justify-between gap-3 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <span class="flex items-center gap-4">
-                        <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5h4a2 2 0 0 1 0 4h-4m0-4v6m0-6H8m1.5 6H8m5.5 0a2 2 0 0 1 0-4"/></svg>
+                    <button type="button" data-action="open-modal" data-modal="cryptoWallet" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center justify-between gap-2 text-left active:scale-[0.98] transition">
+                      <span class="flex items-center gap-3.5">
+                        <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5h4a2 2 0 0 1 0 4h-4m0-4v6m0-6H8m1.5 6H8m5.5 0a2 2 0 0 1 0-4"/></svg>
                         <span>Crypto Wallet</span>
                       </span>
-                      <span class="px-2 py-0.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B] text-[11px] font-bold">Soon</span>
+                      <span class="px-2 py-0.5 rounded-full bg-black/[0.07] dark:bg-white/12 text-[10.5px] font-extrabold opacity-75">Soon</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full py-2.5 flex items-center gap-4 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    <button type="button" data-action="open-modal" data-modal="callsHistory" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                       <span>Calls</span>
                     </button>
-                    <button type="button" data-action="open-secret-vault" class="w-full py-2.5 flex items-center gap-4 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                      <span>Secret Vault</span>
-                    </button>
-                    <button type="button" data-action="drawer-nav" data-nav="library" class="w-full py-2.5 flex items-center gap-4 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    <button type="button" data-action="drawer-nav" data-nav="library" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
                       <span>Library</span>
                     </button>
-                    <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full py-2.5 flex items-center gap-4 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <button type="button" data-action="drawer-nav" data-nav="connections" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                       <span>Connections</span>
                     </button>
-                    <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full py-2.5 flex items-center gap-4 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>
+                    <button type="button" data-action="open-modal" data-modal="gamesHub" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15.5" cy="11" r="0.9" fill="currentColor"/><circle cx="17.5" cy="13" r="0.9" fill="currentColor"/></svg>
                       <span>Games</span>
                     </button>
                     ${!(state.security && state.security.hideWorldChat) ? `
-                      <button type="button" data-action="open-world-rooms" class="w-full py-2.5 flex items-center justify-between gap-3 text-left text-[18px] font-bold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                        <span class="flex items-center gap-4">
-                          <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                      <button type="button" data-action="open-world-rooms" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center justify-between gap-2 text-left active:scale-[0.98] transition">
+                        <span class="flex items-center gap-3.5">
+                          <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
                           <span>World</span>
                         </span>
-                        <span class="w-2 h-2 rounded-full bg-[#00BA7C] animate-pulse"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#00BA7C] animate-pulse"></span>
                       </button>
                     ` : ''}
-                  </nav>
-
-                  <div class="border-t border-black/[0.07] dark:border-white/[0.1] pt-3 space-y-1">
-                    <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full py-2.5 flex items-center gap-4 text-left text-[15.5px] font-medium text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <span class="w-5 h-5 flex items-center justify-center shrink-0">${icon('sparkle', 'w-[19px] h-[19px]')}</span>
+                    <div class="my-2 border-t border-black/[0.08] dark:border-white/10"></div>
+                    <button type="button" data-action="open-modal" data-modal="geminiChat" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <span class="w-[21px] h-[21px] flex items-center justify-center shrink-0">${icon('sparkle', 'w-[20px] h-[20px]')}</span>
                       <span>Gemini AI</span>
                     </button>
-                    <button type="button" data-action="menu-go-settings" class="w-full py-2.5 flex items-center gap-4 text-left text-[15.5px] font-medium text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 active:scale-[0.98] transition">
-                      <svg class="w-[19px] h-[19px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                      <span>Settings and privacy</span>
+                    <button type="button" data-action="menu-go-settings" class="w-full px-3 py-2.5 rounded-2xl hover:bg-black/[0.06] dark:hover:bg-white/10 flex items-center gap-3.5 text-left active:scale-[0.98] transition">
+                      <svg class="w-[21px] h-[21px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                      <span>Settings &amp; Privacy</span>
                     </button>
-                  </div>
+                  </nav>
                 </div>
               </aside>
             </div>
@@ -18614,7 +18753,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const cwTab = ui.cryptoActionTab || 'receive';
           root.innerHTML = `
             <div class="fixed inset-0 z-50 bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white flex flex-col overflow-hidden">
-              <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] z-20">
+              <header data-auto-hide-header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
                 <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 flex items-center justify-between gap-3">
                   <button type="button" data-action="close-modal" title="Back" class="w-10 h-10 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center justify-center active:scale-95 transition">
                     ${icon('back', 'w-5 h-5')}
@@ -20064,26 +20203,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             if (art) art.classList.remove('z-30');
           });
         }
-          const hdr = e.target && e.target.closest ? e.target.closest('#active-chat-header') : null;
-          if (!hdr) return;
-          if (e.target.closest('button')) return;
-          const nowT = Date.now();
-          if (nowT - lastHdrTap < 280) {
-            lastHdrTap = 0;
-            const cid = hdr.dataset.chatId;
-            if (cid && state) {
-              ensureSecurityDefaults();
-              state.security.hiddenChatIds[cid] = true;
-              state.security.secretChatIds[cid] = true;
-              if (state.selectedChatId === cid) { state.selectedChatId = null; state.mobileView = 'list'; }
-              persistCurrentVault();
-              render();
-              triggerHaptic(14);
-              showToast('Chat hidden • Open in Secret Vault');
-            }
-          } else {
-            lastHdrTap = nowT;
-          }
+
         });
       }
       if (!window._shavloFocusBound) {
@@ -21422,7 +21542,13 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
           return;
         }
-        if (action === 'toggle-msg-filter-menu') {
+        if (action === 'toggle-chat-call-shelf') {
+          ui.chatCallShelfOpen = !ui.chatCallShelfOpen;
+          render();
+        } else if (action === 'close-chat-call-shelf') {
+          ui.chatCallShelfOpen = false;
+          render();
+        } else if (action === 'toggle-msg-filter-menu') {
           ui.msgFilterMenuOpen = !ui.msgFilterMenuOpen;
           render();
           return;
@@ -21481,6 +21607,18 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           return;
         }
         if (action === 'nav') {
+          if (ui._returnToShelfNav && btn.closest && !btn.closest('#mobile-dock-nav') && !btn.closest('#mobile-dock-root')) {
+            ui._returnToShelfNav = false;
+            state.activeNav = ui._shelfOriginNav || 'calls';
+            ui._shelfOriginNav = null;
+            ui.modal = 'profileDrawer';
+            saveUiNavState();
+            persistCurrentVault();
+            render();
+            renderModal();
+            return;
+          }
+          ui._returnToShelfNav = false;
           if (typeof window._setDockShrunk === 'function') window._setDockShrunk(false);
           if (suppressNextDockClick) { suppressNextDockClick = false; return; }
           const _ord = ['calls', 'updates', 'groups', 'messages', 'rooms', 'you'];
@@ -21622,6 +21760,10 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           render();
           renderModal();
         } else if (action === 'drawer-nav') {
+          if (btn.closest && btn.closest('#shavlo-floating-shelf')) {
+            ui._shelfOriginNav = state.activeNav || 'calls';
+            ui._returnToShelfNav = true;
+          }
           ui.modal = null;
           state.activeNav = btn.dataset.nav || 'messages';
           state.mobileView = 'list';
@@ -21644,6 +21786,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           ui.cryptoActionTab = ['send', 'trade'].includes(btn.dataset.tab) ? btn.dataset.tab : 'receive';
           renderModal();
         } else if (action === 'open-upi-wallet') {
+          if (btn.closest && btn.closest('#shavlo-floating-shelf')) ui._returnToShelfOnClose = true;
           ui.upiTab = 'wallet';
           ui.modal = 'upi';
           renderModal();
@@ -21662,6 +21805,10 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         } else if (action === 'gemini-quick') {
           askGeminiInApp(btn.dataset.prompt || '');
         } else if (action === 'menu-go-settings') {
+          if (btn.closest && btn.closest('#shavlo-floating-shelf')) {
+            ui._shelfOriginNav = state.activeNav || 'calls';
+            ui._returnToShelfNav = true;
+          }
           ui.modal = null;
           ui.secretVaultWindowOpen = false;
           state.activeNav = 'settings';
@@ -21672,6 +21819,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           ui.notifFollowReqsOpen = !ui.notifFollowReqsOpen;
           render();
         } else if (action === 'open-friends-hub') {
+          if (btn.closest && btn.closest('#shavlo-floating-shelf')) ui._returnToShelfOnClose = true;
           ui.friendsModalTab = 'add';
           ui.modal = 'friendsHub';
           renderModal();
@@ -22302,17 +22450,24 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
         } else if (action === 'clear-social-media') {
           if (ui.socialDraft) {
+            if (ui.socialDraft.videoPreviewUrl) { try { URL.revokeObjectURL(ui.socialDraft.videoPreviewUrl); } catch (_) {} }
             ui.socialDraft.photoUrls = [];
             ui.socialDraft.photoUrl = '';
             ui.socialDraft.videoUrl = '';
+            ui.socialDraft.videoPreviewUrl = '';
             ui.socialDraft.videoFile = null;
+            ui.socialDraft._preuploadToken = '';
+            ui.socialDraft._preuploadPromise = null;
+            ui.socialDraft._preuploadCdnUrl = '';
+            ui.socialDraft._preuploadProgress = 0;
           }
-          ['social-video-input', 'social-photo-input'].forEach(id => {
+          ['social-media-input', 'social-video-input', 'social-photo-input'].forEach(id => {
             const el = document.getElementById(id);
             if (el) try { el.value = ''; } catch (_) {}
           });
           renderModal();
         } else if (action === 'cancel-social-composer') {
+          if (ui.socialDraft && ui.socialDraft.videoPreviewUrl) { try { URL.revokeObjectURL(ui.socialDraft.videoPreviewUrl); } catch (_) {} }
           ui.socialDraft = {
             caption: '',
             photoUrl: '',
@@ -22325,7 +22480,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             bg: 'from-[#111827] via-[#09090C] to-[#1E1B4B]'
           };
           ui.mediaEditor = null;
-          ['social-video-input', 'social-photo-input', 'social-music-input'].forEach(id => {
+          ['social-media-input', 'social-video-input', 'social-photo-input', 'social-music-input'].forEach(id => {
             const el = document.getElementById(id);
             if (el) try { el.value = ''; } catch (_) {}
           });
@@ -22682,6 +22837,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           if (btn.dataset.modal === 'avatarMenu' && ui._justOpenedYouAt && (Date.now() - ui._justOpenedYouAt < 400)) return;
           if (btn.dataset.modal === 'catalog') catalogCart = {};
           ui.attachMenuOpen = false;
+          ui._returnToShelfOnClose = Boolean(btn.closest && btn.closest('#shavlo-floating-shelf') && btn.dataset.modal !== 'profileDrawer');
           ui.modal = btn.dataset.modal;
           if (ui.modal === 'statusSheet' && typeof syncStatusesFromSupabase === 'function') {
             syncStatusesFromSupabase();
@@ -22778,11 +22934,21 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             })();
           }
         } else if (action === 'close-modal' || (action === 'close-modal-backdrop' && e.target === btn)) {
+            if (ui.modal === 'profileDrawer' && typeof window.closeProfileShelfAnimated === 'function') {
+              window.closeProfileShelfAnimated();
+              return;
+            }
             if (typeof stopQrScanner === 'function') stopQrScanner(); if (typeof stopUpiQrScanner === 'function') stopUpiQrScanner();
             ui.pendingUnlockChatId = null;
             ui.photoDraft = null;
             ui.shavloVaultPinError = '';
             ui.upiPrefill = null;
+            if (ui._returnToShelfOnClose) {
+              ui._returnToShelfOnClose = false;
+              ui.modal = 'profileDrawer';
+              renderModal();
+              return;
+            }
           ui.modal = null;
           renderModal();
         } else if (action === 'copy-raw') {
@@ -22816,6 +22982,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const target = getMergedChats().find(c => c.id === btn.dataset.room);
           if (target) initiateCall(target, btn.dataset.type);
         } else if (action === 'start-call') {
+          ui.chatCallShelfOpen = false;
           initiateCall(getSelectedChat(), btn.dataset.type);
         } else if (action === 'accept-call') {
           acceptIncomingPeerCall();
@@ -24737,7 +24904,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             return;
           }
           const nowPost = Date.now();
-          const videoFileToUpload = draft.videoFile || null;
+          const preuploadCdnUrl = (draft._preuploadCdnUrl && /^https?:/i.test(draft._preuploadCdnUrl)) ? draft._preuploadCdnUrl : '';
+          const preuploadPromise = (!preuploadCdnUrl && draft._preuploadPromise) ? draft._preuploadPromise : null;
+          const videoFileToUpload = preuploadCdnUrl ? null : (draft.videoFile || null);
           const musicObj = draft.music ? { title: draft.music.title, artist: draft.music.artist || '', presetId: draft.music.presetId || '', audioUrl: draft.music.audioUrl || '' } : null;
           const musicFileToUpload = (draft.music && draft.music.audioFile) ? draft.music.audioFile : null;
           const draftPhotoList = Array.isArray(draft.photoUrls) && draft.photoUrls.length ? draft.photoUrls.slice(0, 10) : (draft.photoUrl ? [draft.photoUrl] : []);
@@ -24754,7 +24923,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             photoUrls: draftPhotoList,
             music: musicObj,
             videoCaptions: (draft.videoUrl && draft.autoCaptions !== false) ? buildAutoVideoCaptions(caption, draft.videoFileName || '') : [],
-            videoUrl: draft.videoUrl || '',
+            videoUrl: preuploadCdnUrl || draft.videoUrl || '',
             likes: 0,
             likedBy: [],
             likedByMe: false,
@@ -24800,8 +24969,11 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               }
               postObj._uploading = true;
               if (videoFileToUpload) {
-                setUploadProgressUI('social', 5, 0, videoFileToUpload.size || 0, 'uploading');
-                let vcdn = await uploadMediaToSupabaseStorage(videoFileToUpload, 'social', 'mp4', (pct, l, tot) => setUploadProgressUI('social', pct, l, tot, 'uploading'));
+                setUploadProgressUI('social', Math.max(5, draft._preuploadProgress || 5), 0, videoFileToUpload.size || 0, 'uploading');
+                let vcdn = preuploadPromise ? await preuploadPromise : '';
+                if (!vcdn || !/^https?:/i.test(vcdn)) {
+                  vcdn = await uploadMediaToSupabaseStorage(videoFileToUpload, 'social', 'mp4', (pct, l, tot) => setUploadProgressUI('social', pct, l, tot, 'uploading'));
+                }
                 if (!vcdn || !/^https?:/i.test(vcdn)) {
                   vcdn = await uploadMediaToSupabaseStorage(videoFileToUpload, 'social', 'mp4', (pct, l, tot) => setUploadProgressUI('social', pct, l, tot, 'uploading'));
                 }
@@ -25727,23 +25899,25 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const file = e.target.files[0];
           const chat = getSelectedChat();
           if (chat) {
-            (async () => {
-              showToast('Uploading video...');
-              let vUrl = await uploadMediaToSupabaseStorage(file, 'videos', 'mp4');
-              if (!vUrl || (!/^https?:/i.test(vUrl) && !/^data:/i.test(vUrl))) {
-                vUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
-              }
-              if (vUrl) {
-                pushMessageToChat(chat, { id: 'm_vid_' + Date.now(), sender: 'me', senderName: 'You', type: 'video', videoUrl: vUrl, time: nowTime(), status: 'sent', reactions: [], starred: false });
-                ui.modal = null;
-                state.activeNav = 'messages';
-                state.mobileView = 'chat';
+            const localUrl = URL.createObjectURL(file);
+            const msgObj = { id: 'm_vid_' + Date.now(), sender: 'me', senderName: 'You', type: 'video', videoUrl: localUrl, _uploading: true, time: nowTime(), status: 'sent', reactions: [], starred: false };
+            pushMessageToChat(chat, msgObj);
+            ui.modal = null;
+            state.activeNav = 'messages';
+            state.mobileView = 'chat';
+            render();
+            renderModal();
+            scrollToBottom();
+            showToast('Sending video...');
+            uploadMediaToSupabaseStorage(file, 'videos', 'mp4').then((vUrl) => {
+              if (vUrl && /^https?:/i.test(vUrl)) {
+                msgObj.videoUrl = vUrl;
+                delete msgObj._uploading;
+                persistCurrentVault();
                 render();
-                renderModal();
-                scrollToBottom();
                 showToast('Video sent');
               }
-            })();
+            }).catch(() => {});
           }
           e.target.value = '';
         } else if (e.target && e.target.id === 'quick-cam-chat-input' && e.target.files && e.target.files[0]) {
@@ -25766,33 +25940,37 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           reader.readAsDataURL(file);
         } else if (e.target && e.target.id === 'reel-video-input' && e.target.files && e.target.files[0]) {
           const file = e.target.files[0];
-          const reader = new FileReader();
-          reader.onload = async () => {
-            let vidUrl = String(reader.result || '');
-            if (getSupaCfg() && vidUrl.startsWith('data:')) {
-              try {
-                const cdn = await uploadMediaToSupabaseStorage(vidUrl, 'reels', 'mp4');
-                if (cdn && /^https?:/i.test(cdn)) vidUrl = cdn;
-              } catch (_) {}
-            }
-            const net = getNetwork();
-            net.reels = Array.isArray(net.reels) ? net.reels : [];
-            net.reels.unshift({
-              id: 'reel_' + Date.now(),
-              authorName: (state && state.userProfile && state.userProfile.name) || 'You',
-              avatarText: getInitial((state && state.userProfile && state.userProfile.name) || 'Y'),
-              avatarUrl: (state && state.userProfile && state.userProfile.avatarUrl) || '',
-              caption: file.name ? file.name.replace(/\.[^.]+$/, '') : 'New Reel',
-              videoUrl: vidUrl,
-              likes: 0,
-              likedByMe: false,
-              bg: 'from-[#09090C] to-[#1E1B4B]'
-            });
-            saveNetwork(net, 'reel_posted');
-            render();
-            showToast('Reel posted to Social');
+          e.target.value = '';
+          const localBlobUrl = URL.createObjectURL(file);
+          const reelId = 'reel_' + Date.now();
+          const reelObj = {
+            id: reelId,
+            authorId: activeVaultId,
+            authorName: (state && state.userProfile && state.userProfile.name) || 'You',
+            avatarText: getInitial((state && state.userProfile && state.userProfile.name) || 'Y'),
+            avatarUrl: (state && state.userProfile && state.userProfile.avatarUrl) || '',
+            caption: file.name ? file.name.replace(/\.[^.]+$/, '') : 'New Reel',
+            videoUrl: localBlobUrl,
+            _uploading: true,
+            likes: 0,
+            likedByMe: false,
+            bg: 'from-[#09090C] to-[#1E1B4B]'
           };
-          reader.readAsDataURL(file);
+          const net = getNetwork();
+          net.reels = Array.isArray(net.reels) ? net.reels : [];
+          net.reels.unshift(reelObj);
+          saveNetwork(net, 'reel_posted');
+          render();
+          showToast('Reel posted — finishing upload...');
+          uploadMediaToSupabaseStorage(file, 'reels', 'mp4').then((cdn) => {
+            if (cdn && /^https?:/i.test(cdn)) {
+              reelObj.videoUrl = cdn;
+              delete reelObj._uploading;
+              saveNetwork(getNetwork(), 'reel_cdn');
+              render();
+              showToast('Reel live for all shavlo users');
+            }
+          }).catch(() => {});
         } else if (e.target && e.target.id === 'library-pdf-input' && e.target.files && e.target.files[0]) {
           const pf = e.target.files[0];
           const titleEl = document.querySelector('#library-upload-form input[name="title"]');
@@ -25860,13 +26038,36 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             })();
           } else {
             if (ui.socialDraft.videoPreviewUrl) { try { URL.revokeObjectURL(ui.socialDraft.videoPreviewUrl); } catch (_) {} }
+            const preToken = 'pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             ui.socialDraft.videoFile = f;
             ui.socialDraft.videoFileName = f.name || '';
             ui.socialDraft.videoUrl = URL.createObjectURL(f);
             ui.socialDraft.videoPreviewUrl = ui.socialDraft.videoUrl;
             ui.socialDraft.photoUrl = '';
+            ui.socialDraft._preuploadToken = preToken;
+            ui.socialDraft._preuploadCdnUrl = '';
+            ui.socialDraft._preuploadProgress = 1;
+            ui.socialDraft._preuploadPromise = uploadMediaToSupabaseStorage(f, 'social', 'mp4', (pct, loaded, total) => {
+              if (ui.socialDraft && ui.socialDraft._preuploadToken === preToken) {
+                ui.socialDraft._preuploadProgress = pct;
+                const badge = document.getElementById('social-video-preupload-badge');
+                if (badge) badge.textContent = pct >= 100 ? '✓ Ready' : `Preparing ${Math.round(pct)}%`;
+              }
+              if (ui.uploadProgress && ui.uploadProgress.scope === 'social') {
+                setUploadProgressUI('social', pct, loaded, total, 'uploading');
+              }
+            }).then((cdnUrl) => {
+              if (cdnUrl && /^https?:/i.test(cdnUrl) && ui.socialDraft && ui.socialDraft._preuploadToken === preToken) {
+                ui.socialDraft._preuploadCdnUrl = cdnUrl;
+                ui.socialDraft._preuploadProgress = 100;
+                const badge = document.getElementById('social-video-preupload-badge');
+                if (badge) badge.textContent = '✓ Ready';
+              }
+              return cdnUrl;
+            }).catch(() => '');
             renderModal();
           }
+          e.target.value = '';
         } else if (e.target && e.target.id === 'ig-cover-upload-input' && e.target.files && e.target.files[0]) {
           const f = e.target.files[0];
           const reader = new FileReader();
@@ -26036,31 +26237,26 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const isPickedVid = (pickedFile.type && pickedFile.type.startsWith('video/')) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(pickedFile.name || '');
           if (isPickedVid) {
             if (pickedFile.size > 50 * 1024 * 1024) { showToast('Please pick a video under 50 MB'); return; }
-            (async () => {
-              const chat = getSelectedChat();
-              if (!chat) return;
-              showToast('Uploading video...');
-              const cdnVid = await uploadMediaToSupabaseStorage(pickedFile, 'videos', 'mp4');
-              if (cdnVid) {
-                pushMessageToChat(chat, { id: 'm_' + Date.now(), sender: 'me', senderName: 'You', type: 'video', videoUrl: cdnVid, time: nowTime(), status: 'sent', reactions: [], starred: false });
-                ui.attachMenuOpen = false;
-                ui.modal = null;
+            const chat = getSelectedChat();
+            if (!chat) return;
+            const localUrl = URL.createObjectURL(pickedFile);
+            const msgObj = { id: 'm_' + Date.now(), sender: 'me', senderName: 'You', type: 'video', videoUrl: localUrl, _uploading: true, time: nowTime(), status: 'sent', reactions: [], starred: false };
+            pushMessageToChat(chat, msgObj);
+            ui.attachMenuOpen = false;
+            ui.modal = null;
+            render();
+            renderModal();
+            scrollToBottom();
+            showToast('Sending video...');
+            uploadMediaToSupabaseStorage(pickedFile, 'videos', 'mp4').then((cdnVid) => {
+              if (cdnVid && /^https?:/i.test(cdnVid)) {
+                msgObj.videoUrl = cdnVid;
+                delete msgObj._uploading;
+                persistCurrentVault();
                 render();
-                scrollToBottom();
                 showToast('Video sent');
-              } else {
-                const reader = new FileReader();
-                reader.onload = () => {
-                  pushMessageToChat(chat, { id: 'm_' + Date.now(), sender: 'me', senderName: 'You', type: 'video', videoUrl: reader.result, time: nowTime(), status: 'sent', reactions: [], starred: false });
-                  ui.attachMenuOpen = false;
-                  ui.modal = null;
-                  render();
-                  scrollToBottom();
-                  showToast('Video sent');
-                };
-                reader.readAsDataURL(pickedFile);
               }
-            })();
+            }).catch(() => {});
           } else {
             processChatMediaFile(pickedFile, (dataUrl) => {
               const zeroBurn = !!(ui.mistPickerOpen && !ui.mistNext && !ui.mist24h);
@@ -26104,14 +26300,18 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         } else if (e.target && (e.target.id === 'status-studio-camera-input' || e.target.id === 'status-studio-gallery-input' || e.target.id === 'status-studio-gallery-input-modal') && e.target.files && e.target.files[0]) {
           const file = e.target.files[0];
           if (file.type && file.type.startsWith('video/')) {
-            (async () => {
-              showToast('Uploading video status...');
-              let vUrl = await uploadMediaToSupabaseStorage(file, 'statuses', 'mp4');
-              if (!vUrl || (!/^https?:/i.test(vUrl) && !/^data:/i.test(vUrl))) {
-                vUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+            const localUrl = URL.createObjectURL(file);
+            postNew24hStatus('', 'from-[#111113] to-[#27272A]', '', localUrl);
+            showToast('Posting video status...');
+            uploadMediaToSupabaseStorage(file, 'statuses', 'mp4').then((vUrl) => {
+              if (vUrl && /^https?:/i.test(vUrl) && state && Array.isArray(state.statuses)) {
+                state.statuses.forEach(st => {
+                  if (st && st.videoUrl === localUrl) st.videoUrl = vUrl;
+                });
+                persistCurrentVault();
+                render();
               }
-              if (vUrl) postNew24hStatus('', 'from-[#111113] to-[#27272A]', '', vUrl);
-            })();
+            }).catch(() => {});
           } else {
             processChatMediaFile(file, (dataUrl) => {
               openStatusStudioEditor(dataUrl);
@@ -26322,32 +26522,32 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const handleTxt = formatUserHandle(chat.name, chat.peerVaultId || chat.id);
         const portal = document.createElement('div');
         portal.id = 'chat-peek-portal';
-        portal.className = 'fixed inset-0 z-[60] bg-black/40 backdrop-blur-xl flex flex-col justify-center items-center px-3.5 sm:px-6 py-4 overflow-y-auto animate-fade';
+        portal.className = 'fixed inset-0 z-[60] bg-white/35 dark:bg-white/10 backdrop-blur-2xl flex flex-col justify-center items-center px-4 sm:px-6 py-4 overflow-y-auto animate-fade';
         portal.innerHTML = `
-          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="w-full max-w-[400px] space-y-2.5">
-            <!-- Half-Page Sneak Peek Preview Card -->
-            <div data-action="peek-open-chat" data-id="${escapeHtml(chat.id)}" class="w-full h-[46vh] min-h-[320px] max-h-[50vh] flex flex-col rounded-[26px] overflow-hidden bg-[#FFFFFF] dark:bg-[#141418] shadow-2xl cursor-pointer active:scale-[0.99] transition">
-              <div class="shrink-0 px-4 py-2.5 bg-white/95 dark:bg-[#1A1B20] flex items-center justify-between gap-2.5">
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="w-full max-w-[380px] space-y-2.5">
+            <!-- B&W Sneak Peek Preview Card -->
+            <div data-action="peek-open-chat" data-id="${escapeHtml(chat.id)}" class="w-full h-[40vh] min-h-[270px] max-h-[44vh] flex flex-col rounded-[24px] overflow-hidden bg-[#FFFFFF] dark:bg-[#000000] border border-black/[0.08] dark:border-white/[0.15] shadow-[0_22px_52px_-12px_rgba(0,0,0,0.28)] cursor-pointer active:scale-[0.99] transition">
+              <div class="shrink-0 px-4 py-2.5 bg-[#FFFFFF] dark:bg-[#000000] border-b border-black/[0.06] dark:border-white/[0.1] flex items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  ${renderAvatar(chat.avatarText, chat.avatarUrl, 'w-9 h-9 text-[13px] shrink-0', 'bg-[#F2F3F5] dark:bg-[#202327] text-[#000000] dark:text-white')}
+                  ${renderAvatar(chat.avatarText, chat.avatarUrl, 'w-8 h-8 text-[12px] shrink-0', 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]')}
                   <div class="min-w-0">
-                    <div class="text-[14.5px] font-extrabold text-[#000000] dark:text-white truncate leading-tight">${escapeHtml(chat.name)}</div>
-                    <div class="text-[11.5px] text-[#687684] dark:text-[#71767B] truncate leading-tight">${escapeHtml(handleTxt)}</div>
+                    <div class="text-[14px] font-bold text-[#000000] dark:text-[#FFFFFF] truncate leading-tight">${escapeHtml(chat.name)}</div>
+                    <div class="text-[11px] text-black/50 dark:text-white/50 truncate leading-tight">${escapeHtml(handleTxt)}</div>
                   </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[11px] font-bold shrink-0">Tap to open</span>
+                <span class="text-[11px] font-semibold text-black/45 dark:text-white/45 shrink-0">Open</span>
               </div>
-              <div id="peek-msgs-box" class="flex-1 min-h-0 px-3.5 py-3 space-y-1.5 bg-[#F6F5F0] dark:bg-[#0E0E12] overflow-y-auto thin-scroll flex flex-col justify-end">
+              <div id="peek-msgs-box" class="flex-1 min-h-0 px-3.5 py-3 space-y-1.5 bg-[#FFFFFF] dark:bg-[#000000] overflow-y-auto thin-scroll flex flex-col justify-end">
                 ${msgs.length === 0 ? `
-                  <div class="my-auto text-center text-[13px] text-muted">No messages yet</div>
+                  <div class="my-auto text-center text-[13px] text-black/45 dark:text-white/45">No messages yet</div>
                 ` : msgs.map(m => {
                   const isMe = m.sender === 'me';
                   const txt = m.text || (m.type === 'photo' || m.type === 'image' ? '📷 Photo' : (m.type === 'video' ? '🎬 Video' : (m.type === 'voice' ? '🎤 Voice note' : (m.type === 'document' ? '📄 ' + (m.fileName || 'Document') : 'Message'))));
                   return `
                     <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-                      <div class="max-w-[82%] px-3 py-1.5 rounded-2xl text-[13px] leading-snug shadow-sm ${isMe ? 'bg-[#DCF8C6] dark:bg-[#1D4ED8] text-[#000000] dark:text-white' : 'bg-white dark:bg-[#1E1F25] text-[#000000] dark:text-white'}">
+                      <div class="max-w-[82%] px-3 py-1.5 rounded-[18px] text-[13px] leading-snug ${isMe ? 'rounded-tr-[4px] bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'rounded-tl-[4px] bg-black/[0.045] dark:bg-white/[0.085] text-[#000000] dark:text-[#FFFFFF]'}">
                         <span class="break-words">${escapeHtml(txt)}</span>
-                        <span class="ml-1.5 text-[10px] opacity-60 tabular-nums">${escapeHtml(m.time || '')}</span>
+                        <span class="ml-1.5 text-[10px] opacity-55 tabular-nums">${escapeHtml(m.time || '')}</span>
                       </div>
                     </div>
                   `;
@@ -26355,51 +26555,27 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               </div>
             </div>
 
-            <!-- Quick Action Buttons Row -->
-            <div data-chat-peek-menu class="grid grid-cols-4 gap-2">
-              <button type="button" data-action="peek-open-chat" data-id="${escapeHtml(chat.id)}" class="py-2.5 px-2 rounded-2xl bg-white/80 dark:bg-[#181920]/80 backdrop-blur-2xl shadow-lg flex flex-col items-center gap-1 text-ink dark:text-white active:scale-95 transition">
-                ${icon('messages', 'w-[18px] h-[18px] text-[#1D9BF0]')}
-                <span class="text-[11.5px] font-bold">Open</span>
+            <!-- Glossy White 5-Item Shelf -->
+            <div data-chat-peek-menu style="background:linear-gradient(180deg,rgba(255,255,255,0.96) 0%,rgba(255,255,255,0.86) 100%); box-shadow:0 22px 52px -12px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,1);" class="w-[216px] rounded-[22px] backdrop-blur-2xl border border-white/90 p-1.5 flex flex-col gap-0.5 text-[#000000]">
+              <button type="button" data-action="peek-pin" data-id="${escapeHtml(chat.id)}" class="w-full px-3.5 py-2 rounded-[13px] text-left text-[13.5px] font-semibold hover:bg-black/[0.05] flex items-center gap-3 transition">
+                ${icon('pin', 'w-4 h-4 shrink-0 opacity-80')}
+                <span class="truncate">${isPinned ? 'Unpin' : 'Pin'}</span>
               </button>
-              <button type="button" data-action="peek-pin" data-id="${escapeHtml(chat.id)}" class="py-2.5 px-2 rounded-2xl bg-white/80 dark:bg-[#181920]/80 backdrop-blur-2xl shadow-lg flex flex-col items-center gap-1 text-ink dark:text-white active:scale-95 transition">
-                ${icon('pin', 'w-[18px] h-[18px] ' + (isPinned ? 'text-[#1D9BF0]' : ''))}
-                <span class="text-[11.5px] font-bold">${isPinned ? 'Unpin' : 'Pin'}</span>
+              <button type="button" data-action="peek-mute" data-id="${escapeHtml(chat.id)}" class="w-full px-3.5 py-2 rounded-[13px] text-left text-[13.5px] font-semibold hover:bg-black/[0.05] flex items-center gap-3 transition">
+                ${icon('mute', 'w-4 h-4 shrink-0 opacity-80')}
+                <span class="truncate">${isMuted ? 'Unmute' : 'Mute'}</span>
               </button>
-              <button type="button" data-action="peek-mute" data-id="${escapeHtml(chat.id)}" class="py-2.5 px-2 rounded-2xl bg-white/80 dark:bg-[#181920]/80 backdrop-blur-2xl shadow-lg flex flex-col items-center gap-1 text-ink dark:text-white active:scale-95 transition">
-                ${icon('mute', 'w-[18px] h-[18px] ' + (isMuted ? 'text-amber-500' : ''))}
-                <span class="text-[11.5px] font-bold">${isMuted ? 'Unmute' : 'Mute'}</span>
-              </button>
-              <button type="button" data-action="peek-ping" data-id="${escapeHtml(chat.id)}" class="py-2.5 px-2 rounded-2xl bg-white/80 dark:bg-[#181920]/80 backdrop-blur-2xl shadow-lg flex flex-col items-center gap-1 text-ink dark:text-white active:scale-95 transition">
-                ${icon('bell', 'w-[18px] h-[18px] text-[#C6A76D]')}
-                <span class="text-[11.5px] font-bold">Ping</span>
-              </button>
-            </div>
-
-            <!-- Compact Glossy Options Shelf -->
-            <div data-chat-peek-menu class="w-full rounded-[24px] bg-white/80 dark:bg-[#181920]/80 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_20px_48px_-10px_rgba(0,0,0,0.38)] py-1 text-ink dark:text-white overflow-hidden grid grid-cols-2">
-              <button type="button" data-action="peek-toggle-unread" data-id="${escapeHtml(chat.id)}" class="px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition">
-                ${icon('messages', 'w-4 h-4 shrink-0')}
+              <button type="button" data-action="peek-toggle-unread" data-id="${escapeHtml(chat.id)}" class="w-full px-3.5 py-2 rounded-[13px] text-left text-[13.5px] font-semibold hover:bg-black/[0.05] flex items-center gap-3 transition">
+                ${icon('messages', 'w-4 h-4 shrink-0 opacity-80')}
                 <span class="truncate">${isUnread ? 'Mark read' : 'Mark unread'}</span>
               </button>
-              <button type="button" data-action="peek-lock" data-id="${escapeHtml(chat.id)}" class="px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition">
-                ${icon('lock', 'w-4 h-4 shrink-0')}
-                <span class="truncate">${isLocked ? 'Unlock' : 'Lock chat'}</span>
-              </button>
-              <button type="button" data-action="peek-secret" data-id="${escapeHtml(chat.id)}" class="px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition">
-                ${icon('key', 'w-4 h-4 shrink-0')}
-                <span class="truncate">Secret Vault</span>
-              </button>
-              <button type="button" data-action="peek-block" data-id="${escapeHtml(chat.id)}" data-name="${escapeHtml(chat.name)}" class="px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition">
-                ${icon('shield', 'w-4 h-4 shrink-0')}
+              <button type="button" data-action="peek-block" data-id="${escapeHtml(chat.id)}" data-name="${escapeHtml(chat.name)}" class="w-full px-3.5 py-2 rounded-[13px] text-left text-[13.5px] font-semibold hover:bg-black/[0.05] flex items-center gap-3 transition">
+                ${icon('shield', 'w-4 h-4 shrink-0 opacity-80')}
                 <span class="truncate">${isBlocked ? 'Unblock' : 'Block'}</span>
               </button>
-              <button type="button" data-action="peek-clear" data-id="${escapeHtml(chat.id)}" class="px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition">
-                ${icon('close', 'w-4 h-4 shrink-0')}
-                <span class="truncate">Clear chat</span>
-              </button>
-              <button type="button" data-action="peek-delete" data-id="${escapeHtml(chat.id)}" class="px-3.5 py-2.5 text-left text-[13.5px] font-bold text-rose-500 hover:bg-rose-500/10 flex items-center gap-2.5 transition">
+              <button type="button" data-action="peek-delete" data-id="${escapeHtml(chat.id)}" class="w-full px-3.5 py-2 rounded-[13px] text-left text-[13.5px] font-semibold text-rose-600 hover:bg-rose-500/10 flex items-center gap-3 transition">
                 ${icon('trash', 'w-4 h-4 shrink-0')}
-                <span class="truncate">Delete chat</span>
+                <span class="truncate">Delete</span>
               </button>
             </div>
           </div>
@@ -27175,7 +27351,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         searchSwipeHost = hostEl ? hostEl.dataset.scrollHost : ((state && state.activeNav === 'messages' && state.mobileView !== 'chat' && !ui.modal) ? 'chats-scroll' : '');
       }, { passive: true });
       document.addEventListener('touchmove', (e) => {
-        if (!searchSwipeHost || !e.touches || !e.touches[0]) return;
+        if (!searchSwipeHost || searchSwipeHost === 'chats-scroll' || !e.touches || !e.touches[0]) return;
         const dy = e.touches[0].clientY - searchSwipeY;
         if (dy < -18) { setSmartSearchHidden(searchSwipeHost, true); searchSwipeY = e.touches[0].clientY; }
         else if (dy > 18) { setSmartSearchHidden(searchSwipeHost, false); searchSwipeY = e.touches[0].clientY; }
@@ -28738,30 +28914,50 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         document.addEventListener('touchend', endPull, { passive: true });
         document.addEventListener('touchcancel', endPull, { passive: true });
       })();
-    })();
 
       // Left-to-Right Swipe on screen opens Side Shelf (profileDrawer), Right-to-Left closes it
       (function initHomeScrollSwipe() {
-        let hsActive = false, hsStartX = 0, hsStartY = 0, hsDx = 0, hsLocked = false;
+        let hsActive = false, hsStartX = 0, hsStartY = 0, hsLastX = 0, hsLastY = 0, hsDx = 0, hsLocked = false, hsStartTarget = null;
         function startHs(x, y, target) {
           if (!state || !activeVaultId || ui.activeCall || ui.worldChatOpen) return;
           if (ui.modal && ui.modal !== 'profileDrawer') return;
-          if (state.activeNav === 'messages' && state.mobileView === 'chat') return;
-          if (state.activeNav === 'scroll' || state.activeNav === 'you') return;
-          if (target && target.closest && (target.closest('.snap-x') || target.closest('[data-status-swipe]') || target.closest('[data-chat-swipe-wrap]') || target.closest('input') || target.closest('textarea') || target.closest('a'))) return;
+          if (ui.modal !== 'profileDrawer') {
+            if (state.activeNav !== 'calls') return;
+            if (!ui.scrollReelsOpen && x > 42) return;
+            if (target && target.closest && (target.closest('.snap-x') || target.closest('[data-status-swipe]') || target.closest('[data-chat-swipe-wrap]') || target.closest('input') || target.closest('textarea') || target.closest('a'))) return;
+          }
           hsActive = true;
           hsLocked = false;
           hsDx = 0;
           hsStartX = x;
           hsStartY = y;
+          hsLastX = x;
+          hsLastY = y;
+          hsStartTarget = target || null;
         }
         function moveHs(x, y) {
-          if (!hsActive || hsLocked) return;
+          if (!hsActive) return;
+          hsLastX = x;
+          hsLastY = y;
+          if (hsLocked) return;
           const dx = x - hsStartX;
           const dy = y - hsStartY;
           if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)) { hsLocked = true; return; }
           if (Math.abs(dx) < 8) return;
           hsDx = dx;
+          if (ui.modal === 'profileDrawer') {
+            const shelfEl = document.getElementById('shavlo-floating-shelf');
+            const bdEl = document.getElementById('shavlo-floating-shelf-backdrop');
+            if (shelfEl && dx < 0) {
+              shelfEl.style.transition = 'none';
+              shelfEl.style.transform = `translate3d(${Math.max(-340, dx)}px, 0, 0)`;
+              if (bdEl) {
+                bdEl.style.transition = 'none';
+                bdEl.style.opacity = String(Math.max(0.05, 1 + dx / 310));
+              }
+            }
+            return;
+          }
           const stage = document.getElementById('home-scroll-stage');
           if (stage && ui.scrollReelsOpen && dx < 0) {
             const clamped = Math.max(-window.innerWidth, dx);
@@ -28769,15 +28965,57 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             stage.style.transform = `translate3d(${clamped}px, 0, 0)`;
           }
         }
+        window.closeProfileShelfAnimated = function () {
+          if (ui.modal !== 'profileDrawer') return;
+          const shelfEl = document.getElementById('shavlo-floating-shelf');
+          const bdEl = document.getElementById('shavlo-floating-shelf-backdrop');
+          if (!shelfEl) {
+            ui.modal = null;
+            renderModal();
+            return;
+          }
+          if (shelfEl.dataset.closing === '1') return;
+          shelfEl.dataset.closing = '1';
+          shelfEl.style.animation = 'none';
+          void shelfEl.offsetWidth;
+          shelfEl.style.transition = 'transform 250ms cubic-bezier(0.22, 1, 0.36, 1)';
+          shelfEl.style.transform = 'translate3d(-115%, 0, 0)';
+          if (bdEl) {
+            bdEl.style.pointerEvents = 'none';
+            bdEl.style.animation = 'none';
+            bdEl.style.transition = 'opacity 230ms cubic-bezier(0.22, 1, 0.36, 1)';
+            bdEl.style.opacity = '0';
+          }
+          setTimeout(() => {
+            if (ui.modal === 'profileDrawer') {
+              ui.modal = null;
+              renderModal();
+            }
+          }, 240);
+        };
         function endHs() {
           if (!hsActive) return;
           hsActive = false;
           const stage = document.getElementById('home-scroll-stage');
           if (stage) stage.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
           if (ui.modal === 'profileDrawer') {
-            if (hsDx < -45) {
-              ui.modal = null;
-              renderModal();
+            const shelfEl = document.getElementById('shavlo-floating-shelf');
+            const bdEl = document.getElementById('shavlo-floating-shelf-backdrop');
+            const totalDx = hsLastX - hsStartX;
+            const totalDy = hsLastY - hsStartY;
+            const outsideShelf = hsStartTarget && (!hsStartTarget.closest || !hsStartTarget.closest('#shavlo-floating-shelf'));
+            const tappedOutsideShelf = outsideShelf && Math.abs(totalDx) < 28 && Math.abs(totalDy) < 28;
+            if (hsDx < -45 || tappedOutsideShelf) {
+              window.closeProfileShelfAnimated();
+            } else {
+              if (shelfEl) {
+                shelfEl.style.transition = 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1)';
+                shelfEl.style.transform = '';
+              }
+              if (bdEl) {
+                bdEl.style.transition = 'opacity 260ms cubic-bezier(0.16, 1, 0.3, 1)';
+                bdEl.style.opacity = '';
+              }
             }
             hsDx = 0;
             return;
@@ -28796,7 +29034,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             hsDx = 0;
             return;
           }
-          if (hsDx > 52) {
+          if (hsDx > 48 && hsStartX <= 42 && state.activeNav === 'calls') {
             ui.modal = 'profileDrawer';
             renderModal();
             if (typeof triggerHaptic === 'function') triggerHaptic(10);
@@ -28949,6 +29187,45 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             toggled = false;
           }
         }, { passive: true });
+        function syncProfileTopShelf() {
+          const { main, wrap } = getEls();
+          const solidEl = document.getElementById('profile-top-shelf-solid');
+          const blurEl = document.getElementById('profile-top-shelf-blur');
+          const backBtn = document.getElementById('profile-top-back-btn');
+          const menuBtn = document.getElementById('profile-top-menu-btn');
+          const titleEl = document.getElementById('profile-top-title');
+          if (!main || !wrap || !solidEl || !blurEl) return;
+          const isOpen = wrap.classList.contains('is-open');
+          const scrolledPast = main.scrollTop > 72;
+          if (isOpen) {
+            solidEl.style.opacity = '0';
+            blurEl.style.opacity = scrolledPast ? '1' : '0';
+            if (titleEl) {
+              titleEl.style.opacity = scrolledPast ? '1' : '0';
+              titleEl.classList.toggle('text-white', true);
+            }
+            [backBtn, menuBtn].forEach(b => {
+              if (!b) return;
+              b.classList.add('bg-black/45', 'backdrop-blur-md', 'text-white');
+              b.classList.remove('text-[#000000]', 'dark:text-white');
+            });
+          } else {
+            solidEl.style.opacity = '1';
+            blurEl.style.opacity = '0';
+            if (titleEl) {
+              titleEl.style.opacity = '1';
+              titleEl.classList.remove('text-white');
+            }
+            [backBtn, menuBtn].forEach(b => {
+              if (!b) return;
+              b.classList.remove('bg-black/45', 'backdrop-blur-md', 'text-white');
+              b.classList.add('text-[#000000]', 'dark:text-white');
+            });
+          }
+        }
+        document.addEventListener('scroll', (e) => {
+          if (e.target && e.target.id === 'profile-scroll-main') syncProfileTopShelf();
+        }, { capture: true, passive: true });
         document.addEventListener('touchmove', (e) => {
           if (!tracking || toggled || !e.touches || !e.touches[0]) return;
           const { main, wrap } = getEls();
@@ -28958,6 +29235,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             toggled = true;
             tracking = false;
             wrap.classList.toggle('is-open');
+            syncProfileTopShelf();
           }
         }, { passive: true });
         document.addEventListener('touchend', () => {
@@ -29105,6 +29383,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         }, { passive: true });
         document.addEventListener('touchcancel', endPinch, { passive: true });
       })();
+    })();
 
   </script>
 </body>
