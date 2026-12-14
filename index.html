@@ -11,6 +11,8 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://vgtxcwltweprtuhgnabl.supabase.co" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1052,6 +1054,21 @@
       opacity: 1;
       transform: translate3d(0, 0, 0) scale(1);
     }
+    .snap-pin-wrap { position: relative; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .snap-pulse { position: absolute; inset: -4px; border-radius: 9999px; background: rgba(14, 165, 233, 0.35); animation: snapPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .snap-ring { position: relative; width: 42px; height: 42px; border-radius: 9999px; padding: 2px; background: linear-gradient(135deg, #38BDF8, #A855F7); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+    .snap-avatar { width: 100%; height: 100%; border-radius: 9999px; object-fit: cover; border: 2px solid #0B0D11; background: #18181B; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14px; }
+    .snap-badge { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #0F1419; color: #fff; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 3px 8px rgba(0,0,0,0.4); }
+    .heat-pin { width: 32px; height: 32px; border-radius: 9999px; background: radial-gradient(circle, rgba(244,63,94,0.92) 0%, rgba(168,85,247,0.45) 55%, rgba(168,85,247,0) 75%); display: flex; align-items: center; justify-content: center; font-size: 13px; animation: snapPulse 2.6s ease-out infinite; }
+    @keyframes snapPulse { 0% { transform: scale(0.92); opacity: 0.9; } 70% { transform: scale(1.25); opacity: 0.12; } 100% { transform: scale(1.32); opacity: 0; } }
+    .leaflet-control-attribution { font-size: 9px !important; opacity: 0.55; }
+    .shavlo-apple-tiles .leaflet-tile-pane { filter: saturate(1.22) contrast(0.94) brightness(1.03) hue-rotate(-4deg); }
+    .story-map-pin { position: relative; width: 48px; height: 60px; border-radius: 14px; background: #FFFFFF; padding: 2.5px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28); cursor: pointer; transition: transform 150ms ease; }
+    .story-map-pin.unseen { background: linear-gradient(135deg, #F59E0B, #EC4899, #8B5CF6); }
+    .story-map-pin::after { content: ''; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%) rotate(45deg); width: 10px; height: 10px; background: #FFFFFF; border-radius: 2px; box-shadow: 2px 2px 6px rgba(0,0,0,0.14); z-index: -1; }
+    .story-map-pin-inner { width: 100%; height: 100%; border-radius: 11px; overflow: hidden; background: #18181B; display: flex; align-items: center; justify-content: center; position: relative; }
+    .story-map-pin-inner img, .story-map-pin-inner video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .story-map-pin-cap { position: absolute; bottom: 0; inset-x: 0; padding: 2px 4px; background: linear-gradient(transparent, rgba(0,0,0,0.72)); color: #fff; font-size: 8.5px; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body class="font-sans bg-white dark:bg-[#000000] text-ink dark:text-[#F4F4F6] selection:bg-brand-100 dark:selection:bg-brand-600/40">
@@ -1848,7 +1865,7 @@
       let supaStatus = 'local'; // 'local' | 'connected' | 'realtime' | 'error'
       let supaLastError = '';
 
-      const SUPA_SCHEMA_SQL = "-- shavlo v1.5.1 Production Supabase Schema\n-- Safe to run on both new and existing databases in Supabase -> SQL Editor -> New Query\n\ncreate table if not exists shavlo_users (\n  vault_id text primary key,\n  friend_code text unique not null,\n  name text not null,\n  upi_id text default '',\n  avatar_text text default 'S',\n  avatar_url text default '',\n  updated_at bigint default 0\n);\n\ncreate table if not exists shavlo_requests (\n  id text primary key,\n  from_id text not null,\n  from_name text not null,\n  from_code text not null,\n  to_id text not null,\n  to_name text not null,\n  to_code text not null,\n  created_time text default ''\n);\n\ncreate table if not exists shavlo_friendships (\n  id text primary key,\n  user_a text not null,\n  user_b text not null,\n  since text default ''\n);\n\ncreate table if not exists shavlo_groups (\n  id text primary key,\n  code text unique not null,\n  name text not null,\n  description text default '',\n  creator_id text not null,\n  member_ids jsonb default '[]'::jsonb,\n  created_at bigint default 0\n);\n\ncreate table if not exists shavlo_messages (\n  id text primary key,\n  room_id text not null,\n  author_id text not null,\n  author_name text default '',\n  payload jsonb not null,\n  created_at bigint not null\n);\n\ncreate table if not exists shavlo_statuses (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  expires_at bigint not null\n);\n\ncreate table if not exists shavlo_calls (\n  room_id text primary key,\n  caller_id text not null,\n  caller_name text not null,\n  callee_id text not null,\n  callee_name text not null,\n  call_type text not null,\n  status text not null,\n  started_at bigint not null\n);\n\ncreate table if not exists shavlo_read_receipts (\n  room_id text not null,\n  user_id text not null,\n  last_delivered_at bigint not null default 0,\n  last_read_at bigint not null default 0,\n  primary key (room_id, user_id)\n);\n\nalter table shavlo_read_receipts add column if not exists last_delivered_at bigint not null default 0;\n\ncreate table if not exists shavlo_push_subs (\n  vault_id text primary key,\n  subscription jsonb not null,\n  updated_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_upi_txns (\n  id text primary key,\n  room_id text default '',\n  sender_id text not null,\n  receiver_id text default '',\n  amount numeric not null,\n  note text default '',\n  status text default 'settled',\n  created_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_blocks (\n  id text primary key,\n  blocker_id text not null,\n  blocked_id text not null,\n  created_at bigint not null default 0\n);\n\n-- v1.5.3 Backend Upgrades: Message Expiry, Group Admins, Device Sessions & Anti-Spam\nalter table shavlo_messages add column if not exists expires_at bigint;\ncreate index if not exists idx_shavlo_msgs_exp on shavlo_messages (expires_at) where expires_at is not null;\n\nalter table shavlo_groups add column if not exists admin_ids jsonb default '[]'::jsonb;\n\ncreate table if not exists shavlo_sessions (\n  id text primary key,\n  vault_id text not null,\n  device_name text default '',\n  last_active bigint not null default 0\n);\ncreate index if not exists idx_shavlo_sessions_vault on shavlo_sessions (vault_id, last_active desc);\nalter table shavlo_sessions enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_open_all on shavlo_sessions for all using (true) with check (true);\n\ncreate table if not exists shavlo_user_prefs (\n  vault_id text primary key,\n  prefs jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_user_prefs enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ncreate table if not exists shavlo_vault_items (\n  id text primary key,\n  vault_id text not null,\n  payload jsonb not null,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_vault_vid on shavlo_vault_items (vault_id, created_at desc);\nalter table shavlo_vault_items enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\n-- Complete indexes\ncreate index if not exists idx_shavlo_msgs_created_at on shavlo_messages (created_at desc);\ncreate index if not exists idx_shavlo_msgs_room on shavlo_messages (room_id, created_at desc);\ncreate index if not exists idx_shavlo_req_from on shavlo_requests (from_id);\ncreate index if not exists idx_shavlo_req_to on shavlo_requests (to_id);\ncreate index if not exists idx_shavlo_fr_a on shavlo_friendships (user_a);\ncreate index if not exists idx_shavlo_fr_b on shavlo_friendships (user_b);\ncreate index if not exists idx_shavlo_st_exp on shavlo_statuses (expires_at);\ncreate index if not exists idx_shavlo_calls_caller on shavlo_calls (caller_id);\ncreate index if not exists idx_shavlo_calls_callee on shavlo_calls (callee_id);\ncreate index if not exists idx_shavlo_users_upd on shavlo_users (updated_at desc);\ncreate index if not exists idx_shavlo_rr_room on shavlo_read_receipts (room_id);\ncreate index if not exists idx_shavlo_upi_sender on shavlo_upi_txns (sender_id, created_at desc);\ncreate index if not exists idx_shavlo_blocks_blocker on shavlo_blocks (blocker_id);\n\nalter table shavlo_users enable row level security;\nalter table shavlo_requests enable row level security;\nalter table shavlo_friendships enable row level security;\nalter table shavlo_groups enable row level security;\nalter table shavlo_messages enable row level security;\nalter table shavlo_statuses enable row level security;\nalter table shavlo_calls enable row level security;\nalter table shavlo_read_receipts enable row level security;\nalter table shavlo_push_subs enable row level security;\nalter table shavlo_upi_txns enable row level security;\nalter table shavlo_blocks enable row level security;\n\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['shavlo_users','shavlo_requests','shavlo_friendships','shavlo_groups','shavlo_messages','shavlo_statuses','shavlo_calls','shavlo_read_receipts','shavlo_push_subs','shavlo_upi_txns','shavlo_blocks'] loop\n    execute format('drop policy if exists shavlo_open_all on %I', t);\n    execute format('create policy shavlo_open_all on %I for all using (true) with check (true)', t);\n  end loop;\nend $$;\n\ninsert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues (\n  'shavlo-media',\n  'shavlo-media',\n  true,\n  26214400,\n  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream']\n)\non conflict (id) do update set\n  public = true,\n  file_size_limit = 26214400,\n  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream'];\n\ndrop policy if exists shavlo_media_public_read on storage.objects;\ncreate policy shavlo_media_public_read on storage.objects for select using (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_write on storage.objects;\ncreate policy shavlo_media_public_write on storage.objects for insert with check (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_del on storage.objects;\ncreate policy shavlo_media_public_del on storage.objects for delete using (bucket_id = 'shavlo-media');\n\nalter table shavlo_messages replica identity full;\nalter table shavlo_statuses replica identity full;\nalter table shavlo_calls replica identity full;\n\ndo $$\nbegin\n  alter publication supabase_realtime add table shavlo_users;\n  alter publication supabase_realtime add table shavlo_messages;\n  alter publication supabase_realtime add table shavlo_requests;\n  alter publication supabase_realtime add table shavlo_friendships;\n  alter publication supabase_realtime add table shavlo_groups;\n  alter publication supabase_realtime add table shavlo_statuses;\n  alter publication supabase_realtime add table shavlo_calls;\n  alter publication supabase_realtime add table shavlo_read_receipts;\n  alter publication supabase_realtime add table shavlo_upi_txns;\nexception when duplicate_object then\n  null;\nend $$;\n\n-- Optional pg_cron auto-cleanup for expired 24h statuses & stale calls (safe if pg_cron is disabled)\ndo $$\nbegin\n  perform cron.schedule(\n    'shavlo-cleanup-expired',\n    '*/5 * * * *',\n    'delete from shavlo_statuses where expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_messages where expires_at is not null and expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_calls where started_at < ((extract(epoch from now()) * 1000)::bigint - 604800000);'\n  );\nexception when others then\n  null;\nend $$;\n\n-- v1.5.4 Security Hardening: Ownership Columns & Auth-Scoped RLS\nalter table shavlo_users add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_user_prefs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_vault_items add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_sessions add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_push_subs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_blocks add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_upi_txns add column if not exists owner_auth_id uuid default auth.uid();\n\n-- Allow multi-device 8-word seed sync on prefs/vault while keeping device-scoped sessions & push subs locked to auth.uid()\ndrop policy if exists shavlo_prefs_owner on shavlo_user_prefs;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ndrop policy if exists shavlo_vault_owner on shavlo_vault_items;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\ndrop policy if exists shavlo_sessions_owner on shavlo_sessions;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_sessions_owner on shavlo_sessions for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\ndrop policy if exists shavlo_push_owner on shavlo_push_subs;\ndrop policy if exists shavlo_open_all on shavlo_push_subs;\ncreate policy shavlo_push_owner on shavlo_push_subs for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\nalter table shavlo_users add column if not exists pub_key jsonb;\n\n-- User Login / Signup / Logout & Device Telemetry Audit Table\ncreate table if not exists shavlo_user_activity (\n  id text primary key,\n  vault_id text not null,\n  friend_code text default '',\n  user_name text default '',\n  upi_id text default '',\n  event_type text not null,\n  device_id text default '',\n  device_name text default '',\n  platform text default '',\n  browser text default '',\n  screen_size text default '',\n  timezone text default '',\n  language text default '',\n  is_pwa boolean default false,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_activity_vid on shavlo_user_activity (vault_id, created_at desc);\ncreate index if not exists idx_shavlo_activity_evt on shavlo_user_activity (event_type, created_at desc);\nalter table shavlo_user_activity enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_activity;\ncreate policy shavlo_open_all on shavlo_user_activity for all using (true) with check (true);\n\n-- Real-Time Onboarding & Active Users Summary View (visible in Supabase Table Editor -> shavlo_live_stats)\ncreate or replace view shavlo_live_stats as\nselect\n  (select count(*) from shavlo_users) as total_users,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 900000) and event_type <> 'logout') as active_last_15m,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as active_last_24h,\n  (select count(distinct vault_id) from shavlo_user_activity where event_type = 'signup' and created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as signups_last_24h,\n  (select count(*) from shavlo_messages) as total_messages,\n  (select count(*) from shavlo_upi_txns) as total_upi_txns;\n\n-- v1.7.4 Auto-Show Uploaded Reels in Feed\ncreate table if not exists shavlo_social_posts (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  created_at bigint not null\n);\nalter table shavlo_social_posts enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_social_posts;\ncreate policy shavlo_open_all on shavlo_social_posts for all using (true) with check (true);\ncreate index if not exists idx_shavlo_social_created on shavlo_social_posts (created_at desc);\nalter table shavlo_social_posts replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_social_posts; exception when others then null; end $$;\nalter table shavlo_social_posts add column if not exists is_reel boolean not null default false;\nalter table shavlo_social_posts add column if not exists show_in_feed boolean not null default true;\ncreate index if not exists idx_shavlo_social_feed on shavlo_social_posts (show_in_feed, created_at desc);\nupdate shavlo_social_posts set is_reel = coalesce((payload->>'isReel')::boolean, false), show_in_feed = true, payload = jsonb_set(coalesce(payload, '{}'::jsonb), '{showInFeed}', 'true'::jsonb, true) where is_reel is distinct from coalesce((payload->>'isReel')::boolean, false) or show_in_feed is distinct from true or (payload->>'showInFeed') is distinct from 'true';\ncreate or replace function shavlo_sync_social_post_flags_fn() returns trigger language plpgsql as $$\nbegin\n  new.is_reel := coalesce((new.payload->>'isReel')::boolean, new.is_reel, false);\n  new.show_in_feed := coalesce((new.payload->>'showInFeed')::boolean, new.show_in_feed, true);\n  new.payload := jsonb_set(coalesce(new.payload, '{}'::jsonb), '{showInFeed}', to_jsonb(new.show_in_feed), true);\n  return new;\nend;\n$$;\ndrop trigger if exists trg_shavlo_sync_social_post_flags on shavlo_social_posts;\ncreate trigger trg_shavlo_sync_social_post_flags before insert or update on shavlo_social_posts for each row execute function shavlo_sync_social_post_flags_fn();\n\n-- v1.7.5 Real-Time Followers/Following Lists & Message Requests\ncreate index if not exists idx_shavlo_follows_follower on shavlo_follows (follower_id, created_at desc);\ncreate index if not exists idx_shavlo_follows_target on shavlo_follows (target_id, created_at desc);\nalter table shavlo_follows replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_follows; exception when others then null; end $$;\n\nalter table shavlo_requests add column if not exists request_type text default 'friend';\n\ncreate or replace function shavlo_get_follow_list(p_vault_id text, p_mode text default 'followers')\nreturns table (\n  vault_id text,\n  friend_code text,\n  name text,\n  username text,\n  avatar_text text,\n  avatar_url text,\n  followed_at bigint\n)\nlanguage sql\nsecurity definer\nas $$\n  select\n    u.vault_id,\n    u.friend_code,\n    u.name,\n    u.username,\n    u.avatar_text,\n    u.avatar_url,\n    f.created_at as followed_at\n  from shavlo_follows f\n  join shavlo_users u on u.vault_id = case when p_mode = 'following' then f.target_id else f.follower_id end\n  where (p_mode = 'following' and f.follower_id = p_vault_id)\n     or (p_mode <> 'following' and f.target_id = p_vault_id)\n  order by f.created_at desc;\n$$;\n\n\n-- v1.7.6 Atomic Follow/Unfollow RPC & Realtime Permissions\ngrant execute on function shavlo_get_follow_list(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_toggle_follow(p_follower_id text, p_target_id text, p_follow boolean)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas $$\ndeclare\n  v_now bigint := (extract(epoch from now()) * 1000)::bigint;\n  v_target_followers int := 0;\n  v_follower_following int := 0;\nbegin\n  if p_follower_id is null or p_follower_id = '' or p_target_id is null or p_target_id = '' then\n    return jsonb_build_object('ok', false, 'error', 'invalid_ids');\n  end if;\n\n  if p_follow then\n    insert into shavlo_follows (follower_id, target_id, created_at)\n    values (p_follower_id, p_target_id, v_now)\n    on conflict (follower_id, target_id) do nothing;\n  else\n    delete from shavlo_follows\n    where follower_id = p_follower_id and target_id = p_target_id;\n\n    delete from shavlo_notifications\n    where recipient_id = p_target_id and actor_id = p_follower_id and kind = 'follow';\n  end if;\n\n  select count(*)::int into v_target_followers from shavlo_follows where target_id = p_target_id;\n  select count(*)::int into v_follower_following from shavlo_follows where follower_id = p_follower_id;\n\n  return jsonb_build_object(\n    'ok', true,\n    'following', p_follow,\n    'target_followers', v_target_followers,\n    'follower_following', v_follower_following\n  );\nend;\n$$;\ngrant execute on function shavlo_toggle_follow(text, text, boolean) to anon, authenticated;\n\n\n-- v1.7.7 Atomic Posts, Reels, Comments & Reshares (Reposts) RPCs & Grants\ngrant execute on function shavlo_toggle_social_like(text, text) to anon, authenticated;\ngrant execute on function shavlo_edit_social_post(text, text, text) to anon, authenticated;\ngrant execute on function shavlo_add_social_comment(text, jsonb) to anon, authenticated;\ngrant execute on function shavlo_toggle_social_repost(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_toggle_social_repost(p_post_id text, p_user_id text)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas $$\ndeclare\n  cur_payload jsonb;\n  cur_reposts jsonb;\n  next_reposts jsonb;\n  is_reposted boolean;\n  v_author_id text;\nbegin\n  select payload, author_id into cur_payload, v_author_id from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then\n    return jsonb_build_object('ok', false);\n  end if;\n  cur_reposts := coalesce(cur_payload->'repostedBy', '[]'::jsonb);\n  select exists (select 1 from jsonb_array_elements_text(cur_reposts) as x where x = p_user_id) into is_reposted;\n  if is_reposted then\n    select coalesce(jsonb_agg(x), '[]'::jsonb) into next_reposts\n    from jsonb_array_elements_text(cur_reposts) as x where x <> p_user_id;\n    delete from shavlo_social_posts where author_id = p_user_id and (payload->>'repostedFromId') = p_post_id;\n    if v_author_id is not null and v_author_id <> '' then\n      delete from shavlo_notifications where recipient_id = v_author_id and actor_id = p_user_id and kind = 'repost' and target_id = p_post_id;\n    end if;\n  else\n    next_reposts := cur_reposts || to_jsonb(p_user_id);\n  end if;\n  cur_payload := jsonb_set(cur_payload, '{repostedBy}', next_reposts, true);\n  cur_payload := jsonb_set(cur_payload, '{reposts}', to_jsonb(jsonb_array_length(next_reposts)), true);\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'reposted', not is_reposted, 'repostedBy', next_reposts, 'reposts', jsonb_array_length(next_reposts));\nend;\n$$;\ngrant execute on function shavlo_toggle_social_repost(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_delete_social_comment(p_post_id text, p_comment_id text, p_user_id text)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas $$\ndeclare\n  cur_payload jsonb;\n  cur_comments jsonb;\n  next_comments jsonb;\n  v_post_author text;\nbegin\n  select payload, author_id into cur_payload, v_post_author from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then\n    return jsonb_build_object('ok', false, 'reason', 'not_found');\n  end if;\n  cur_comments := coalesce(cur_payload->'comments', '[]'::jsonb);\n  select coalesce(jsonb_agg(c), '[]'::jsonb) into next_comments\n  from jsonb_array_elements(cur_comments) as c\n  where not (\n    ((c->>'id') = p_comment_id or (c->>'parentId') = p_comment_id)\n    and (\n      v_post_author = p_user_id\n      or (c->>'authorId') = p_user_id\n      or (c->>'parentId') = p_comment_id\n    )\n  );\n  cur_payload := jsonb_set(cur_payload, '{comments}', next_comments, true);\n  if (cur_payload->>'pinnedCommentId') = p_comment_id then\n    cur_payload := jsonb_set(cur_payload, '{pinnedCommentId}', '\"\"'::jsonb, true);\n  end if;\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'comments', next_comments, 'count', jsonb_array_length(next_comments));\nend;\n$$;\ngrant execute on function shavlo_delete_social_comment(text, text, text) to anon, authenticated;\n\n-- v1.7.8 Atomic Reel/Post Save & Share Count RPCs (Real-Time Sync)\ncreate or replace function shavlo_toggle_social_save(p_post_id text, p_user_id text)\nreturns jsonb language plpgsql security definer as $$\ndeclare cur_payload jsonb; cur_saves jsonb; next_saves jsonb; is_saved boolean;\nbegin\n  select payload into cur_payload from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then return jsonb_build_object('ok', false); end if;\n  cur_saves := coalesce(cur_payload->'savedBy', '[]'::jsonb);\n  select exists (select 1 from jsonb_array_elements_text(cur_saves) as x where x = p_user_id) into is_saved;\n  if is_saved then select coalesce(jsonb_agg(x), '[]'::jsonb) into next_saves from jsonb_array_elements_text(cur_saves) as x where x <> p_user_id;\n  else next_saves := cur_saves || to_jsonb(p_user_id); end if;\n  cur_payload := jsonb_set(cur_payload, '{savedBy}', next_saves, true);\n  cur_payload := jsonb_set(cur_payload, '{saves}', to_jsonb(jsonb_array_length(next_saves)), true);\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'saved', not is_saved, 'savedBy', next_saves, 'saves', jsonb_array_length(next_saves));\nend; $$;\ngrant execute on function shavlo_toggle_social_save(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_increment_social_share(p_post_id text, p_delta int default 1)\nreturns jsonb language plpgsql security definer as $$\ndeclare cur_payload jsonb; next_shares int;\nbegin\n  select payload into cur_payload from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then return jsonb_build_object('ok', false); end if;\n  next_shares := coalesce((cur_payload->>'shares')::int, 0) + greatest(1, coalesce(p_delta, 1));\n  cur_payload := jsonb_set(cur_payload, '{shares}', to_jsonb(next_shares), true);\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'shares', next_shares);\nend; $$;\ngrant execute on function shavlo_increment_social_share(text, int) to anon, authenticated;\n";
+      const SUPA_SCHEMA_SQL = "-- shavlo v1.5.1 Production Supabase Schema\n-- Safe to run on both new and existing databases in Supabase -> SQL Editor -> New Query\n\ncreate table if not exists shavlo_users (\n  vault_id text primary key,\n  friend_code text unique not null,\n  name text not null,\n  upi_id text default '',\n  avatar_text text default 'S',\n  avatar_url text default '',\n  updated_at bigint default 0\n);\n\ncreate table if not exists shavlo_requests (\n  id text primary key,\n  from_id text not null,\n  from_name text not null,\n  from_code text not null,\n  to_id text not null,\n  to_name text not null,\n  to_code text not null,\n  created_time text default ''\n);\n\ncreate table if not exists shavlo_friendships (\n  id text primary key,\n  user_a text not null,\n  user_b text not null,\n  since text default ''\n);\n\ncreate table if not exists shavlo_groups (\n  id text primary key,\n  code text unique not null,\n  name text not null,\n  description text default '',\n  creator_id text not null,\n  member_ids jsonb default '[]'::jsonb,\n  created_at bigint default 0\n);\n\ncreate table if not exists shavlo_messages (\n  id text primary key,\n  room_id text not null,\n  author_id text not null,\n  author_name text default '',\n  payload jsonb not null,\n  created_at bigint not null\n);\n\ncreate table if not exists shavlo_statuses (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  expires_at bigint not null\n);\n\ncreate table if not exists shavlo_calls (\n  room_id text primary key,\n  caller_id text not null,\n  caller_name text not null,\n  callee_id text not null,\n  callee_name text not null,\n  call_type text not null,\n  status text not null,\n  started_at bigint not null\n);\n\ncreate table if not exists shavlo_read_receipts (\n  room_id text not null,\n  user_id text not null,\n  last_delivered_at bigint not null default 0,\n  last_read_at bigint not null default 0,\n  primary key (room_id, user_id)\n);\n\nalter table shavlo_read_receipts add column if not exists last_delivered_at bigint not null default 0;\n\ncreate table if not exists shavlo_push_subs (\n  vault_id text primary key,\n  subscription jsonb not null,\n  updated_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_upi_txns (\n  id text primary key,\n  room_id text default '',\n  sender_id text not null,\n  receiver_id text default '',\n  amount numeric not null,\n  note text default '',\n  status text default 'settled',\n  created_at bigint not null default 0\n);\n\ncreate table if not exists shavlo_blocks (\n  id text primary key,\n  blocker_id text not null,\n  blocked_id text not null,\n  created_at bigint not null default 0\n);\n\n-- v1.5.3 Backend Upgrades: Message Expiry, Group Admins, Device Sessions & Anti-Spam\nalter table shavlo_messages add column if not exists expires_at bigint;\ncreate index if not exists idx_shavlo_msgs_exp on shavlo_messages (expires_at) where expires_at is not null;\n\nalter table shavlo_groups add column if not exists admin_ids jsonb default '[]'::jsonb;\n\ncreate table if not exists shavlo_sessions (\n  id text primary key,\n  vault_id text not null,\n  device_name text default '',\n  last_active bigint not null default 0\n);\ncreate index if not exists idx_shavlo_sessions_vault on shavlo_sessions (vault_id, last_active desc);\nalter table shavlo_sessions enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_open_all on shavlo_sessions for all using (true) with check (true);\n\ncreate table if not exists shavlo_user_prefs (\n  vault_id text primary key,\n  prefs jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_user_prefs enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ncreate table if not exists shavlo_vault_items (\n  id text primary key,\n  vault_id text not null,\n  payload jsonb not null,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_vault_vid on shavlo_vault_items (vault_id, created_at desc);\nalter table shavlo_vault_items enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\n-- Complete indexes\ncreate index if not exists idx_shavlo_msgs_created_at on shavlo_messages (created_at desc);\ncreate index if not exists idx_shavlo_msgs_room on shavlo_messages (room_id, created_at desc);\ncreate index if not exists idx_shavlo_req_from on shavlo_requests (from_id);\ncreate index if not exists idx_shavlo_req_to on shavlo_requests (to_id);\ncreate index if not exists idx_shavlo_fr_a on shavlo_friendships (user_a);\ncreate index if not exists idx_shavlo_fr_b on shavlo_friendships (user_b);\ncreate index if not exists idx_shavlo_st_exp on shavlo_statuses (expires_at);\ncreate index if not exists idx_shavlo_calls_caller on shavlo_calls (caller_id);\ncreate index if not exists idx_shavlo_calls_callee on shavlo_calls (callee_id);\ncreate index if not exists idx_shavlo_users_upd on shavlo_users (updated_at desc);\ncreate index if not exists idx_shavlo_rr_room on shavlo_read_receipts (room_id);\ncreate index if not exists idx_shavlo_upi_sender on shavlo_upi_txns (sender_id, created_at desc);\ncreate index if not exists idx_shavlo_blocks_blocker on shavlo_blocks (blocker_id);\n\nalter table shavlo_users enable row level security;\nalter table shavlo_requests enable row level security;\nalter table shavlo_friendships enable row level security;\nalter table shavlo_groups enable row level security;\nalter table shavlo_messages enable row level security;\nalter table shavlo_statuses enable row level security;\nalter table shavlo_calls enable row level security;\nalter table shavlo_read_receipts enable row level security;\nalter table shavlo_push_subs enable row level security;\nalter table shavlo_upi_txns enable row level security;\nalter table shavlo_blocks enable row level security;\n\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['shavlo_users','shavlo_requests','shavlo_friendships','shavlo_groups','shavlo_messages','shavlo_statuses','shavlo_calls','shavlo_read_receipts','shavlo_push_subs','shavlo_upi_txns','shavlo_blocks'] loop\n    execute format('drop policy if exists shavlo_open_all on %I', t);\n    execute format('create policy shavlo_open_all on %I for all using (true) with check (true)', t);\n  end loop;\nend $$;\n\ninsert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)\nvalues (\n  'shavlo-media',\n  'shavlo-media',\n  true,\n  26214400,\n  array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream']\n)\non conflict (id) do update set\n  public = true,\n  file_size_limit = 26214400,\n  allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','audio/mp4','audio/webm','audio/ogg','audio/mpeg','application/pdf','text/plain','application/octet-stream'];\n\ndrop policy if exists shavlo_media_public_read on storage.objects;\ncreate policy shavlo_media_public_read on storage.objects for select using (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_write on storage.objects;\ncreate policy shavlo_media_public_write on storage.objects for insert with check (bucket_id = 'shavlo-media');\ndrop policy if exists shavlo_media_public_del on storage.objects;\ncreate policy shavlo_media_public_del on storage.objects for delete using (bucket_id = 'shavlo-media');\n\nalter table shavlo_messages replica identity full;\nalter table shavlo_statuses replica identity full;\nalter table shavlo_calls replica identity full;\n\ndo $$\nbegin\n  alter publication supabase_realtime add table shavlo_users;\n  alter publication supabase_realtime add table shavlo_messages;\n  alter publication supabase_realtime add table shavlo_requests;\n  alter publication supabase_realtime add table shavlo_friendships;\n  alter publication supabase_realtime add table shavlo_groups;\n  alter publication supabase_realtime add table shavlo_statuses;\n  alter publication supabase_realtime add table shavlo_calls;\n  alter publication supabase_realtime add table shavlo_read_receipts;\n  alter publication supabase_realtime add table shavlo_upi_txns;\nexception when duplicate_object then\n  null;\nend $$;\n\n-- Optional pg_cron auto-cleanup for expired 24h statuses & stale calls (safe if pg_cron is disabled)\ndo $$\nbegin\n  perform cron.schedule(\n    'shavlo-cleanup-expired',\n    '*/5 * * * *',\n    'delete from shavlo_statuses where expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_messages where expires_at is not null and expires_at < (extract(epoch from now()) * 1000)::bigint; delete from shavlo_calls where started_at < ((extract(epoch from now()) * 1000)::bigint - 604800000);'\n  );\nexception when others then\n  null;\nend $$;\n\n-- v1.5.4 Security Hardening: Ownership Columns & Auth-Scoped RLS\nalter table shavlo_users add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_user_prefs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_vault_items add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_sessions add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_push_subs add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_blocks add column if not exists owner_auth_id uuid default auth.uid();\nalter table shavlo_upi_txns add column if not exists owner_auth_id uuid default auth.uid();\n\n-- Allow multi-device 8-word seed sync on prefs/vault while keeping device-scoped sessions & push subs locked to auth.uid()\ndrop policy if exists shavlo_prefs_owner on shavlo_user_prefs;\ndrop policy if exists shavlo_open_all on shavlo_user_prefs;\ncreate policy shavlo_open_all on shavlo_user_prefs for all using (true) with check (true);\n\ndrop policy if exists shavlo_vault_owner on shavlo_vault_items;\ndrop policy if exists shavlo_open_all on shavlo_vault_items;\ncreate policy shavlo_open_all on shavlo_vault_items for all using (true) with check (true);\n\ndrop policy if exists shavlo_sessions_owner on shavlo_sessions;\ndrop policy if exists shavlo_open_all on shavlo_sessions;\ncreate policy shavlo_sessions_owner on shavlo_sessions for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\ndrop policy if exists shavlo_push_owner on shavlo_push_subs;\ndrop policy if exists shavlo_open_all on shavlo_push_subs;\ncreate policy shavlo_push_owner on shavlo_push_subs for all\n  using (owner_auth_id is null or owner_auth_id = auth.uid())\n  with check (owner_auth_id is null or owner_auth_id = auth.uid());\n\nalter table shavlo_users add column if not exists pub_key jsonb;\n\n-- User Login / Signup / Logout & Device Telemetry Audit Table\ncreate table if not exists shavlo_user_activity (\n  id text primary key,\n  vault_id text not null,\n  friend_code text default '',\n  user_name text default '',\n  upi_id text default '',\n  event_type text not null,\n  device_id text default '',\n  device_name text default '',\n  platform text default '',\n  browser text default '',\n  screen_size text default '',\n  timezone text default '',\n  language text default '',\n  is_pwa boolean default false,\n  created_at bigint not null default 0\n);\ncreate index if not exists idx_shavlo_activity_vid on shavlo_user_activity (vault_id, created_at desc);\ncreate index if not exists idx_shavlo_activity_evt on shavlo_user_activity (event_type, created_at desc);\nalter table shavlo_user_activity enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_user_activity;\ncreate policy shavlo_open_all on shavlo_user_activity for all using (true) with check (true);\n\n-- Real-Time Onboarding & Active Users Summary View (visible in Supabase Table Editor -> shavlo_live_stats)\ncreate or replace view shavlo_live_stats as\nselect\n  (select count(*) from shavlo_users) as total_users,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 900000) and event_type <> 'logout') as active_last_15m,\n  (select count(distinct vault_id) from shavlo_user_activity where created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as active_last_24h,\n  (select count(distinct vault_id) from shavlo_user_activity where event_type = 'signup' and created_at > ((extract(epoch from now()) * 1000)::bigint - 86400000)) as signups_last_24h,\n  (select count(*) from shavlo_messages) as total_messages,\n  (select count(*) from shavlo_upi_txns) as total_upi_txns;\n\n-- v1.7.4 Auto-Show Uploaded Reels in Feed\ncreate table if not exists shavlo_social_posts (\n  id text primary key,\n  author_id text not null,\n  author_name text not null,\n  payload jsonb not null,\n  created_at bigint not null\n);\nalter table shavlo_social_posts enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_social_posts;\ncreate policy shavlo_open_all on shavlo_social_posts for all using (true) with check (true);\ncreate index if not exists idx_shavlo_social_created on shavlo_social_posts (created_at desc);\nalter table shavlo_social_posts replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_social_posts; exception when others then null; end $$;\nalter table shavlo_social_posts add column if not exists is_reel boolean not null default false;\nalter table shavlo_social_posts add column if not exists show_in_feed boolean not null default true;\ncreate index if not exists idx_shavlo_social_feed on shavlo_social_posts (show_in_feed, created_at desc);\nupdate shavlo_social_posts set is_reel = coalesce((payload->>'isReel')::boolean, false), show_in_feed = true, payload = jsonb_set(coalesce(payload, '{}'::jsonb), '{showInFeed}', 'true'::jsonb, true) where is_reel is distinct from coalesce((payload->>'isReel')::boolean, false) or show_in_feed is distinct from true or (payload->>'showInFeed') is distinct from 'true';\ncreate or replace function shavlo_sync_social_post_flags_fn() returns trigger language plpgsql as $$\nbegin\n  new.is_reel := coalesce((new.payload->>'isReel')::boolean, new.is_reel, false);\n  new.show_in_feed := coalesce((new.payload->>'showInFeed')::boolean, new.show_in_feed, true);\n  new.payload := jsonb_set(coalesce(new.payload, '{}'::jsonb), '{showInFeed}', to_jsonb(new.show_in_feed), true);\n  return new;\nend;\n$$;\ndrop trigger if exists trg_shavlo_sync_social_post_flags on shavlo_social_posts;\ncreate trigger trg_shavlo_sync_social_post_flags before insert or update on shavlo_social_posts for each row execute function shavlo_sync_social_post_flags_fn();\n\n-- v1.7.5 Real-Time Followers/Following Lists & Message Requests\ncreate index if not exists idx_shavlo_follows_follower on shavlo_follows (follower_id, created_at desc);\ncreate index if not exists idx_shavlo_follows_target on shavlo_follows (target_id, created_at desc);\nalter table shavlo_follows replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_follows; exception when others then null; end $$;\n\nalter table shavlo_requests add column if not exists request_type text default 'friend';\n\ncreate or replace function shavlo_get_follow_list(p_vault_id text, p_mode text default 'followers')\nreturns table (\n  vault_id text,\n  friend_code text,\n  name text,\n  username text,\n  avatar_text text,\n  avatar_url text,\n  followed_at bigint\n)\nlanguage sql\nsecurity definer\nas $$\n  select\n    u.vault_id,\n    u.friend_code,\n    u.name,\n    u.username,\n    u.avatar_text,\n    u.avatar_url,\n    f.created_at as followed_at\n  from shavlo_follows f\n  join shavlo_users u on u.vault_id = case when p_mode = 'following' then f.target_id else f.follower_id end\n  where (p_mode = 'following' and f.follower_id = p_vault_id)\n     or (p_mode <> 'following' and f.target_id = p_vault_id)\n  order by f.created_at desc;\n$$;\n\n\n-- v1.7.6 Atomic Follow/Unfollow RPC & Realtime Permissions\ngrant execute on function shavlo_get_follow_list(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_toggle_follow(p_follower_id text, p_target_id text, p_follow boolean)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas $$\ndeclare\n  v_now bigint := (extract(epoch from now()) * 1000)::bigint;\n  v_target_followers int := 0;\n  v_follower_following int := 0;\nbegin\n  if p_follower_id is null or p_follower_id = '' or p_target_id is null or p_target_id = '' then\n    return jsonb_build_object('ok', false, 'error', 'invalid_ids');\n  end if;\n\n  if p_follow then\n    insert into shavlo_follows (follower_id, target_id, created_at)\n    values (p_follower_id, p_target_id, v_now)\n    on conflict (follower_id, target_id) do nothing;\n  else\n    delete from shavlo_follows\n    where follower_id = p_follower_id and target_id = p_target_id;\n\n    delete from shavlo_notifications\n    where recipient_id = p_target_id and actor_id = p_follower_id and kind = 'follow';\n  end if;\n\n  select count(*)::int into v_target_followers from shavlo_follows where target_id = p_target_id;\n  select count(*)::int into v_follower_following from shavlo_follows where follower_id = p_follower_id;\n\n  return jsonb_build_object(\n    'ok', true,\n    'following', p_follow,\n    'target_followers', v_target_followers,\n    'follower_following', v_follower_following\n  );\nend;\n$$;\ngrant execute on function shavlo_toggle_follow(text, text, boolean) to anon, authenticated;\n\n\n-- v1.7.7 Atomic Posts, Reels, Comments & Reshares (Reposts) RPCs & Grants\ngrant execute on function shavlo_toggle_social_like(text, text) to anon, authenticated;\ngrant execute on function shavlo_edit_social_post(text, text, text) to anon, authenticated;\ngrant execute on function shavlo_add_social_comment(text, jsonb) to anon, authenticated;\ngrant execute on function shavlo_toggle_social_repost(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_toggle_social_repost(p_post_id text, p_user_id text)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas $$\ndeclare\n  cur_payload jsonb;\n  cur_reposts jsonb;\n  next_reposts jsonb;\n  is_reposted boolean;\n  v_author_id text;\nbegin\n  select payload, author_id into cur_payload, v_author_id from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then\n    return jsonb_build_object('ok', false);\n  end if;\n  cur_reposts := coalesce(cur_payload->'repostedBy', '[]'::jsonb);\n  select exists (select 1 from jsonb_array_elements_text(cur_reposts) as x where x = p_user_id) into is_reposted;\n  if is_reposted then\n    select coalesce(jsonb_agg(x), '[]'::jsonb) into next_reposts\n    from jsonb_array_elements_text(cur_reposts) as x where x <> p_user_id;\n    delete from shavlo_social_posts where author_id = p_user_id and (payload->>'repostedFromId') = p_post_id;\n    if v_author_id is not null and v_author_id <> '' then\n      delete from shavlo_notifications where recipient_id = v_author_id and actor_id = p_user_id and kind = 'repost' and target_id = p_post_id;\n    end if;\n  else\n    next_reposts := cur_reposts || to_jsonb(p_user_id);\n  end if;\n  cur_payload := jsonb_set(cur_payload, '{repostedBy}', next_reposts, true);\n  cur_payload := jsonb_set(cur_payload, '{reposts}', to_jsonb(jsonb_array_length(next_reposts)), true);\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'reposted', not is_reposted, 'repostedBy', next_reposts, 'reposts', jsonb_array_length(next_reposts));\nend;\n$$;\ngrant execute on function shavlo_toggle_social_repost(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_delete_social_comment(p_post_id text, p_comment_id text, p_user_id text)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nas $$\ndeclare\n  cur_payload jsonb;\n  cur_comments jsonb;\n  next_comments jsonb;\n  v_post_author text;\nbegin\n  select payload, author_id into cur_payload, v_post_author from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then\n    return jsonb_build_object('ok', false, 'reason', 'not_found');\n  end if;\n  cur_comments := coalesce(cur_payload->'comments', '[]'::jsonb);\n  select coalesce(jsonb_agg(c), '[]'::jsonb) into next_comments\n  from jsonb_array_elements(cur_comments) as c\n  where not (\n    ((c->>'id') = p_comment_id or (c->>'parentId') = p_comment_id)\n    and (\n      v_post_author = p_user_id\n      or (c->>'authorId') = p_user_id\n      or (c->>'parentId') = p_comment_id\n    )\n  );\n  cur_payload := jsonb_set(cur_payload, '{comments}', next_comments, true);\n  if (cur_payload->>'pinnedCommentId') = p_comment_id then\n    cur_payload := jsonb_set(cur_payload, '{pinnedCommentId}', '\"\"'::jsonb, true);\n  end if;\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'comments', next_comments, 'count', jsonb_array_length(next_comments));\nend;\n$$;\ngrant execute on function shavlo_delete_social_comment(text, text, text) to anon, authenticated;\n\n-- v1.7.8 Atomic Reel/Post Save & Share Count RPCs (Real-Time Sync)\ncreate or replace function shavlo_toggle_social_save(p_post_id text, p_user_id text)\nreturns jsonb language plpgsql security definer as $$\ndeclare cur_payload jsonb; cur_saves jsonb; next_saves jsonb; is_saved boolean;\nbegin\n  select payload into cur_payload from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then return jsonb_build_object('ok', false); end if;\n  cur_saves := coalesce(cur_payload->'savedBy', '[]'::jsonb);\n  select exists (select 1 from jsonb_array_elements_text(cur_saves) as x where x = p_user_id) into is_saved;\n  if is_saved then select coalesce(jsonb_agg(x), '[]'::jsonb) into next_saves from jsonb_array_elements_text(cur_saves) as x where x <> p_user_id;\n  else next_saves := cur_saves || to_jsonb(p_user_id); end if;\n  cur_payload := jsonb_set(cur_payload, '{savedBy}', next_saves, true);\n  cur_payload := jsonb_set(cur_payload, '{saves}', to_jsonb(jsonb_array_length(next_saves)), true);\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'saved', not is_saved, 'savedBy', next_saves, 'saves', jsonb_array_length(next_saves));\nend; $$;\ngrant execute on function shavlo_toggle_social_save(text, text) to anon, authenticated;\n\ncreate or replace function shavlo_increment_social_share(p_post_id text, p_delta int default 1)\nreturns jsonb language plpgsql security definer as $$\ndeclare cur_payload jsonb; next_shares int;\nbegin\n  select payload into cur_payload from shavlo_social_posts where id = p_post_id for update;\n  if cur_payload is null then return jsonb_build_object('ok', false); end if;\n  next_shares := coalesce((cur_payload->>'shares')::int, 0) + greatest(1, coalesce(p_delta, 1));\n  cur_payload := jsonb_set(cur_payload, '{shares}', to_jsonb(next_shares), true);\n  update shavlo_social_posts set payload = cur_payload where id = p_post_id;\n  return jsonb_build_object('ok', true, 'shares', next_shares);\nend; $$;\ngrant execute on function shavlo_increment_social_share(text, int) to anon, authenticated;\n\n-- v1.7.9 Social Post Views (Remember seen photos & videos in top of shavlo page in real time)\ncreate table if not exists shavlo_social_views (\n  post_id text not null,\n  viewer_id text not null,\n  viewed_at bigint default 0,\n  primary key (post_id, viewer_id)\n);\nalter table shavlo_social_views enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_social_views;\ncreate policy shavlo_open_all on shavlo_social_views for all using (true) with check (true);\ncreate index if not exists idx_shavlo_social_views_viewer on shavlo_social_views (viewer_id, viewed_at desc);\nalter table shavlo_social_views replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_social_views; exception when others then null; end $$;\n\ncreate or replace function shavlo_record_social_view(p_post_id text, p_viewer_id text, p_viewed_at bigint)\nreturns void\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\nbegin\n  if coalesce(p_post_id, '') = '' or coalesce(p_viewer_id, '') = '' then\n    return;\n  end if;\n  insert into shavlo_social_views (post_id, viewer_id, viewed_at)\n  values (p_post_id, p_viewer_id, coalesce(p_viewed_at, (extract(epoch from now()) * 1000)::bigint))\n  on conflict (post_id, viewer_id) do update set\n    viewed_at = greatest(shavlo_social_views.viewed_at, excluded.viewed_at);\nend;\n$$;\ngrant execute on function shavlo_record_social_view(text, text, bigint) to anon, authenticated;\n\n-- v1.8.0 Zero-UI Intent Streams (Live Shared Map Stops, UPI Split Ledger, Reel Storyboard)\ncreate table if not exists shavlo_intent_streams (\n  room_id text primary key,\n  intent_type text not null default 'none',\n  payload jsonb not null default '{}'::jsonb,\n  updated_at bigint not null default 0\n);\nalter table shavlo_intent_streams enable row level security;\ndrop policy if exists shavlo_open_all on shavlo_intent_streams;\ncreate policy shavlo_open_all on shavlo_intent_streams for all using (true) with check (true);\nalter table shavlo_intent_streams replica identity full;\ndo $$ begin alter publication supabase_realtime add table shavlo_intent_streams; exception when others then null; end $$;\n\ncreate or replace function shavlo_upsert_intent_stream(p_room_id text, p_intent_type text, p_payload jsonb, p_updated_at bigint)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  res_row shavlo_intent_streams%rowtype;\nbegin\n  if coalesce(p_room_id, '') = '' then\n    return jsonb_build_object('ok', false);\n  end if;\n  insert into shavlo_intent_streams (room_id, intent_type, payload, updated_at)\n  values (p_room_id, coalesce(nullif(p_intent_type, ''), 'none'), coalesce(p_payload, '{}'::jsonb), coalesce(p_updated_at, (extract(epoch from now()) * 1000)::bigint))\n  on conflict (room_id) do update set\n    intent_type = excluded.intent_type,\n    payload = coalesce(shavlo_intent_streams.payload, '{}'::jsonb) || coalesce(excluded.payload, '{}'::jsonb),\n    updated_at = greatest(shavlo_intent_streams.updated_at, excluded.updated_at)\n  returning * into res_row;\n  return jsonb_build_object('ok', true, 'room_id', res_row.room_id, 'intent_type', res_row.intent_type, 'payload', res_row.payload, 'updated_at', res_row.updated_at);\nend;\n$$;\ngrant execute on function shavlo_upsert_intent_stream(text, text, jsonb, bigint) to anon, authenticated;\n\ncreate or replace function shavlo_add_intent_stop(p_room_id text, p_stop jsonb)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  cur_payload jsonb;\n  cur_stops jsonb;\n  now_ms bigint := (extract(epoch from now()) * 1000)::bigint;\nbegin\n  if coalesce(p_room_id, '') = '' or p_stop is null then\n    return jsonb_build_object('ok', false);\n  end if;\n  insert into shavlo_intent_streams (room_id, intent_type, payload, updated_at)\n  values (p_room_id, 'trip', '{}'::jsonb, now_ms)\n  on conflict (room_id) do nothing;\n  select payload into cur_payload from shavlo_intent_streams where room_id = p_room_id for update;\n  cur_stops := coalesce(cur_payload->'stops', '[]'::jsonb) || jsonb_build_array(p_stop);\n  cur_payload := jsonb_set(coalesce(cur_payload, '{}'::jsonb), '{stops}', cur_stops, true);\n  update shavlo_intent_streams set intent_type = 'trip', payload = cur_payload, updated_at = now_ms where room_id = p_room_id;\n  return jsonb_build_object('ok', true, 'payload', cur_payload, 'updated_at', now_ms);\nend;\n$$;\ngrant execute on function shavlo_add_intent_stop(text, jsonb) to anon, authenticated;\n\ncreate or replace function shavlo_mark_intent_upi_paid(p_room_id text, p_user_id text, p_user_name text, p_amount numeric)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  cur_payload jsonb;\n  cur_paid jsonb;\n  next_paid jsonb;\n  now_ms bigint := (extract(epoch from now()) * 1000)::bigint;\nbegin\n  if coalesce(p_room_id, '') = '' or coalesce(p_user_id, '') = '' then\n    return jsonb_build_object('ok', false);\n  end if;\n  insert into shavlo_intent_streams (room_id, intent_type, payload, updated_at)\n  values (p_room_id, 'upi', '{}'::jsonb, now_ms)\n  on conflict (room_id) do nothing;\n  select payload into cur_payload from shavlo_intent_streams where room_id = p_room_id for update;\n  cur_paid := coalesce(cur_payload->'paidBy', '[]'::jsonb);\n  select coalesce(jsonb_agg(x), '[]'::jsonb) into next_paid from jsonb_array_elements(cur_paid) as x where (x->>'id') <> p_user_id;\n  next_paid := next_paid || jsonb_build_array(jsonb_build_object('id', p_user_id, 'name', coalesce(p_user_name, 'Friend'), 'amount', coalesce(p_amount, 0), 'ts', now_ms));\n  cur_payload := jsonb_set(coalesce(cur_payload, '{}'::jsonb), '{paidBy}', next_paid, true);\n  update shavlo_intent_streams set intent_type = 'upi', payload = cur_payload, updated_at = now_ms where room_id = p_room_id;\n  return jsonb_build_object('ok', true, 'payload', cur_payload, 'updated_at', now_ms);\nend;\n$$;\ngrant execute on function shavlo_mark_intent_upi_paid(text, text, text, numeric) to anon, authenticated;\n\ncreate or replace function shavlo_dissolve_intent_stream(p_room_id text)\nreturns jsonb\nlanguage plpgsql\nsecurity definer\nset search_path = public\nas $$\ndeclare\n  now_ms bigint := (extract(epoch from now()) * 1000)::bigint;\nbegin\n  if coalesce(p_room_id, '') = '' then\n    return jsonb_build_object('ok', false);\n  end if;\n  insert into shavlo_intent_streams (room_id, intent_type, payload, updated_at)\n  values (p_room_id, 'none', '{}'::jsonb, now_ms)\n  on conflict (room_id) do update set intent_type = 'none', updated_at = now_ms;\n  return jsonb_build_object('ok', true, 'intent_type', 'none', 'updated_at', now_ms);\nend;\n$$;\ngrant execute on function shavlo_dissolve_intent_stream(text) to anon, authenticated;\n-- v1.8.1: Shavlo Snap Map live locations (respects Ghost Mode)\ncreate table if not exists shavlo_live_locations (\n  user_id text primary key,\n  user_name text,\n  avatar_url text,\n  lat double precision not null,\n  lng double precision not null,\n  city text,\n  status_text text,\n  ghost_mode boolean not null default false,\n  updated_at bigint not null default (extract(epoch from now()) * 1000)::bigint\n);\nalter table shavlo_live_locations enable row level security;\ndrop policy if exists \"shavlo_live_loc_all\" on shavlo_live_locations;\ncreate policy \"shavlo_live_loc_all\" on shavlo_live_locations for all to anon, authenticated using (true) with check (true);\ndo $$ begin\n  alter table shavlo_live_locations replica identity full;\nexception when others then null;\nend $$;\ndo $$ begin\n  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'shavlo_live_locations') then\n    alter publication supabase_realtime add table shavlo_live_locations;\n  end if;\nexception when others then null;\nend $$;\ncreate or replace function shavlo_upsert_live_location(p_user_id text, p_user_name text, p_avatar_url text, p_lat double precision, p_lng double precision, p_city text, p_status_text text, p_ghost_mode boolean default false)\nreturns jsonb language plpgsql security definer set search_path = public as $$\ndeclare now_ms bigint := (extract(epoch from now()) * 1000)::bigint;\nbegin\n  if coalesce(p_user_id, '') = '' then return jsonb_build_object('ok', false); end if;\n  insert into shavlo_live_locations (user_id, user_name, avatar_url, lat, lng, city, status_text, ghost_mode, updated_at)\n  values (p_user_id, p_user_name, p_avatar_url, p_lat, p_lng, p_city, p_status_text, coalesce(p_ghost_mode, false), now_ms)\n  on conflict (user_id) do update set user_name = excluded.user_name, avatar_url = excluded.avatar_url, lat = excluded.lat, lng = excluded.lng, city = excluded.city, status_text = excluded.status_text, ghost_mode = excluded.ghost_mode, updated_at = now_ms;\n  return jsonb_build_object('ok', true, 'updated_at', now_ms);\nend; $$;\ngrant execute on function shavlo_upsert_live_location(text, text, text, double precision, double precision, text, text, boolean) to anon, authenticated;\n";
 
       const SHAVLO_VERSION = 'v1.5.6';
       const SUPA_DEFAULT_URL = 'https://vgtxcwltweprtuhgnabl.supabase.co';
@@ -4541,7 +4558,21 @@
               }
             }).catch(() => {});
           }
-          const rows = await supaFetch('shavlo_social_posts', 'GET', `?select=id,author_id,author_name,payload,created_at&order=created_at.desc&limit=${batchLimit}`).catch(() => null);
+          const [rows, seenRows] = await Promise.all([
+            supaFetch('shavlo_social_posts', 'GET', `?select=id,author_id,author_name,payload,created_at&order=created_at.desc&limit=${batchLimit}`).catch(() => null),
+            supaFetch('shavlo_social_views', 'GET', `?viewer_id=eq.${encodeURIComponent(activeVaultId)}&select=post_id,viewed_at&limit=500`).catch(() => null)
+          ]);
+          if (Array.isArray(seenRows) && state) {
+            state.seenSocialIds = (state.seenSocialIds && typeof state.seenSocialIds === 'object') ? state.seenSocialIds : {};
+            let seenDirty = false;
+            seenRows.forEach(sr => {
+              if (sr && sr.post_id && !state.seenSocialIds[sr.post_id]) {
+                state.seenSocialIds[sr.post_id] = Number(sr.viewed_at || Date.now());
+                seenDirty = true;
+              }
+            });
+            if (seenDirty) persistCurrentVault();
+          }
           if (Array.isArray(rows)) {
             const net = getNetwork();
             const existingReels = Array.isArray(net.reels) ? net.reels : [];
@@ -4565,7 +4596,8 @@
                 likedByMe: likedBy.includes(activeVaultId) || Boolean(p.likedByMe && p.authorId === activeVaultId),
                 savedBy,
                 saves: Math.max(Number(p.saves || 0), savedBy.length),
-                shares: Number(p.shares || 0)
+                shares: Number(p.shares || 0),
+                seenByMe: Boolean(state && state.seenSocialIds && state.seenSocialIds[row.id])
               });
             });
             const tailReels = fastFirst ? existingReels.filter(r => r && r.id && !mapped.some(m => m.id === r.id) && !localPending.some(lp => lp.id === r.id)) : [];
@@ -5342,6 +5374,7 @@
                       if (change.new.viewer_name) st.seenNames[change.new.viewer_id] = change.new.viewer_name;
                       saveNetwork(net, 'realtime_status_view');
                       if (ui.activeStatusId) updateStatusViewersInPlace();
+                      else if (state && state.activeNav === 'messages' && !ui.modal) { if (!patchActiveTabContainerInPlace()) render(); }
                     }
                   }
                 } catch (_) {}
@@ -5586,12 +5619,71 @@
                     const idx = net.reels.findIndex(r => r && r.id === mapped.id);
                     if (idx >= 0) net.reels[idx] = mapped;
                     else net.reels.unshift(mapped);
+                    const isNewUnseenPost = idx < 0 && mapped.authorId !== activeVaultId && !(state && state.seenSocialIds && state.seenSocialIds[mapped.id]);
+                    if (isNewUnseenPost && state && state.activeNav === 'calls') {
+                      const feedEl = document.getElementById('scroll-reels-feed');
+                      if (feedEl && feedEl.scrollTop > 120) ui.socialHasNewPosts = true;
+                    }
                     document.querySelectorAll(`[data-action="toggle-save-post"][data-id="${mapped.id}"] [data-reel-save-cnt]`).forEach(el => { el.textContent = String(mapped.saves); });
                     document.querySelectorAll(`[data-action="share-reel"][data-id="${mapped.id}"] [data-reel-share-cnt]`).forEach(el => { el.textContent = String(mapped.shares); });
                     saveNetwork(net, 'realtime_social_db');
                     if (ui.modal === 'scannedUserProfile' || ui.modal === 'igProfile' || ui.modal === 'socialExplore') renderModal();
                     else if (state && state.activeNav === 'calls' && !ui.modal) { if (!patchActiveTabContainerInPlace()) render(); }
                     else if (state && state.activeNav === 'scroll' && !ui.modal && mapped.videoUrl && net.reels.filter(x => x && x.videoUrl).length <= 1) render();
+                  }
+                } catch (_) {}
+              })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_live_locations' }, (change) => {
+                try {
+                  if (change && change.new && change.new.user_id) {
+                    const r = change.new;
+                    ui.liveLocations = ui.liveLocations || {};
+                    if (r.ghost_mode) {
+                      delete ui.liveLocations[r.user_id];
+                    } else {
+                      ui.liveLocations[r.user_id] = {
+                        userId: r.user_id,
+                        userName: r.user_name || 'Friend',
+                        avatarUrl: r.avatar_url || '',
+                        lat: Number(r.lat),
+                        lng: Number(r.lng),
+                        city: r.city || '',
+                        statusText: r.status_text || '',
+                        ghostMode: false,
+                        updatedAt: Number(r.updated_at || Date.now())
+                      };
+                    }
+                    if (typeof refreshActiveShavloMaps === 'function') refreshActiveShavloMaps();
+                  }
+                } catch (_) {}
+              })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_intent_streams' }, (change) => {
+                try {
+                  if (change && change.new && change.new.room_id) {
+                    const row = change.new;
+                    ui.intentStreams = ui.intentStreams || {};
+                    ui.intentStreams[row.room_id] = {
+                      intentType: row.intent_type || 'none',
+                      payload: row.payload || {},
+                      updatedAt: Number(row.updated_at || Date.now()),
+                      collapsed: ui.intentStreams[row.room_id] ? Boolean(ui.intentStreams[row.room_id].collapsed) : false
+                    };
+                    if (typeof patchIntentStreamInPlace === 'function') patchIntentStreamInPlace(row.room_id);
+                  }
+                } catch (_) {}
+              })
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'shavlo_social_views' }, (change) => {
+                try {
+                  if (change && change.new && change.new.post_id && change.new.viewer_id === activeVaultId) {
+                    const pid = change.new.post_id;
+                    if (state) {
+                      state.seenSocialIds = (state.seenSocialIds && typeof state.seenSocialIds === 'object') ? state.seenSocialIds : {};
+                      if (!state.seenSocialIds[pid]) {
+                        state.seenSocialIds[pid] = Number(change.new.viewed_at || Date.now());
+                        persistCurrentVault();
+                      }
+                    }
+                    document.querySelectorAll(`[data-new-post-dot="${pid}"]`).forEach(el => el.remove());
                   }
                 } catch (_) {}
               })
@@ -6546,7 +6638,56 @@
                     if (payload.viewerName) st.seenNames[payload.viewerId] = payload.viewerName;
                     saveNetwork(net, 'status_seen_rt');
                     if (ui.activeStatusId) updateStatusViewersInPlace();
+                    else if (state && state.activeNav === 'messages' && !ui.modal) { if (!patchActiveTabContainerInPlace()) render(); }
                   }
+                } catch (_) {}
+              })
+              .on('broadcast', { event: 'live_loc_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || !payload.userId) return;
+                  ui.liveLocations = ui.liveLocations || {};
+                  if (payload.ghostMode) {
+                    delete ui.liveLocations[payload.userId];
+                  } else {
+                    ui.liveLocations[payload.userId] = {
+                      userId: payload.userId,
+                      userName: payload.userName || 'Friend',
+                      avatarUrl: payload.avatarUrl || '',
+                      lat: Number(payload.lat),
+                      lng: Number(payload.lng),
+                      city: payload.city || '',
+                      statusText: payload.statusText || '',
+                      ghostMode: false,
+                      updatedAt: Number(payload.updatedAt || Date.now())
+                    };
+                  }
+                  if (typeof refreshActiveShavloMaps === 'function') refreshActiveShavloMaps();
+                } catch (_) {}
+              })
+              .on('broadcast', { event: 'intent_stream_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || !payload.roomId) return;
+                  ui.intentStreams = ui.intentStreams || {};
+                  ui.intentStreams[payload.roomId] = {
+                    intentType: payload.intentType || 'none',
+                    payload: payload.payload || {},
+                    updatedAt: Number(payload.updatedAt || Date.now()),
+                    collapsed: ui.intentStreams[payload.roomId] ? Boolean(ui.intentStreams[payload.roomId].collapsed) : false
+                  };
+                  if (typeof patchIntentStreamInPlace === 'function') patchIntentStreamInPlace(payload.roomId);
+                } catch (_) {}
+              })
+              .on('broadcast', { event: 'social_seen_fast' }, ({ payload }) => {
+                try {
+                  if (!payload || !payload.id || !payload.viewerId || payload.viewerId !== activeVaultId) return;
+                  if (state) {
+                    state.seenSocialIds = (state.seenSocialIds && typeof state.seenSocialIds === 'object') ? state.seenSocialIds : {};
+                    if (!state.seenSocialIds[payload.id]) {
+                      state.seenSocialIds[payload.id] = Number(payload.viewedAt || Date.now());
+                      persistCurrentVault();
+                    }
+                  }
+                  document.querySelectorAll(`[data-new-post-dot="${payload.id}"]`).forEach(el => el.remove());
                 } catch (_) {}
               })
               .on('broadcast', { event: 'sketch_fast' }, ({ payload }) => {
@@ -6588,7 +6729,7 @@
                   lastPresKey = '';
                   syncOwnPresence();
                   _rtReconnectAttempt = 0;
-                  syncStatusesFromSupabase(); syncSocialFromSupabase(); if (!wasRt && state && state.activeNav === 'you') safeBackgroundRender();
+                  syncStatusesFromSupabase(); syncSocialFromSupabase(); if (typeof syncLiveLocationsFromSupabase === 'function') syncLiveLocationsFromSupabase(); if (!wasRt && state && state.activeNav === 'you') safeBackgroundRender();
                 } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                   if (supaStatus === 'realtime') supaStatus = 'connected';
                   _rtReconnectAttempt = Math.min(5, (_rtReconnectAttempt || 0) + 1);
@@ -7798,6 +7939,12 @@
           bell: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.73 21a2 2 0 01-3.46 0"/>',
           sparkle: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>',
           groups: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>',
+          dockHome: '<path fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" d="M11.2 2.9a1.3 1.3 0 0 1 1.6 0l8.4 6.8c.5.4.8 1 .8 1.6V19a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 19v-7.7c0-.6.3-1.2.8-1.6l8.4-6.8ZM12 12.2a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4Z"/>',
+          dockSearch: '<path fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm4.4 5.1-2.3 6.1-6.1 2.3 2.3-6.1 6.1-2.3Z"/>',
+          dockMaps: '<path fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" d="M12 2.2c-4.3 0-7.8 3.4-7.8 7.7 0 5.3 6.2 11 7.2 11.8a1 1 0 0 0 1.2 0c1-.8 7.2-6.5 7.2-11.8 0-4.3-3.5-7.7-7.8-7.7Zm0 10.6a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8Z"/>',
+          dockScroll: '<path fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" d="M7.2 3.5h9.6A3.7 3.7 0 0 1 20.5 7.2v9.6a3.7 3.7 0 0 1-3.7 3.7H7.2a3.7 3.7 0 0 1-3.7-3.7V7.2a3.7 3.7 0 0 1 3.7-3.7ZM5.8 8.3h12.4V7.2c0-.8-.6-1.4-1.4-1.4H15l1 2.5h-2.1l-1-2.5h-2.2l1 2.5H9.6l-1-2.5H7.2c-.8 0-1.4.6-1.4 1.4v1.1Zm4.1 3.4v5.1a.65.65 0 0 0 1 .55l4.1-2.55a.65.65 0 0 0 0-1.1l-4.1-2.55a.65.65 0 0 0-1 .55Z"/>',
+          dockBusiness: '<path fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" d="M8 6.5A4 4 0 0 1 16 6.5V8h2.2a2 2 0 0 1 2 1.8l.8 9.2A2.5 2.5 0 0 1 18.5 21.7h-13A2.5 2.5 0 0 1 3 19l.8-9.2A2 2 0 0 1 5.8 8H8V6.5Zm2 1.5h4V6.5a2 2 0 1 0-4 0V8Zm-1.5 4.8a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2h-7Z"/>',
+          dockMessages: '<path fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" d="M7.5 3.5h9A4.5 4.5 0 0 1 21 8v5.5a4.5 4.5 0 0 1-4.5 4.5H9.4l-4.5 2.8a.7.7 0 0 1-1.05-.73l.55-3.05A4.4 4.4 0 0 1 3 13.5V8a4.5 4.5 0 0 1 4.5-4.5Zm1 5.4a1.1 1.1 0 1 0 0 2.2h7a1.1 1.1 0 1 0 0-2.2h-7Zm0 3.9a1.1 1.1 0 1 0 0 2.2h4.5a1.1 1.1 0 1 0 0-2.2h-4.5Z"/>',
           settings: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.05" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3" stroke-width="2.05"/>'
         };
         return `<svg class="${cls}" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ''}</svg>`;
@@ -9381,6 +9528,7 @@
         }
         const canFastAppend = !!document.getElementById('message-feed') && !!document.getElementById('message-input');
         pushMessageToChat(chat, msg);
+        if (typeof detectAndSyncIntentFromMessage === 'function') detectAndSyncIntentFromMessage(chat, msg);
         playSubtleTone('send');
         ui.replyingTo = null;
         ui.attachMenuOpen = false;
@@ -10731,15 +10879,15 @@
         const unseenUpdates = getActiveStatuses().filter(st => !(st.seen || (Array.isArray(st.seenBy) && st.seenBy.includes(activeVaultId)))).length;
         const notifBadge = (getNetwork().requests || []).filter(r => r.toId === activeVaultId).length + (Array.isArray(state && state.notifications) ? state.notifications.filter(n => n && !n.is_read).length : 0);
         const items = [
-          { id: 'calls', label: 'Social', ico: 'home', badge: 0 },
-          { id: 'rooms', label: 'Search', ico: 'search', badge: 0 },
-          { id: 'scroll', label: 'Scroll', ico: 'scroll', badge: 0 },
-          { id: 'updates', label: 'Business', ico: 'business', badge: 0 },
-          { id: 'messages', label: 'Spaces', ico: 'messages', badge: unreadTotal }
+          { id: 'calls', label: 'Social', ico: 'dockHome', badge: 0 },
+          { id: 'map', label: 'Maps', ico: 'dockMaps', badge: 0, action: 'open-shavlo-map' },
+          { id: 'scroll', label: 'Scroll', ico: 'dockScroll', badge: 0 },
+          { id: 'updates', label: 'Business', ico: 'dockBusiness', badge: 0 },
+          { id: 'messages', label: 'Spaces', ico: 'dockMessages', badge: unreadTotal }
         ];
         return `
           <div id="mobile-dock-wrap" style="padding-bottom:max(6px, calc(env(safe-area-inset-bottom) * 0.55)); transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 240ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 pt-4 flex justify-center px-4 pointer-events-none ${state.activeNav === 'scroll' ? 'dock-mist-scrim-dark' : 'dock-mist-scrim'}">
-            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(28px) saturate(175%); backdrop-filter:blur(28px) saturate(175%);" class="dock-glossy-fill ${state.activeNav === 'scroll' ? 'dock-insta-dark' : ''} pointer-events-auto relative w-full max-w-[330px] grid grid-cols-5 items-center px-1.5 h-[50px] rounded-full">
+            <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(28px) saturate(175%); backdrop-filter:blur(28px) saturate(175%);" class="dock-glossy-fill ${state.activeNav === 'scroll' ? 'dock-insta-dark' : ''} pointer-events-auto relative w-full max-w-[356px] grid grid-cols-5 items-center px-1.5 h-[58px] rounded-full">
               <div id="dock-glass-lens" aria-hidden="true"></div>
               ${items.map(it => {
                 const active = state.activeNav === it.id;
@@ -10747,9 +10895,9 @@
                 const activeCls = isScroll ? 'dock-active-tab bg-white/[0.22] text-white' : 'dock-active-tab bg-black/[0.11] dark:bg-white/[0.22] text-[#000000] dark:text-white';
                 const idleCls = isScroll ? 'text-white/85 hover:bg-white/[0.08]' : 'text-[#000000]/80 dark:text-white/85 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]';
                 return `
-                  <button type="button" data-action="nav" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative z-10 flex items-center justify-center w-full h-[38px] rounded-full transition-all duration-200 ${active ? activeCls : idleCls}">
-                    ${icon(it.ico, 'w-[22px] h-[22px]')}
-                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? 'flex' : 'hidden'} absolute top-1 right-[calc(50%-16px)] min-w-[16px] h-[16px] px-1 rounded-full bg-[#2196F3] text-white text-[9.5px] font-bold leading-none items-center justify-center tabular-nums shadow-sm">${it.badge > 0 ? (it.badge > 99 ? '99+' : it.badge) : ''}</span>
+                  <button type="button" data-action="${it.action || 'nav'}" data-nav="${it.id}" data-dock-btn="${it.id}" title="${it.label}" aria-label="${it.label}" class="relative z-10 flex items-center justify-center w-full h-[46px] rounded-full transition-all duration-200 ${active ? activeCls : idleCls}">
+                    ${icon(it.ico, 'w-[24px] h-[24px]')}
+                    <span data-dock-badge="${it.id}" class="${it.badge > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-19px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[10px] font-bold leading-none items-center justify-center tabular-nums shadow-sm">${it.badge > 0 ? (it.badge > 99 ? '99+' : it.badge) : ''}</span>
                   </button>
                 `;
               }).join('')}
@@ -10801,14 +10949,14 @@
             const isScroll = state.activeNav === 'scroll';
             const activeCls = isScroll ? 'dock-active-tab bg-white/[0.22] text-white' : 'dock-active-tab bg-black/[0.11] dark:bg-white/[0.22] text-[#000000] dark:text-white';
             const idleCls = isScroll ? 'text-white/85 hover:bg-white/[0.08]' : 'text-[#000000]/80 dark:text-white/85 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]';
-            const wantCls = `relative z-10 flex items-center justify-center w-full h-[38px] rounded-full transition-all duration-200 ${active ? activeCls : idleCls}`;
+            const wantCls = `relative z-10 flex items-center justify-center w-full h-[46px] rounded-full transition-all duration-200 ${active ? activeCls : idleCls}`;
             if (btn.className !== wantCls) btn.className = wantCls;
             const bEl = btn.querySelector(`[data-dock-badge="${id}"]`);
             if (bEl) {
               const cnt = badges[id] || 0;
               const txt = cnt > 0 ? (cnt > 99 ? '99+' : String(cnt)) : '';
               if (bEl.textContent !== txt) bEl.textContent = txt;
-              const bCls = `${cnt > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-21px)] min-w-[19px] h-[19px] px-1 rounded-full bg-[#2196F3] text-white text-[11px] font-bold leading-none items-center justify-center tabular-nums shadow-sm`;
+              const bCls = `${cnt > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-19px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[10px] font-bold leading-none items-center justify-center tabular-nums shadow-sm`;
               if (bEl.className !== bCls) bEl.className = bCls;
             }
           }
@@ -11950,9 +12098,14 @@
                   const nCnt = ((typeof getNetwork === 'function' ? (getNetwork().requests || []) : []).filter(r => r && r.toId === activeVaultId)).length + (Array.isArray(state && state.notifications) ? state.notifications.filter(n => n && !n.is_read).length : 0);
                   const hasNotif = nCnt > 0;
                   return `
-                    <button type="button" data-action="nav" data-nav="notifications" title="Notifications" aria-label="Notifications" class="w-10 h-10 rounded-full flex items-center justify-center ${hasNotif ? 'text-[#FF3B30]' : 'text-[#000000] dark:text-white'} hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
-                      <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="${hasNotif ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${hasNotif ? '1.6' : '2.4'}" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-action="nav" data-nav="rooms" title="Search" aria-label="Search" class="w-10 h-10 rounded-full flex items-center justify-center text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
+                        <svg class="w-[24px] h-[24px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.3-4.3"/></svg>
+                      </button>
+                      <button type="button" data-action="nav" data-nav="notifications" title="Notifications" aria-label="Notifications" class="w-10 h-10 rounded-full flex items-center justify-center ${hasNotif ? 'text-[#FF3B30]' : 'text-[#000000] dark:text-white'} hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
+                        <svg class="w-[26px] h-[26px]" viewBox="0 0 24 24" fill="${hasNotif ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${hasNotif ? '1.6' : '2.4'}" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                      </button>
+                    </div>
                   `;
                 })()}
               </div>
@@ -12011,8 +12164,11 @@
                   const comments = Array.isArray(r.comments) ? r.comments : [];
                   const isReplyOpen = ui.activeSocialReplyId === r.id;
                   const isSaved = Boolean(savedMap[r.id]);
+                  const hasMedia = Boolean(r.videoUrl || r.photoUrl || (Array.isArray(r.photoUrls) && r.photoUrls.length > 0));
+                  const seenSocialMap = (state && state.seenSocialIds && typeof state.seenSocialIds === 'object') ? state.seenSocialIds : {};
+                  const isSeen = Boolean(seenSocialMap[r.id] || r.seenByMe || (Array.isArray(r.seenBy) && r.seenBy.includes(activeVaultId)));
                   return `
-                    <article data-post-id="${escapeHtml(r.id)}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${r.editedAt||0}:${r.caption||''}:${r.poll&&r.poll.votes?Object.entries(r.poll.votes).map(x=>x.join('=')).join(','):''}:${comments.map(c=>Array.isArray(c.likedBy)?c.likedBy.length:0).join(',')}`)}" ondblclick="window._shavloDblLike && window._shavloDblLike(this, event)" class="relative social-post-card px-2.5 sm:px-4 py-3 bg-[#FFFFFF] dark:bg-[#000000] hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
+                    <article data-post-id="${escapeHtml(r.id)}" data-has-media="${hasMedia ? '1' : '0'}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${isSeen?1:0}:${r.editedAt||0}:${r.caption||''}:${r.poll&&r.poll.votes?Object.entries(r.poll.votes).map(x=>x.join('=')).join(','):''}:${comments.map(c=>Array.isArray(c.likedBy)?c.likedBy.length:0).join(',')}`)}" ondblclick="window._shavloDblLike && window._shavloDblLike(this, event)" class="relative social-post-card px-2.5 sm:px-4 py-3 bg-[#FFFFFF] dark:bg-[#000000] hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition">
                       ${r.repostedFromAuthor ? `<div class="flex items-center gap-1.5 text-[12px] font-bold text-[#687684] dark:text-[#71767B] mb-1.5"><svg class="w-3.5 h-3.5 text-[#00BA7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Reposted from ${escapeHtml(r.repostedFromAuthor)}</span></div>` : ''}
                       <div class="flex items-start gap-2.5">
                         ${(() => {
@@ -12027,7 +12183,7 @@
                           <button type="button" data-action="open-user-profile" data-id="${escapeHtml(r.authorId || '')}" data-name="${escapeHtml(r.authorName || 'Creator')}" class="flex items-center gap-1 min-w-0 leading-[1.2] text-left hover:opacity-80 transition">
                             <span class="font-bold text-[16px] leading-[1.2] text-[#000000] dark:text-[#FFFFFF] truncate">${escapeHtml(r.authorName || 'Creator')}</span>
                             <span class="text-[16px] font-normal leading-[1.2] text-[#687684] dark:text-[#71767B] truncate">${escapeHtml(handle)}</span>
-                            <span class="text-[16px] font-normal leading-[1.2] text-[#687684] dark:text-[#71767B] tabular-nums shrink-0">· ${formatPostTimeAgo(r.createdAt)}</span>
+                            <span class="text-[16px] font-normal leading-[1.2] text-[#687684] dark:text-[#71767B] tabular-nums shrink-0">· ${formatPostTimeAgo(r.createdAt)}</span>${(!isSeen && hasMedia && !isMine) ? `<span data-new-post-dot="${escapeHtml(r.id)}" class="ml-1 px-1.5 py-0.5 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[10.5px] font-bold leading-none shrink-0">New</span>` : ''}
                           </button>
                           <div data-post-menu-wrap class="relative shrink-0">
                             <button type="button" data-action="toggle-post-menu" data-id="${escapeHtml(r.id)}" title="Post options" class="w-7 h-6 rounded-full hover:bg-[#1D9BF0]/10 text-[#687684] dark:text-[#71767B] hover:text-[#1D9BF0] flex items-center justify-center transition">
@@ -13097,14 +13253,757 @@
         `;
       }
 
+      function getIntentStreamForRoom(roomId) {
+        if (!roomId) return { intentType: 'none', payload: {}, updatedAt: 0, collapsed: false };
+        ui.intentStreams = ui.intentStreams || {};
+        return ui.intentStreams[roomId] || { intentType: 'none', payload: {}, updatedAt: 0, collapsed: false };
+      }
+
+      function renderIntentAmbientHtml(intentType) {
+        if (!intentType || intentType === 'none') return '';
+        if (intentType === 'trip') {
+          return `
+            <div style="background:radial-gradient(circle at 78% 18%, rgba(14,165,233,0.16), transparent 46%), radial-gradient(circle at 18% 72%, rgba(16,185,129,0.13), transparent 52%);" class="w-full h-full relative">
+              <svg class="w-full h-full opacity-35 dark:opacity-25" viewBox="0 0 360 640" fill="none" preserveAspectRatio="none">
+                <path d="M-20 140 Q95 95 185 165 T390 120" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="6 6"/>
+                <path d="M10 310 Q135 255 225 335 T380 280" stroke="#10B981" stroke-width="1.6" stroke-dasharray="4 6"/>
+                <circle cx="185" cy="165" r="5" fill="#0EA5E9"/>
+                <circle cx="290" cy="135" r="5" fill="#10B981"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (intentType === 'upi') {
+          return `<div style="background:radial-gradient(circle at 80% 16%, rgba(16,185,129,0.18), transparent 48%), radial-gradient(circle at 15% 74%, rgba(245,158,11,0.11), transparent 50%);" class="w-full h-full"></div>`;
+        }
+        if (intentType === 'reel') {
+          return `<div style="background:radial-gradient(circle at 50% 15%, rgba(168,85,247,0.20), transparent 52%), radial-gradient(circle at 82% 78%, rgba(236,72,153,0.12), transparent 48%);" class="w-full h-full"></div>`;
+        }
+        return '';
+      }
+
+      function renderIntentStreamCardHtml(chat) {
+        if (!chat || (ui.privateChatMode && ui.privateChatMode[chat.id])) return '';
+        const st = getIntentStreamForRoom(chat.id);
+        const type = st.intentType || 'none';
+        if (type === 'none') return '';
+        const pl = st.payload || {};
+        const collapsed = Boolean(st.collapsed);
+        const stops = Array.isArray(pl.stops) ? pl.stops : [];
+        const paidBy = Array.isArray(pl.paidBy) ? pl.paidBy : [];
+        const totalAmt = Number(pl.totalAmount || 0);
+        const membersCnt = Math.max(2, Number(pl.membersCount || (chat.isGroup && Array.isArray(chat.memberIds) ? chat.memberIds.length : 2)));
+        const shareAmt = totalAmt > 0 ? Math.round((totalAmt / membersCnt) * 100) / 100 : 0;
+        const iPaid = paidBy.some(p => p && p.id === activeVaultId);
+        const mediaClips = (chat.messages || []).filter(m => m && (m.videoUrl || m.photoUrl || (m.sharedPost && (m.sharedPost.videoUrl || m.sharedPost.photoUrl)))).slice(-6);
+        const cityLabel = pl.city || (pl.title && pl.title !== 'Trip Stream' ? pl.title.replace(/\s+Trip$/i, '') : '') || 'India';
+        const mapQuery = pl.activeStop ? (cityLabel && cityLabel !== 'India' ? `${pl.activeStop}, ${cityLabel}` : pl.activeStop) : cityLabel;
+        const gmapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+        const gmapsDirectUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+        const modeTitle = type === 'trip' ? `${cityLabel} · Google Maps` : (type === 'upi' ? 'UPI Split Ledger' : 'Reel Storyboard');
+        const accentCls = type === 'trip' ? 'text-[#0284C7] dark:text-[#38BDF8]' : (type === 'upi' ? 'text-[#059669] dark:text-[#34D399]' : 'text-[#7C3AED] dark:text-[#C084FC]');
+        const dotCls = type === 'trip' ? 'bg-[#0EA5E9]' : (type === 'upi' ? 'bg-[#10B981]' : 'bg-[#A855F7]');
+        return `
+          <div style="padding-top:calc(max(0.6rem, env(safe-area-inset-top)) + 58px);" class="relative z-20 shrink-0 bg-white/95 dark:bg-[#0B0D11]/95 backdrop-blur-2xl border-b border-black/[0.08] dark:border-white/[0.1] shadow-[0_10px_28px_-14px_rgba(0,0,0,0.16)]">
+            <div class="px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full ${dotCls} shrink-0"></span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider ${accentCls} truncate">${escapeHtml(modeTitle)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="intent-switch-mode" data-id="${escapeHtml(chat.id)}" data-mode="trip" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold transition ${type === 'trip' ? 'bg-[#0F1419] text-white dark:bg-white dark:text-[#000000]' : 'bg-black/[0.05] dark:bg-white/[0.08] text-black/65 dark:text-white/70'}">Map</button>
+                <button type="button" data-action="intent-switch-mode" data-id="${escapeHtml(chat.id)}" data-mode="upi" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold transition ${type === 'upi' ? 'bg-[#059669] text-white' : 'bg-black/[0.05] dark:bg-white/[0.08] text-black/65 dark:text-white/70'}">UPI</button>
+                <button type="button" data-action="intent-switch-mode" data-id="${escapeHtml(chat.id)}" data-mode="reel" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold transition ${type === 'reel' ? 'bg-[#7C3AED] text-white' : 'bg-black/[0.05] dark:bg-white/[0.08] text-black/65 dark:text-white/70'}">Reel</button>
+                <button type="button" data-action="intent-toggle-collapse" data-id="${escapeHtml(chat.id)}" title="${collapsed ? 'Expand' : 'Minimize'}" class="px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[10.5px] font-bold flex items-center justify-center">${collapsed ? 'Expand ▾' : 'Minimize ▴'}</button>
+                <button type="button" data-action="intent-dissolve" data-id="${escapeHtml(chat.id)}" title="Dissolve back to clean chat" class="px-2 py-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] text-[10.5px] font-bold text-[#000000] dark:text-white hover:bg-rose-500/15 hover:text-rose-600 transition">✕</button>
+              </div>
+            </div>
+            ${collapsed ? '' : (type === 'trip' ? `
+              <div class="relative w-full h-[205px] bg-[#E5E7EB] dark:bg-[#16181C] overflow-hidden border-t border-black/[0.06] dark:border-white/[0.08]">
+                <div id="shavlo-intent-map" data-room-id="${escapeHtml(chat.id)}" data-query="${escapeHtml(mapQuery)}" class="w-full h-full z-0"></div>
+                <div class="pointer-events-none absolute top-2 left-2.5 right-2.5 z-[500] flex items-center justify-between gap-1.5">
+                  <div class="pointer-events-auto px-2.5 py-1 rounded-full bg-[#0F1419]/85 backdrop-blur-md text-white text-[10.5px] font-bold shadow flex items-center gap-1 max-w-[45%] truncate">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#38BDF8] shrink-0"></span>
+                    <span class="truncate">${escapeHtml(mapQuery)}</span>
+                  </div>
+                  <div class="pointer-events-auto flex items-center gap-1 shrink-0">
+                    <button type="button" data-action="toggle-map-ghost" class="px-2 py-1 rounded-full ${ui.mapGhostMode ? 'bg-zinc-900/90 text-zinc-200 border border-white/20' : 'bg-[#10B981] text-white'} text-[10px] font-extrabold shadow active:scale-95 transition">${ui.mapGhostMode ? '👻 Ghost' : '● Live'}</button>
+                    <button type="button" data-action="share-my-gps" data-id="${escapeHtml(chat.id)}" class="px-2 py-1 rounded-full bg-[#0F1419]/85 backdrop-blur-md text-white text-[10px] font-bold shadow active:scale-95 transition">My GPS</button>
+                    <button type="button" data-action="open-shavlo-map" data-id="${escapeHtml(chat.id)}" class="px-2.5 py-1 rounded-full bg-[#38BDF8] text-[#082F49] text-[10px] font-extrabold shadow active:scale-95 transition">Full Map ↗</button>
+                  </div>
+                </div>
+                <div class="pointer-events-none absolute bottom-2 right-2.5 z-[500]">
+                  <a href="${gmapsDirectUrl}" target="_blank" rel="noopener noreferrer" class="pointer-events-auto px-2.5 py-1 rounded-full bg-[#0F1419]/85 backdrop-blur-md text-[#34D399] text-[10px] font-extrabold shadow hover:opacity-90 transition">Google Maps ↗</a>
+                </div>
+              </div>
+              <div class="px-3 sm:px-5 py-2 space-y-1.5">
+                ${stops.length ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    ${stops.map((s, i) => `<button type="button" data-action="intent-focus-stop" data-id="${escapeHtml(chat.id)}" data-stop="${escapeHtml(s.title || 'Stop')}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full ${pl.activeStop === s.title ? 'bg-[#0284C7] text-white' : 'bg-[#0EA5E9]/12 text-[#0369A1] dark:text-[#7DD3FC]'} text-[11px] font-semibold active:scale-95 transition">${i + 1}. ${escapeHtml(s.title || 'Stop')}</button>`).join('')}
+                  </div>
+                ` : ''}
+                <form data-intent-stop-form="${escapeHtml(chat.id)}" class="flex items-center gap-1.5">
+                  <input type="text" name="stop" placeholder="Pin place or switch city on Google Maps..." class="flex-1 h-8 px-3 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[12px] text-[#000000] dark:text-white placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none" />
+                  <button type="submit" class="h-8 px-3 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[11.5px] font-bold shrink-0 active:scale-95 transition">+ Pin</button>
+                </form>
+              </div>
+            ` : (type === 'upi' ? `
+              <div class="px-3 sm:px-5 pb-2.5 pt-1 space-y-2">
+                <div class="flex items-center justify-between gap-2 bg-black/[0.04] dark:bg-white/[0.06] rounded-xl px-2.5 py-1.5">
+                  <div class="text-[12px]">
+                    <span class="font-bold text-[#000000] dark:text-white">Total ₹${totalAmt || 0}</span>
+                    <span class="text-black/55 dark:text-white/60"> · ${membersCnt}-way · </span>
+                    <span class="font-bold text-[#059669] dark:text-[#34D399]">₹${shareAmt}/person</span>
+                  </div>
+                  ${shareAmt > 0 ? `
+                    <button type="button" data-action="intent-pay-upi" data-id="${escapeHtml(chat.id)}" data-amount="${shareAmt}" class="h-7 px-3 rounded-full ${iPaid ? 'bg-[#059669]/15 text-[#059669] dark:text-[#34D399]' : 'bg-[#059669] text-white'} text-[11px] font-bold shrink-0 active:scale-95 transition">${iPaid ? 'Paid ✓' : `Pay ₹${shareAmt} UPI`}</button>
+                  ` : ''}
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex flex-wrap gap-1 min-w-0">
+                    ${paidBy.length ? paidBy.map(p => `<span class="px-2 py-0.5 rounded-full bg-[#10B981]/12 text-[#047857] dark:text-[#6EE7B7] text-[10.5px] font-bold">✓ ${escapeHtml(p.name || 'Friend')} ₹${Number(p.amount || 0)}</span>`).join('') : '<span class="text-[11px] text-black/50 dark:text-white/50">No payments logged yet</span>'}
+                  </div>
+                  <form data-intent-upi-form="${escapeHtml(chat.id)}" class="flex items-center gap-1 shrink-0">
+                    <input type="number" name="amount" min="1" step="1" placeholder="₹ Total" class="w-20 h-7 px-2.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-[11.5px] text-[#000000] dark:text-white focus:outline-none" />
+                    <button type="submit" class="h-7 px-2.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[11px] font-bold">Set</button>
+                  </form>
+                </div>
+              </div>
+            ` : `
+              <div class="px-3 sm:px-5 pb-2.5 pt-1 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+                  ${mediaClips.length ? mediaClips.map(mc => {
+                    const thumb = (mc.sharedPost && (mc.sharedPost.photoUrl || mc.sharedPost.videoUrl)) || mc.photoUrl || mc.videoUrl || '';
+                    return `<div class="w-10 h-10 rounded-lg overflow-hidden bg-black/10 dark:bg-white/10 shrink-0">${mc.videoUrl ? `<video src="${escapeHtml(thumb)}" muted playsinline class="w-full h-full object-cover"></video>` : `<img src="${escapeHtml(thumb)}" class="w-full h-full object-cover" />`}</div>`;
+                  }).join('') : `<span class="text-[11.5px] text-black/60 dark:text-white/60">Share photos or videos here to auto-build your Scroll storyboard.</span>`}
+                </div>
+                <button type="button" data-action="nav" data-nav="scroll" class="h-7 px-3 rounded-full bg-[#7C3AED] text-white text-[11px] font-bold shrink-0 active:scale-95 transition">Open Scroll</button>
+              </div>
+            `))}
+          </div>
+        `;
+      }
+
+
+      window._shavloGeoCache = window._shavloGeoCache || {};
+      window._shavloIntentMapInst = null;
+      window._shavloIntentLayer = null;
+      window._shavloFullMapInst = null;
+      window._shavloFullLayer = null;
+
+      function getLocalApiKeys() {
+        try {
+          const raw = localStorage.getItem('shavlo_api_keys_v1');
+          const parsed = raw ? JSON.parse(raw) : {};
+          const legacyGem = localStorage.getItem('shavlo_gemini_key') || '';
+          return {
+            geminiKey: String((parsed && parsed.geminiKey) || legacyGem || ''),
+            customAiKey: String((parsed && parsed.customAiKey) || ''),
+            appleMapKitToken: String((parsed && parsed.appleMapKitToken) || '')
+          };
+        } catch (_) {
+          return { geminiKey: localStorage.getItem('shavlo_gemini_key') || '', customAiKey: '', appleMapKitToken: '' };
+        }
+      }
+
+      function saveLocalApiKeys(keys) {
+        const clean = {
+          geminiKey: String((keys && keys.geminiKey) || '').trim(),
+          customAiKey: String((keys && keys.customAiKey) || '').trim(),
+          appleMapKitToken: String((keys && keys.appleMapKitToken) || '').trim()
+        };
+        try { localStorage.setItem('shavlo_api_keys_v1', JSON.stringify(clean)); } catch (_) {}
+        try {
+          if (clean.geminiKey) localStorage.setItem('shavlo_gemini_key', clean.geminiKey);
+          else localStorage.removeItem('shavlo_gemini_key');
+        } catch (_) {}
+        if (state) state.apiKeys = clean;
+      }
+
+      async function geocodeCityNominatim(query) {
+        const q = String(query || '').trim();
+        if (!q) return { lat: 22.7196, lng: 75.8577, displayName: 'Indore, India' };
+        const key = q.toLowerCase();
+        if (window._shavloGeoCache[key]) return window._shavloGeoCache[key];
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, {
+            headers: { 'Accept': 'application/json' }
+          });
+          if (res.ok) {
+            const arr = await res.json();
+            if (Array.isArray(arr) && arr.length && arr[0].lat && arr[0].lon) {
+              const out = { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon), displayName: arr[0].display_name || q };
+              window._shavloGeoCache[key] = out;
+              return out;
+            }
+          }
+        } catch (_) {}
+        return { lat: 22.7196, lng: 75.8577, displayName: q };
+      }
+
+      function syncLiveLocationsFromSupabase() {
+        if (!getSupaCfg()) return Promise.resolve([]);
+        return supaFetch('shavlo_live_locations', 'GET', '?ghost_mode=eq.false&select=user_id,user_name,avatar_url,lat,lng,city,status_text,ghost_mode,updated_at').then(rows => {
+          if (!Array.isArray(rows)) return [];
+          ui.liveLocations = ui.liveLocations || {};
+          rows.forEach(r => {
+            if (!r || !r.user_id || r.ghost_mode) return;
+            ui.liveLocations[r.user_id] = {
+              userId: r.user_id,
+              userName: r.user_name || 'Friend',
+              avatarUrl: r.avatar_url || '',
+              lat: Number(r.lat),
+              lng: Number(r.lng),
+              city: r.city || '',
+              statusText: r.status_text || '',
+              ghostMode: false,
+              updatedAt: Number(r.updated_at || Date.now())
+            };
+          });
+          refreshActiveShavloMaps();
+          return rows;
+        }).catch(() => []);
+      }
+
+      function pushMyLiveLocation(lat, lng, city, statusText, ghostMode) {
+        const myName = (state && state.userProfile && state.userProfile.name) || 'You';
+        const myAv = (state && state.userProfile && state.userProfile.avatarUrl) || '';
+        const nowTs = Date.now();
+        ui.liveLocations = ui.liveLocations || {};
+        if (ghostMode) {
+          delete ui.liveLocations[activeVaultId];
+        } else {
+          ui.liveLocations[activeVaultId] = {
+            userId: activeVaultId,
+            userName: myName,
+            avatarUrl: myAv,
+            lat: Number(lat),
+            lng: Number(lng),
+            city: city || '',
+            statusText: statusText || 'Live on Shavlo',
+            ghostMode: false,
+            updatedAt: nowTs
+          };
+        }
+        refreshActiveShavloMaps();
+        if (supaRealtimeChan) {
+          try {
+            supaRealtimeChan.send({
+              type: 'broadcast',
+              event: 'live_loc_fast',
+              payload: { userId: activeVaultId, userName: myName, avatarUrl: myAv, lat: Number(lat), lng: Number(lng), city: city || '', statusText: statusText || '', ghostMode: Boolean(ghostMode), updatedAt: nowTs }
+            });
+          } catch (_) {}
+        }
+        if (getSupaCfg()) {
+          supaFetch('rpc/shavlo_upsert_live_location', 'POST', '', {
+            p_user_id: activeVaultId,
+            p_user_name: myName,
+            p_avatar_url: myAv,
+            p_lat: Number(lat),
+            p_lng: Number(lng),
+            p_city: city || '',
+            p_status_text: statusText || '',
+            p_ghost_mode: Boolean(ghostMode)
+          }).catch(() => {
+            supaWriteReliable('shavlo_live_locations', 'POST', '?on_conflict=user_id', {
+              user_id: activeVaultId,
+              user_name: myName,
+              avatar_url: myAv,
+              lat: Number(lat),
+              lng: Number(lng),
+              city: city || '',
+              status_text: statusText || '',
+              ghost_mode: Boolean(ghostMode),
+              updated_at: nowTs
+            });
+          });
+        }
+      }
+
+      function shareMyGpsOnMap(roomId) {
+        if (!navigator.geolocation) {
+          showToast('GPS not supported in this browser');
+          return;
+        }
+        showToast('Getting your live GPS...');
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          ui.mapGhostMode = false;
+          ui.myLiveCoords = { lat, lng };
+          const st = roomId ? getIntentStreamForRoom(roomId) : null;
+          const city = (st && st.payload && st.payload.city) || ui.mapCurrentCity || 'Live GPS';
+          pushMyLiveLocation(lat, lng, city, 'Sharing Live GPS', false);
+          if (window._shavloIntentMapInst) window._shavloIntentMapInst.flyTo([lat, lng], 14, { duration: 0.9 });
+          if (window._shavloFullMapInst) window._shavloFullMapInst.flyTo([lat, lng], 14, { duration: 0.9 });
+          showToast('Live GPS shared on Shavlo Map');
+          if (roomId) patchIntentStreamInPlace(roomId);
+          if (ui.modal === 'shavloMap') renderModal();
+        }, () => {
+          showToast('Location permission denied — tap a city to pin');
+        }, { enableHighAccuracy: true, timeout: 8000 });
+      }
+
+      function buildSnapAvatarIcon(name, avatarUrl, badgeText, isMe) {
+        const init = escapeHtml(getInitial(name || 'F'));
+        const ringBg = isMe ? 'linear-gradient(135deg, #10B981, #38BDF8)' : 'linear-gradient(135deg, #38BDF8, #A855F7)';
+        const avInner = avatarUrl
+          ? `<img src="${safeImgUrl(avatarUrl)}" alt="${escapeHtml(name || '')}" class="snap-avatar" />`
+          : `<div class="snap-avatar">${init}</div>`;
+        return L.divIcon({
+          className: '',
+          iconSize: [46, 52],
+          iconAnchor: [23, 26],
+          html: `<div class="snap-pin-wrap"><div class="snap-pulse"></div><div class="snap-ring" style="background:${ringBg}">${avInner}</div><div class="snap-badge">${escapeHtml(badgeText || name || 'Live')}</div></div>`
+        });
+      }
+
+      function getShavloTileUrl(forcePastel) {
+        if (ui.mapStyle === 'dark') return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+        if (forcePastel || ui.mapStyle === 'pastel' || !ui.mapStyle) return 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+        const isDark = document.documentElement.classList.contains('dark');
+        return isDark
+          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+          : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+      }
+
+      function getSmartMapsHref(lat, lng, label) {
+        const isApple = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+        if (isApple) return `https://maps.apple.com/?ll=${encodeURIComponent(lat + ',' + lng)}&q=${encodeURIComponent(label || 'Shavlo')}`;
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`;
+      }
+
+      function ensureAppleMapKitLoaded(token) {
+        return new Promise((resolve) => {
+          if (!token) { resolve(false); return; }
+          if (window.mapkit && window.mapkit._shavloInited) { resolve(true); return; }
+          const initKit = () => {
+            try {
+              if (!window.mapkit._shavloInited) {
+                window.mapkit.init({ authorizationCallback: (done) => done(token) });
+                window.mapkit._shavloInited = true;
+              }
+              resolve(true);
+            } catch (_) { resolve(false); }
+          };
+          if (window.mapkit) { initKit(); return; }
+          const s = document.createElement('script');
+          s.src = 'https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js';
+          s.crossOrigin = 'anonymous';
+          s.onload = initKit;
+          s.onerror = () => resolve(false);
+          document.head.appendChild(s);
+        });
+      }
+
+      const SHAVLO_INDIA_HUBS = [
+        { city: 'Indore', lat: 22.7196, lng: 75.8577 },
+        { city: 'Mumbai', lat: 19.0760, lng: 72.8777 },
+        { city: 'New Delhi', lat: 28.6139, lng: 77.2090 },
+        { city: 'Bengaluru', lat: 12.9716, lng: 77.5946 },
+        { city: 'Jaipur', lat: 26.9124, lng: 75.7873 },
+        { city: 'Pune', lat: 18.5204, lng: 73.8567 },
+        { city: 'Goa', lat: 15.2993, lng: 74.1240 },
+        { city: 'Hyderabad', lat: 17.3850, lng: 78.4867 },
+        { city: 'Chandigarh', lat: 30.7333, lng: 76.7794 },
+        { city: 'Udaipur', lat: 24.5854, lng: 73.7125 },
+        { city: 'Kolkata', lat: 22.5726, lng: 88.3639 },
+        { city: 'Kochi', lat: 9.9312, lng: 76.2673 },
+        { city: 'Ahmedabad', lat: 23.0225, lng: 72.5714 },
+        { city: 'Leh', lat: 34.1526, lng: 77.5771 }
+      ];
+
+      function hashStringToHub(str, salt) {
+        let h = 0;
+        const s = String(str || 'shavlo') + ':' + String(salt || 0);
+        for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+        const hub = SHAVLO_INDIA_HUBS[Math.abs(h) % SHAVLO_INDIA_HUBS.length];
+        const jLat = ((Math.abs(h >> 3) % 100) - 50) * 0.0045;
+        const jLng = ((Math.abs(h >> 7) % 100) - 50) * 0.0045;
+        return { city: hub.city, lat: hub.lat + jLat, lng: hub.lng + jLng };
+      }
+
+      function getShavloMapItems() {
+        const items = [];
+        const locs = Object.values(ui.liveLocations || {}).filter(x => x && !x.ghostMode && Number.isFinite(x.lat) && Number.isFinite(x.lng));
+        const locByUser = {};
+        locs.forEach(l => {
+          locByUser[l.userId] = l;
+          items.push({
+            pinId: 'user_' + l.userId,
+            kind: 'user',
+            userId: l.userId,
+            title: l.userName || 'Friend',
+            subtitle: l.statusText || l.city || 'Live on Shavlo',
+            city: l.city || 'Live',
+            lat: l.lat,
+            lng: l.lng,
+            avatarUrl: l.avatarUrl || '',
+            thumbUrl: l.avatarUrl || '',
+            unseen: false,
+            raw: l
+          });
+        });
+
+        // 24h Stories
+        const statuses = (typeof getActiveStatuses === 'function' ? getActiveStatuses() : []);
+        statuses.forEach((st, idx) => {
+          if (!st) return;
+          const uLoc = st.authorId ? locByUser[st.authorId] : null;
+          const hub = (Number.isFinite(st.lat) && Number.isFinite(st.lng))
+            ? { lat: Number(st.lat), lng: Number(st.lng), city: st.city || 'Story' }
+            : (uLoc ? { lat: uLoc.lat + 0.015, lng: uLoc.lng + 0.015, city: uLoc.city || 'Nearby' } : hashStringToHub(st.id || st.authorId, idx + 1));
+          const unseen = !(st.seen || (Array.isArray(st.seenBy) && st.seenBy.includes(activeVaultId)));
+          items.push({
+            pinId: 'story_' + st.id,
+            kind: 'story',
+            targetId: st.id,
+            userId: st.authorId || '',
+            title: st.authorName || 'Story',
+            subtitle: st.text || '24h Story',
+            city: hub.city,
+            lat: hub.lat,
+            lng: hub.lng,
+            avatarUrl: st.avatarUrl || '',
+            thumbUrl: st.photoUrl || st.videoUrl || st.avatarUrl || '',
+            isVideo: Boolean(st.videoUrl && !st.photoUrl),
+            bg: st.bg || 'from-[#111113] to-[#4F46E5]',
+            unseen,
+            raw: st
+          });
+        });
+
+        // Social Posts & Reels
+        const net = typeof getNetwork === 'function' ? getNetwork() : {};
+        const reels = Array.isArray(net.reels) ? net.reels.slice(0, 16) : [];
+        reels.forEach((p, idx) => {
+          if (!p) return;
+          const thumb = p.photoUrl || p.videoUrl || '';
+          if (!thumb && !p.caption) return;
+          const uLoc = p.authorId ? locByUser[p.authorId] : null;
+          const hub = (Number.isFinite(p.lat) && Number.isFinite(p.lng))
+            ? { lat: Number(p.lat), lng: Number(p.lng), city: p.city || 'Post' }
+            : (uLoc ? { lat: uLoc.lat - 0.018, lng: uLoc.lng + 0.018, city: uLoc.city || 'Nearby' } : hashStringToHub(p.id || p.authorName, idx + 100));
+          const seenMap = (state && state.seenSocialIds) ? state.seenSocialIds : {};
+          const unseen = !seenMap[p.id];
+          items.push({
+            pinId: 'post_' + p.id,
+            kind: p.videoUrl ? 'reel' : 'post',
+            targetId: p.id,
+            userId: p.authorId || '',
+            title: p.authorName || 'Shavlo',
+            subtitle: p.caption || (p.videoUrl ? 'Reel on Scroll' : 'Photo on Shavlo'),
+            city: hub.city,
+            lat: hub.lat,
+            lng: hub.lng,
+            avatarUrl: p.avatarUrl || '',
+            thumbUrl: thumb,
+            isVideo: Boolean(p.videoUrl && !p.photoUrl),
+            unseen,
+            raw: p
+          });
+        });
+
+        return items;
+      }
+
+      function buildStoryMapPinIcon(item) {
+        const mediaHtml = item.thumbUrl
+          ? (item.isVideo
+              ? `<video src="${escapeHtml(item.thumbUrl)}" muted playsinline preload="metadata"></video>`
+              : `<img src="${safeImgUrl(item.thumbUrl)}" alt="${escapeHtml(item.title)}" />`)
+          : `<div class="w-full h-full bg-gradient-to-br ${escapeHtml(item.bg || 'from-indigo-600 to-purple-600')} p-1 flex items-center justify-center text-[8px] font-bold text-white text-center leading-tight">${escapeHtml((item.subtitle || item.title || '').slice(0, 22))}</div>`;
+        return L.divIcon({
+          className: '',
+          iconSize: [48, 64],
+          iconAnchor: [24, 62],
+          html: `<div class="story-map-pin ${item.unseen ? 'unseen' : ''}"><div class="story-map-pin-inner">${mediaHtml}<div class="story-map-pin-cap">${escapeHtml((item.title || '').split(' ')[0])}</div></div></div>`
+        });
+      }
+
+      function populateShavloMapMarkers(mapInst, layerGroup, centerCoords, stops, onPinSelect) {
+        if (!mapInst || !layerGroup || typeof L === 'undefined') return;
+        layerGroup.clearLayers();
+        const filterMode = ui.mapFilterMode || 'all';
+        const items = getShavloMapItems().filter(it => {
+          if (filterMode === 'stories') return it.kind === 'story' || it.kind === 'reel' || it.kind === 'post';
+          if (filterMode === 'friends') return it.kind === 'user';
+          return true;
+        });
+
+        items.forEach(item => {
+          if (item.kind === 'user') {
+            const isMe = item.userId === activeVaultId;
+            const marker = L.marker([item.lat, item.lng], {
+              icon: buildSnapAvatarIcon(item.title, item.avatarUrl, isMe ? 'You' : (item.title || 'Friend').split(' ')[0], isMe)
+            }).addTo(layerGroup);
+            if (typeof onPinSelect === 'function') marker.on('click', () => onPinSelect(item));
+            else marker.bindPopup(`<b>${escapeHtml(item.title)}</b><br/>${escapeHtml(item.subtitle)}`);
+          } else {
+            const marker = L.marker([item.lat, item.lng], {
+              icon: buildStoryMapPinIcon(item)
+            }).addTo(layerGroup);
+            if (typeof onPinSelect === 'function') marker.on('click', () => onPinSelect(item));
+            else marker.bindPopup(`<b>${escapeHtml(item.title)}</b><br/>${escapeHtml(item.subtitle)}`);
+          }
+        });
+
+        // Add meetup stops if any
+        (Array.isArray(stops) ? stops : []).forEach((s, idx) => {
+          if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) {
+            L.marker([s.lat, s.lng], {
+              icon: L.divIcon({
+                className: '',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14],
+                html: `<div style="width:26px;height:26px;border-radius:9999px;background:#0284C7;color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,0.35);">${idx + 1}</div>`
+              })
+            }).addTo(layerGroup).bindPopup(`<b>Stop ${idx + 1}: ${escapeHtml(s.title || 'Pin')}</b>`);
+          }
+        });
+      }
+
+      async function mountShavloIntentMap(roomId) {
+        const el = document.getElementById('shavlo-intent-map');
+        if (!el || typeof L === 'undefined') return;
+        const query = el.getAttribute('data-query') || 'Indore, India';
+        const st = getIntentStreamForRoom(roomId);
+        const stops = (st && st.payload && Array.isArray(st.payload.stops)) ? st.payload.stops : [];
+        const coords = await geocodeCityNominatim(query);
+        if (!document.getElementById('shavlo-intent-map')) return;
+        if (window._shavloIntentMapInst) {
+          try { window._shavloIntentMapInst.remove(); } catch (_) {}
+          window._shavloIntentMapInst = null;
+        }
+        const map = L.map('shavlo-intent-map', { zoomControl: false, attributionControl: true }).setView([coords.lat, coords.lng], 13);
+        L.tileLayer(getShavloTileUrl(), { maxZoom: 19, attribution: '© OpenStreetMap · CartoDB' }).addTo(map);
+        const layer = L.layerGroup().addTo(map);
+        window._shavloIntentMapInst = map;
+        window._shavloIntentLayer = layer;
+        L.marker([coords.lat, coords.lng], {
+          icon: L.divIcon({
+            className: '',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            html: '<div style="width:28px;height:28px;border-radius:9999px;background:#0F1419;color:#38BDF8;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #38BDF8;box-shadow:0 4px 12px rgba(0,0,0,0.4);">📍</div>'
+          })
+        }).addTo(layer).bindPopup(`<b>${escapeHtml(query)}</b>`);
+        populateShavloMapMarkers(map, layer, coords, stops);
+        setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 80);
+      }
+
+      async function mountShavloFullMap() {
+        const el = document.getElementById('shavlo-full-map');
+        if (!el || typeof L === 'undefined') return;
+        const query = ui.mapCurrentCity || '';
+        const coords = ui.myLiveCoords || (query ? await geocodeCityNominatim(query) : { lat: 22.7196, lng: 75.8577 });
+        const initZoom = query || ui.myLiveCoords ? 11 : 5;
+        if (!document.getElementById('shavlo-full-map')) return;
+        if (window._shavloFullMapInst) {
+          try { window._shavloFullMapInst.remove(); } catch (_) {}
+          window._shavloFullMapInst = null;
+        }
+        const mkToken = getLocalApiKeys().appleMapKitToken;
+        if (mkToken && await ensureAppleMapKitLoaded(mkToken)) {
+          try {
+            el.innerHTML = '';
+            const mkMap = new window.mapkit.Map(el, {
+              center: new window.mapkit.Coordinate(coords.lat, coords.lng),
+              colorScheme: ui.mapStyle === 'dark' ? window.mapkit.Map.ColorSchemes.Dark : window.mapkit.Map.ColorSchemes.Light,
+              showsCompass: window.mapkit.FeatureVisibility.Hidden
+            });
+            getShavloMapItems().forEach(it => {
+              const ann = new window.mapkit.MarkerAnnotation(new window.mapkit.Coordinate(it.lat, it.lng), {
+                title: it.title,
+                subtitle: it.city
+              });
+              ann.addEventListener('select', () => {
+                ui.mapSelectedItem = it;
+                const sheet = document.getElementById('shavlo-map-pin-sheet');
+                if (sheet) sheet.innerHTML = renderShavloMapPinSheetHtml();
+              });
+              mkMap.addAnnotation(ann);
+            });
+            window._shavloFullMapInst = mkMap;
+            return;
+          } catch (_) {}
+        }
+        const map = L.map('shavlo-full-map', { zoomControl: false, attributionControl: false }).setView([coords.lat, coords.lng], initZoom);
+        L.tileLayer(getShavloTileUrl(true), { maxZoom: 19 }).addTo(map);
+        const layer = L.layerGroup().addTo(map);
+        window._shavloFullMapInst = map;
+        window._shavloFullLayer = layer;
+        const chat = getSelectedChat();
+        const st = chat ? getIntentStreamForRoom(chat.id) : null;
+        const stops = (st && st.payload && Array.isArray(st.payload.stops)) ? st.payload.stops : [];
+        populateShavloMapMarkers(map, layer, coords, stops, (item) => {
+          ui.mapSelectedItem = item;
+          map.flyTo([item.lat, item.lng], Math.max(map.getZoom(), 11), { duration: 0.7 });
+          const sheet = document.getElementById('shavlo-map-pin-sheet');
+          if (sheet) sheet.innerHTML = renderShavloMapPinSheetHtml();
+        });
+        setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 80);
+      }
+
+      function refreshActiveShavloMaps() {
+        if (window._shavloIntentMapInst && window._shavloIntentLayer) {
+          const chat = getSelectedChat();
+          const st = chat ? getIntentStreamForRoom(chat.id) : null;
+          const stops = (st && st.payload && Array.isArray(st.payload.stops)) ? st.payload.stops : [];
+          const c = window._shavloIntentMapInst.getCenter();
+          populateShavloMapMarkers(window._shavloIntentMapInst, window._shavloIntentLayer, { lat: c.lat, lng: c.lng }, stops);
+        }
+        if (window._shavloFullMapInst && window._shavloFullLayer && ui.modal === 'shavloMap') {
+          const c = window._shavloFullMapInst.getCenter();
+          populateShavloMapMarkers(window._shavloFullMapInst, window._shavloFullLayer, { lat: c.lat, lng: c.lng }, [], (item) => {
+            ui.mapSelectedItem = item;
+            window._shavloFullMapInst.flyTo([item.lat, item.lng], Math.max(window._shavloFullMapInst.getZoom(), 11), { duration: 0.7 });
+            const sheet = document.getElementById('shavlo-map-pin-sheet');
+            if (sheet) sheet.innerHTML = renderShavloMapPinSheetHtml();
+          });
+        }
+      }
+
+      function renderShavloMapPinSheetHtml() {
+        const it = ui.mapSelectedItem;
+        if (!it) return '';
+        const appleMapsUrl = getSmartMapsHref(it.lat, it.lng, it.title + ' - ' + it.city);
+        const gMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.lat + ',' + it.lng)}`;
+        const viewBtn = it.kind === 'story'
+          ? `<button type="button" data-action="map-open-story" data-id="${escapeHtml(it.targetId)}" class="px-3 py-1.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[11px] font-extrabold active:scale-95 transition">View Story</button>`
+          : (it.kind === 'reel'
+            ? `<button type="button" data-action="open-video-feed" data-id="${escapeHtml(it.targetId)}" class="px-3 py-1.5 rounded-full bg-[#7C3AED] text-white text-[11px] font-extrabold active:scale-95 transition">Watch Reel</button>`
+            : (it.kind === 'post'
+              ? `<button type="button" data-action="open-social-photo" data-id="${escapeHtml(it.targetId)}" class="px-3 py-1.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[11px] font-extrabold active:scale-95 transition">View Post</button>`
+              : `<button type="button" data-action="map-ping-friend" data-id="${escapeHtml(it.userId)}" class="px-3 py-1.5 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[11px] font-extrabold active:scale-95 transition">Ping 👋</button>`));
+        return `
+          <div class="mx-3 mb-2 p-3 rounded-3xl bg-white/95 dark:bg-[#111216]/95 backdrop-blur-xl border border-black/[0.08] dark:border-white/15 text-[#000000] dark:text-white flex items-center justify-between gap-2.5 shadow-2xl">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-2xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 shrink-0">
+                ${it.thumbUrl ? `<img src="${safeImgUrl(it.thumbUrl)}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center font-extrabold text-[14px]">${escapeHtml(getInitial(it.title))}</div>`}
+              </div>
+              <div class="min-w-0">
+                <div class="text-[13.5px] font-extrabold truncate">${escapeHtml(it.title)} <span class="text-[11px] font-semibold text-black/50 dark:text-white/55">· ${escapeHtml(it.city)}</span></div>
+                <div class="text-[11.5px] text-black/65 dark:text-white/65 truncate">${escapeHtml(it.subtitle)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              ${viewBtn}
+              <a href="${appleMapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-full bg-black/[0.06] dark:bg-white/12 text-[11px] font-extrabold active:scale-95 transition"> Maps ↗</a>
+              <a href="${gMapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-full bg-[#34D399]/20 text-[#059669] dark:text-[#34D399] text-[11px] font-extrabold active:scale-95 transition">G Maps ↗</a>
+              <button type="button" data-action="map-clear-pin" class="w-7 h-7 rounded-full bg-black/[0.06] dark:bg-white/10 text-[12px] font-bold flex items-center justify-center">✕</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function patchIntentStreamInPlace(roomId) {
+        const chat = getSelectedChat();
+        if (!chat || chat.id !== roomId) return;
+        const st = getIntentStreamForRoom(roomId);
+        const amb = document.getElementById('active-chat-ambient');
+        if (amb) {
+          const isPriv = !!(ui.privateChatMode && ui.privateChatMode[roomId]);
+          const ambHtml = (!isPriv && st.intentType && st.intentType !== 'none') ? renderIntentAmbientHtml(st.intentType) : '';
+          amb.innerHTML = ambHtml;
+          amb.style.opacity = ambHtml ? '1' : '0';
+        }
+        const root = document.getElementById('intent-stream-root');
+        if (root) {
+          root.innerHTML = renderIntentStreamCardHtml(chat);
+          if (typeof mountShavloIntentMap === 'function') setTimeout(() => mountShavloIntentMap(roomId), 20);
+        }
+        const feedEl = document.getElementById('message-feed');
+        if (feedEl && !ui.inChatSearchOpen) {
+          const isPriv = !!(ui.privateChatMode && ui.privateChatMode[roomId]);
+          const hasIntent = !isPriv && st.intentType && st.intentType !== 'none';
+          feedEl.style.paddingTop = hasIntent ? '12px' : 'calc(max(0.6rem, env(safe-area-inset-top)) + 70px)';
+        }
+      }
+
+      function syncIntentStreamForRoom(roomId) {
+        if (!roomId || !getSupaCfg()) return;
+        supaFetch('shavlo_intent_streams', 'GET', `?room_id=eq.${encodeURIComponent(roomId)}&select=room_id,intent_type,payload,updated_at`).then(rows => {
+          if (!Array.isArray(rows) || !rows.length) return;
+          const r = rows[0];
+          ui.intentStreams = ui.intentStreams || {};
+          ui.intentStreams[roomId] = {
+            intentType: r.intent_type || 'none',
+            payload: r.payload || {},
+            updatedAt: Number(r.updated_at || Date.now()),
+            collapsed: ui.intentStreams[roomId] ? Boolean(ui.intentStreams[roomId].collapsed) : false
+          };
+          patchIntentStreamInPlace(roomId);
+        }).catch(() => {});
+      }
+
+      function pushIntentStreamUpdate(roomId, intentType, payloadPatch) {
+        if (!roomId) return;
+        const nowTs = Date.now();
+        ui.intentStreams = ui.intentStreams || {};
+        const prev = ui.intentStreams[roomId] || { intentType: 'none', payload: {}, updatedAt: 0, collapsed: false };
+        const nextPayload = Object.assign({}, prev.payload || {}, payloadPatch || {});
+        ui.intentStreams[roomId] = { intentType, payload: nextPayload, updatedAt: nowTs, collapsed: false };
+        patchIntentStreamInPlace(roomId);
+        if (supaRealtimeChan) {
+          try { supaRealtimeChan.send({ type: 'broadcast', event: 'intent_stream_fast', payload: { roomId, intentType, payload: nextPayload, updatedAt: nowTs } }); } catch (_) {}
+        }
+        if (getSupaCfg()) {
+          supaFetch('rpc/shavlo_upsert_intent_stream', 'POST', '', {
+            p_room_id: roomId,
+            p_intent_type: intentType,
+            p_payload: nextPayload,
+            p_updated_at: nowTs
+          }).catch(() => {
+            supaWriteReliable('shavlo_intent_streams', 'POST', '?on_conflict=room_id', {
+              room_id: roomId,
+              intent_type: intentType,
+              payload: nextPayload,
+              updated_at: nowTs
+            });
+          });
+        }
+      }
+
+      function detectAndSyncIntentFromMessage(chat, msg) {
+        if (!chat || !msg || !msg.text || (ui.privateChatMode && ui.privateChatMode[chat.id])) return;
+        const txt = String(msg.text || '').trim();
+        const low = txt.toLowerCase();
+        const amtMatch = txt.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i) || txt.match(/\b([\d,]{2,})\s*(?:rs|rupees|inr)\b/i);
+        const parsedAmt = amtMatch ? Number(String(amtMatch[1]).replace(/,/g, '')) : 0;
+        const isUpi = /\b(split|bill|expense|upi|owe|share\s+cost)\b/i.test(low) || parsedAmt > 0;
+        const knownCityMatch = txt.match(/\b(goa|rishikesh|manali|jaipur|ladakh|indore|bhopal|pune|mumbai|delhi|bangalore|bengaluru|hyderabad|chennai|kolkata|udaipur|kasol|shimla|ooty|munnar|coorg|varanasi|agra|surat|ahmedabad|chandigarh|kochi|tokyo|paris|london|dubai|singapore|bangkok|bali|new york)\b/i);
+        const prepCityMatch = txt.match(/\b(?:to|in|at|visit|visiting|reach|map|near|around|from)\s+([A-Z][a-zA-Z]{2,}(?:\s+[A-Z][a-zA-Z]{2,})?)/);
+        const capCity = (prepCityMatch && !/^(Today|Tomorrow|Tonight|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|You|Hey|Hello|Good|Morning|Night|Please|Thanks|Sorry|Yes|Yeah|Okay)$/i.test(prepCityMatch[1])) ? prepCityMatch[1] : '';
+        const detectedCity = knownCityMatch ? (knownCityMatch[1].charAt(0).toUpperCase() + knownCityMatch[1].slice(1)) : capCity;
+        const isTrip = Boolean(detectedCity) || /\b(trip|travel|hotel|flight|train|route|roadtrip|camping|itinerary|map|location)\b/i.test(low);
+        const isReel = /\b(reel|storyboard|montage|edit\s+video)\b/i.test(low);
+        if (!isUpi && !isTrip && !isReel) return;
+        const membersCount = Math.max(2, (chat.isGroup && Array.isArray(chat.memberIds)) ? chat.memberIds.length : 2);
+        if (isUpi) {
+          const patch = { membersCount };
+          if (parsedAmt > 0) patch.totalAmount = parsedAmt;
+          pushIntentStreamUpdate(chat.id, 'upi', patch);
+        } else if (isTrip) {
+          const patch = detectedCity ? { city: detectedCity, title: `${detectedCity} Map`, activeStop: '' } : { title: 'Trip Stream' };
+          pushIntentStreamUpdate(chat.id, 'trip', patch);
+        } else if (isReel) {
+          pushIntentStreamUpdate(chat.id, 'reel', {});
+        }
+      }
+
       function renderActiveChatColumn(mobileCls) {
         const chat = getSelectedChat();
         if (!chat) return `<main class="${mobileCls} flex-1 items-center justify-center text-muted text-[14px]">Select a conversation</main>`;
         const isPrivateMode = !!(ui.privateChatMode && ui.privateChatMode[chat.id]);
         const activeMessages = isPrivateMode ? (ui.privateMessages[chat.id] || []) : chat.messages;
 
+        const _curIntent = isPrivateMode ? { intentType: 'none' } : getIntentStreamForRoom(chat.id);
+        const _ambHtml = (!isPrivateMode && _curIntent.intentType && _curIntent.intentType !== 'none') ? renderIntentAmbientHtml(_curIntent.intentType) : '';
         return `
           <main id="active-chat-main" class="${mobileCls} absolute inset-0 md:relative md:inset-auto flex-1 flex flex-col h-full min-h-0 min-w-0 ${isPrivateMode ? 'private-chat-box' : 'bg-[#FFFFFF] dark:bg-[#000000]'} ${ui.typingRhythm === 'calm' ? 'rhythm-calm-chat' : ''} overflow-hidden transition-colors duration-500">
+            <div id="active-chat-ambient" style="opacity:${_ambHtml ? '1' : '0'};" class="absolute inset-0 z-0 pointer-events-none transition-opacity duration-500">${_ambHtml}</div>
             <!-- Compact Clean White & Black Upper Shelf -->
             <header id="active-chat-header" data-chat-id="${escapeHtml(chat.id)}" style="padding-top:max(0.6rem, env(safe-area-inset-top)); transform:translateZ(0);" class="${ui.inChatSearchOpen ? 'shrink-0 relative' : 'absolute top-0 inset-x-0'} z-20 pl-1.5 pr-3 sm:px-4 pb-5 flex items-center justify-between gap-2 shavlo-misty-top text-[#000000] dark:text-[#FFFFFF]">
               <div class="flex items-center gap-1 min-w-0">
@@ -13148,8 +14047,9 @@
               </div>
             ` : ''}
 
+            <div id="intent-stream-root">${renderIntentStreamCardHtml(chat)}</div>
             <!-- Messages Feed -->
-            <div id="message-feed" data-scroll-host="message-feed" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 ${ui.inChatSearchOpen ? 'pt-3' : ''} pb-28 space-y-2 ${ui.shoulderVeil ? 'shoulder-veil-on' : ''} ${isPrivateMode ? 'private-chat-box' : (state.wallpaper === 'custom' ? 'bg-cover bg-center' : ((state.wallpaper || 'clean') === 'clean' ? 'bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white' : 'wp-' + state.wallpaper))}" style="${ui.inChatSearchOpen ? '' : 'padding-top:calc(max(0.6rem, env(safe-area-inset-top)) + 70px);'}${!isPrivateMode && state.wallpaper === 'custom' && state.customWallpaperUrl ? `background-image:url('${safeImgUrl(state.customWallpaperUrl)}');` : ''}">
+            <div id="message-feed" data-scroll-host="message-feed" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 ${ui.inChatSearchOpen ? 'pt-3' : ''} pb-28 space-y-2 ${ui.shoulderVeil ? 'shoulder-veil-on' : ''} ${isPrivateMode ? 'private-chat-box' : (state.wallpaper === 'custom' ? 'bg-cover bg-center' : ((state.wallpaper || 'clean') === 'clean' ? 'bg-transparent text-ink dark:text-white' : 'wp-' + state.wallpaper))}" style="${(ui.inChatSearchOpen || (!isPrivateMode && _curIntent.intentType && _curIntent.intentType !== 'none')) ? 'padding-top:12px;' : 'padding-top:calc(max(0.6rem, env(safe-area-inset-top)) + 70px);'}${!isPrivateMode && state.wallpaper === 'custom' && state.customWallpaperUrl ? `background-image:url('${safeImgUrl(state.customWallpaperUrl)}');` : ''}">
               <div class="flex justify-center pb-2.5">
                 ${isPrivateMode ? `
                   <div class="flex flex-col items-center gap-2 py-2">
@@ -15398,6 +16298,35 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         }
         const feed = document.getElementById('scroll-reels-feed');
         if (!feed) return;
+        if (window._feedSeenObs) {
+          try { window._feedSeenObs.disconnect(); } catch (_) {}
+          window._feedSeenObs = null;
+        }
+        if (typeof IntersectionObserver !== 'undefined' && typeof markSocialPostSeen === 'function') {
+          const mediaCards = Array.from(feed.querySelectorAll('article[data-post-id][data-has-media="1"]'));
+          if (mediaCards.length) {
+            const seenTimers = new Map();
+            const seenObs = new IntersectionObserver((entries) => {
+              entries.forEach(en => {
+                const pid = en.target.getAttribute('data-post-id') || '';
+                if (!pid) return;
+                if (en.isIntersecting && en.intersectionRatio >= 0.45) {
+                  if (!seenTimers.has(pid)) {
+                    seenTimers.set(pid, setTimeout(() => {
+                      seenTimers.delete(pid);
+                      markSocialPostSeen(pid);
+                    }, 650));
+                  }
+                } else if (seenTimers.has(pid)) {
+                  clearTimeout(seenTimers.get(pid));
+                  seenTimers.delete(pid);
+                }
+              });
+            }, { root: feed, threshold: [0.45] });
+            mediaCards.forEach(c => seenObs.observe(c));
+            window._feedSeenObs = seenObs;
+          }
+        }
         const vids = Array.from(feed.querySelectorAll('video[data-feed-inline-video]'));
         if (!vids.length) return;
         const playVisible = () => {
@@ -15477,6 +16406,8 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             if (en.isIntersecting && en.intersectionRatio >= 0.65) {
               hydrateLazyVideo(v, true);
               playVideoWithAudioPref(v);
+              const slideId = en.target.getAttribute('data-st-slide') || '';
+              if (slideId && typeof markSocialPostSeen === 'function') markSocialPostSeen(slideId);
               const idx = slides.indexOf(en.target);
               if (idx >= 0) {
                 if (slides[idx + 1]) hydrateLazyVideo(slides[idx + 1].querySelector('video'), true);
@@ -15996,6 +16927,46 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                         <button data-action="set-wallpaper" data-wp="clean" class="text-muted hover:text-rose-500 font-medium">Reset</button>
                       </div>
                     ` : ''}
+                  </div>
+
+                  <!-- SETTINGS TAB: BYOK Private API Keys (Strictly Local) -->
+                  <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
+                    <form id="byok-settings-form" class="space-y-3.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <div>
+                          <div class="title-display text-[16px] font-bold tracking-[-0.02em]">AI &amp; API Keys (Private)</div>
+                          <div class="text-[12px] text-muted">Stored only on this device&apos;s private vault &mdash; never synced to servers</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10.5px] font-extrabold shrink-0">Local Only</span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label class="block text-[12px] font-semibold text-muted mb-1.5">Google Gemini API Key</label>
+                          <div class="relative">
+                            <input name="geminiKey" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().geminiKey)}" placeholder="AIza..." autocomplete="off" class="w-full h-11 pl-3.5 pr-14 rounded-2xl bg-surface dark:bg-zinc-900 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
+                            <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-500 px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
+                          </div>
+                        </div>
+                        <div>
+                          <label class="block text-[12px] font-semibold text-muted mb-1.5">Custom AI / OpenAI Key</label>
+                          <div class="relative">
+                            <input name="customAiKey" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().customAiKey)}" placeholder="sk-..." autocomplete="off" class="w-full h-11 pl-3.5 pr-14 rounded-2xl bg-surface dark:bg-zinc-900 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
+                            <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-500 px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
+                          </div>
+                        </div>
+                        <div class="sm:col-span-2">
+                          <label class="block text-[12px] font-semibold text-muted mb-1.5">Apple MapKit JS Token <span class="font-normal opacity-70">(optional &mdash; enables native Apple Maps tiles)</span></label>
+                          <div class="relative">
+                            <input name="appleMapKitToken" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().appleMapKitToken)}" placeholder="eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6..." autocomplete="off" class="w-full h-11 pl-3.5 pr-14 rounded-2xl bg-surface dark:bg-zinc-900 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
+                            <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-500 px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center justify-end gap-2 pt-0.5">
+                        <button type="button" data-action="clear-byok-keys" class="px-3.5 py-2 rounded-full bg-surface dark:bg-zinc-900 text-[12.5px] font-semibold text-muted hover:text-rose-500 transition">Clear All</button>
+                        <button type="submit" class="px-4 py-2 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[12.5px] font-bold active:scale-95 transition">Save Keys Locally</button>
+                      </div>
+                    </form>
                   </div>
 
                   <!-- SETTINGS TAB: Master Passcode & Security Controls -->
@@ -16634,6 +17605,8 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             if (en.isIntersecting && en.intersectionRatio >= 0.65) {
               hydrateLazyVideo(v, true);
               playVideoWithAudioPref(v);
+              const slideId = en.target.getAttribute('data-st-slide') || '';
+              if (slideId && typeof markSocialPostSeen === 'function') markSocialPostSeen(slideId);
               const idx = slides.indexOf(en.target);
               if (idx >= 0) {
                 if (slides[idx + 1]) hydrateLazyVideo(slides[idx + 1].querySelector('video'), true);
@@ -20165,6 +21138,65 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           `;
         }
 
+        if (ui.modal === 'shavloMap') {
+          const allItems = getShavloMapItems();
+          const q = String(ui.mapFriendFilter || '').trim().toLowerCase();
+          const filteredTray = q ? allItems.filter(it => (it.title || '').toLowerCase().includes(q) || (it.city || '').toLowerCase().includes(q) || (it.subtitle || '').toLowerCase().includes(q)) : allItems;
+          const isMapDark = ui.mapStyle === 'dark';
+          const curCenter = (window._shavloFullMapInst && typeof window._shavloFullMapInst.getCenter === 'function') ? window._shavloFullMapInst.getCenter() : { lat: 22.7196, lng: 75.8577 };
+          const appleCenterUrl = getSmartMapsHref(curCenter.lat.toFixed(4), curCenter.lng.toFixed(4), 'Shavlo Map');
+          root.innerHTML = `
+            <div class="fixed inset-0 z-50 ${isMapDark ? 'bg-[#0B0D11]' : 'bg-[#DDEEE8] shavlo-apple-tiles'} flex flex-col overflow-hidden">
+              <div id="shavlo-full-map" class="w-full h-full z-0"></div>
+
+              <!-- Top Floating Apple-Maps-style Controls -->
+              <div style="padding-top:max(0.75rem, env(safe-area-inset-top));" class="pointer-events-none absolute top-0 left-0 right-0 z-[500] px-3.5 flex items-center justify-between gap-2">
+                <div class="pointer-events-auto flex items-center gap-1.5">
+                  <button type="button" data-action="close-modal" class="w-10 h-10 rounded-full bg-white/92 dark:bg-[#111216]/92 backdrop-blur-md text-[#000000] dark:text-white font-bold flex items-center justify-center shadow-lg border border-black/[0.06] dark:border-white/15 active:scale-95 transition">✕</button>
+                  <button type="button" data-action="toggle-map-ghost" class="h-9 px-3 rounded-full ${ui.mapGhostMode ? 'bg-zinc-900/90 text-white' : 'bg-[#10B981] text-white'} text-[11px] font-extrabold shadow-lg active:scale-95 transition">${ui.mapGhostMode ? '👻 Ghost' : '● Live'}</button>
+                  <button type="button" data-action="share-my-gps" class="h-9 px-3 rounded-full bg-white/92 dark:bg-[#111216]/92 backdrop-blur-md text-[#000000] dark:text-white text-[11px] font-bold shadow-lg border border-black/[0.06] dark:border-white/15 active:scale-95 transition">My GPS</button>
+                </div>
+                <div class="pointer-events-auto flex items-center gap-1.5">
+                  <button type="button" data-action="cycle-map-filter" class="h-9 px-3 rounded-full bg-white/92 dark:bg-[#111216]/92 backdrop-blur-md text-[#000000] dark:text-white text-[11px] font-extrabold shadow-lg border border-black/[0.06] dark:border-white/15 active:scale-95 transition">${ui.mapFilterMode === 'stories' ? 'Stories Only' : (ui.mapFilterMode === 'friends' ? 'Friends Only' : 'All Pins')}</button>
+                  <button type="button" data-action="toggle-map-style" title="Switch Map Style" class="w-10 h-10 rounded-full bg-white/92 dark:bg-[#111216]/92 backdrop-blur-md text-[#000000] dark:text-white flex items-center justify-center shadow-lg border border-black/[0.06] dark:border-white/15 active:scale-95 transition">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bottom Apple Maps Badge + Frosted Search & Friends/Stories Sheet -->
+              <div class="pointer-events-none absolute bottom-0 left-0 right-0 z-[500] flex flex-col">
+                <div class="px-4 pb-1.5 flex items-center justify-between">
+                  <a href="${appleCenterUrl}" target="_blank" rel="noopener noreferrer" class="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/80 dark:bg-black/60 backdrop-blur-md text-[#000000] dark:text-white text-[12px] font-bold shadow-sm hover:opacity-90"> Maps</a>
+                  <span class="px-2 py-0.5 rounded-full bg-white/70 dark:bg-black/50 backdrop-blur-sm text-[10px] font-semibold text-black/60 dark:text-white/60">${allItems.length} active pins</span>
+                </div>
+                <div id="shavlo-map-pin-sheet" class="pointer-events-auto">${renderShavloMapPinSheetHtml()}</div>
+                <div style="padding-bottom:max(0.85rem, env(safe-area-inset-bottom));" class="pointer-events-auto rounded-t-[28px] bg-white/95 dark:bg-[#111216]/95 backdrop-blur-2xl border-t border-black/[0.08] dark:border-white/12 px-4 pt-2.5 shadow-[0_-10px_34px_rgba(0,0,0,0.14)] space-y-2.5">
+                  <div class="w-10 h-1 rounded-full bg-black/20 dark:bg-white/25 mx-auto"></div>
+                  <form id="shavlo-map-search-form" class="flex items-center gap-2 bg-black/[0.06] dark:bg-white/[0.09] rounded-2xl px-3.5 h-10">
+                    <svg class="w-4 h-4 text-black/45 dark:text-white/45 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.3-4.3"/></svg>
+                    <input type="text" name="city" id="shavlo-map-search-input" value="${escapeHtml(ui.mapFriendFilter || '')}" placeholder="Search for friends, stories, or city..." class="flex-1 bg-transparent text-[#000000] dark:text-white text-[13.5px] placeholder:text-black/45 dark:placeholder:text-white/45 focus:outline-none" />
+                    <button type="submit" class="px-2.5 py-1 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[10.5px] font-extrabold shrink-0">Fly</button>
+                  </form>
+                  <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    ${filteredTray.length ? filteredTray.slice(0, 18).map(it => {
+                      const active = ui.mapSelectedItem && ui.mapSelectedItem.pinId === it.pinId;
+                      return `
+                        <button type="button" data-action="map-fly-item" data-pin-id="${escapeHtml(it.pinId)}" class="shrink-0 flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full ${active ? 'bg-[#0F1419] text-white dark:bg-white dark:text-[#000000]' : 'bg-black/[0.05] dark:bg-white/[0.08] text-[#000000] dark:text-white'} text-[11.5px] font-bold active:scale-95 transition">
+                          <span class="w-6 h-6 rounded-full overflow-hidden bg-zinc-300 dark:bg-zinc-700 flex items-center justify-center text-[10px] font-extrabold shrink-0">${it.thumbUrl ? `<img src="${safeImgUrl(it.thumbUrl)}" class="w-full h-full object-cover" />` : escapeHtml(getInitial(it.title))}</span>
+                          <span class="max-w-[84px] truncate">${escapeHtml((it.title || '').split(' ')[0])}</span>
+                          <span class="text-[9.5px] opacity-60">${it.kind === 'story' ? 'Story' : (it.kind === 'reel' ? 'Reel' : (it.kind === 'post' ? 'Post' : 'Live'))}</span>
+                        </button>
+                      `;
+                    }).join('') : '<span class="text-[12px] text-black/50 dark:text-white/50 px-1 py-1">No matching friends or stories — type a city above and tap Fly.</span>'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          setTimeout(() => { if (typeof mountShavloFullMap === 'function') mountShavloFullMap(); }, 25);
+          return;
+        }
         if (ui.modal === 'contactPhotoZoom' && chat && chat.avatarUrl) {
           root.innerHTML = `
             <div data-action="back-to-contact-menu" class="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-6 cursor-pointer">
@@ -21654,6 +22686,10 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         } else if (state && state.activeNav === 'scroll') {
           requestAnimationFrame(() => { if (typeof initScrollTabObserver === 'function') initScrollTabObserver(); });
         }
+        if (document.getElementById('shavlo-intent-map')) {
+          const _c = getSelectedChat();
+          if (_c) setTimeout(() => { if (typeof mountShavloIntentMap === 'function') mountShavloIntentMap(_c.id); }, 25);
+        }
       }
 
       let statusCubeBusy = false;
@@ -21787,17 +22823,70 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             if (supaRealtimeChan) {
               try { supaRealtimeChan.send({ type: 'broadcast', event: 'status_seen_fast', payload: { id: liveSt.id, viewerId: activeVaultId, viewerName: state && state.userProfile ? state.userProfile.name : '' } }); } catch (_) {}
             }
-            supaWriteReliable('shavlo_status_views', 'POST', '', {
-              status_id: liveSt.id,
-              viewer_id: activeVaultId,
-              viewer_name: (state && state.userProfile && state.userProfile.name) || 'Friend',
-              viewed_at: Date.now()
+            const viewedTs = Date.now();
+            const vName = (state && state.userProfile && state.userProfile.name) || 'Friend';
+            supaFetch('rpc/shavlo_record_status_view', 'POST', '', {
+              p_status_id: liveSt.id,
+              p_viewer_id: activeVaultId,
+              p_viewer_name: vName,
+              p_viewed_at: viewedTs
+            }).catch(() => {
+              supaWriteReliable('shavlo_status_views', 'POST', '?on_conflict=status_id,viewer_id', {
+                status_id: liveSt.id,
+                viewer_id: activeVaultId,
+                viewer_name: vName,
+                viewed_at: viewedTs
+              });
             });
           }
         } else if (state) {
           const samp = (state.sampleStatuses || []).find(x => x.id === stId);
           if (samp) { samp.seen = true; persistCurrentVault(); }
         }
+      }
+
+      function markSocialPostSeen(postId) {
+        if (!postId || !activeVaultId || !state) return;
+        state.seenSocialIds = (state.seenSocialIds && typeof state.seenSocialIds === 'object') ? state.seenSocialIds : {};
+        if (state.seenSocialIds[postId]) return;
+        const viewedTs = Date.now();
+        state.seenSocialIds[postId] = viewedTs;
+        persistCurrentVault();
+        const net = getNetwork();
+        const post = (Array.isArray(net.reels) ? net.reels : []).find(r => r && r.id === postId);
+        if (post) {
+          post.seenByMe = true;
+          post.seenBy = Array.isArray(post.seenBy) ? post.seenBy : [];
+          if (!post.seenBy.includes(activeVaultId)) post.seenBy.push(activeVaultId);
+          saveNetwork(net, 'social_seen');
+        }
+        document.querySelectorAll(`[data-new-post-dot="${postId}"]`).forEach(el => el.remove());
+        if (ui.socialHasNewPosts) {
+          const hasAnyUnseen = (Array.isArray(net.reels) ? net.reels : []).slice(0, 10).some(r => r && r.authorId !== activeVaultId && !state.seenSocialIds[r.id]);
+          if (!hasAnyUnseen) {
+            ui.socialHasNewPosts = false;
+            const pill = document.getElementById('social-new-posts-pill');
+            if (pill && !ui.socialScrollPillVisible) {
+              pill.style.transform = 'translate3d(-50%, -14px, 0)';
+              pill.style.opacity = '0';
+              pill.style.pointerEvents = 'none';
+            }
+          }
+        }
+        if (supaRealtimeChan) {
+          try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_seen_fast', payload: { id: postId, viewerId: activeVaultId, viewedAt: viewedTs } }); } catch (_) {}
+        }
+        supaFetch('rpc/shavlo_record_social_view', 'POST', '', {
+          p_post_id: postId,
+          p_viewer_id: activeVaultId,
+          p_viewed_at: viewedTs
+        }).catch(() => {
+          supaWriteReliable('shavlo_social_views', 'POST', '?on_conflict=post_id,viewer_id', {
+            post_id: postId,
+            viewer_id: activeVaultId,
+            viewed_at: viewedTs
+          });
+        });
       }
 
       function getGroupedActiveStatuses() {
@@ -22374,6 +23463,135 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           if (state.activeNav === 'messages') scrollToBottom();
           else if (state.activeNav === 'updates') syncInvestorLeadsFromSupabase();
           else if (state.activeNav === 'statusPage') syncStatusesFromSupabase();
+        } else if (action === 'intent-focus-stop') {
+          const rid = btn.dataset.id || '';
+          const stopTitle = btn.dataset.stop || '';
+          if (rid && stopTitle && typeof pushIntentStreamUpdate === 'function') {
+            pushIntentStreamUpdate(rid, 'trip', { activeStop: stopTitle });
+          }
+        } else if (action === 'intent-switch-mode') {
+          const rid = btn.dataset.id || '';
+          const mode = btn.dataset.mode || 'trip';
+          if (rid && typeof pushIntentStreamUpdate === 'function') pushIntentStreamUpdate(rid, mode, {});
+        } else if (action === 'intent-toggle-collapse') {
+          const rid = btn.dataset.id || '';
+          if (rid) {
+            ui.intentStreams = ui.intentStreams || {};
+            const cur = ui.intentStreams[rid] || { intentType: 'none', payload: {}, updatedAt: 0, collapsed: false };
+            cur.collapsed = !cur.collapsed;
+            ui.intentStreams[rid] = cur;
+            if (typeof patchIntentStreamInPlace === 'function') patchIntentStreamInPlace(rid);
+          }
+        } else if (action === 'open-shavlo-map') {
+          const rid = btn.dataset.id || '';
+          const st = rid ? getIntentStreamForRoom(rid) : null;
+          if (st && st.payload && st.payload.city) ui.mapCurrentCity = st.payload.city;
+          ui.modal = 'shavloMap';
+          renderModal();
+          if (typeof syncLiveLocationsFromSupabase === 'function') syncLiveLocationsFromSupabase();
+        } else if (action === 'toggle-map-ghost') {
+          ui.mapGhostMode = !ui.mapGhostMode;
+          if (ui.myLiveCoords) {
+            pushMyLiveLocation(ui.myLiveCoords.lat, ui.myLiveCoords.lng, ui.mapCurrentCity || 'Live', ui.mapGhostMode ? 'Ghost Mode' : 'Sharing Live GPS', ui.mapGhostMode);
+          } else if (ui.mapGhostMode) {
+            pushMyLiveLocation(22.7196, 75.8577, ui.mapCurrentCity || 'Indore', 'Ghost Mode', true);
+          }
+          showToast(ui.mapGhostMode ? '👻 Ghost Mode ON (location hidden)' : '● Live Mode ON');
+          const chat = getSelectedChat();
+          if (chat) patchIntentStreamInPlace(chat.id);
+          if (ui.modal === 'shavloMap') renderModal();
+        } else if (action === 'share-my-gps') {
+          shareMyGpsOnMap(btn.dataset.id || '');
+        } else if (action === 'map-fly-item') {
+          const pid = btn.dataset.pinId || '';
+          const it = getShavloMapItems().find(x => x.pinId === pid);
+          if (it && window._shavloFullMapInst) {
+            ui.mapSelectedItem = it;
+            window._shavloFullMapInst.flyTo([it.lat, it.lng], 12, { duration: 0.7 });
+            const sheet = document.getElementById('shavlo-map-pin-sheet');
+            if (sheet) sheet.innerHTML = renderShavloMapPinSheetHtml();
+          }
+        } else if (action === 'map-open-story') {
+          const stId = btn.dataset.id || '';
+          if (stId) {
+            ui.modal = null;
+            renderModal();
+            ui.activeStatusId = stId;
+            if (typeof markStatusSeen === 'function') markStatusSeen(stId);
+            if (typeof renderStatusViewer === 'function') renderStatusViewer();
+          }
+        } else if (action === 'cycle-map-filter') {
+          const order = ['all', 'stories', 'friends'];
+          const cur = order.indexOf(ui.mapFilterMode || 'all');
+          ui.mapFilterMode = order[(cur + 1) % order.length];
+          renderModal();
+        } else if (action === 'toggle-map-style') {
+          ui.mapStyle = ui.mapStyle === 'dark' ? 'pastel' : 'dark';
+          renderModal();
+        } else if (action === 'map-fly-friend') {
+          const uid = btn.dataset.id || '';
+          const loc = uid && ui.liveLocations ? ui.liveLocations[uid] : null;
+          if (loc && window._shavloFullMapInst) {
+            ui.mapSelectedPinId = uid;
+            window._shavloFullMapInst.flyTo([loc.lat, loc.lng], 14, { duration: 0.7 });
+            const sheet = document.getElementById('shavlo-map-pin-sheet');
+            if (sheet) sheet.innerHTML = renderShavloMapPinSheetHtml();
+          }
+        } else if (action === 'map-clear-pin') {
+          ui.mapSelectedPinId = null; ui.mapSelectedItem = null;
+          const sheet = document.getElementById('shavlo-map-pin-sheet');
+          if (sheet) sheet.innerHTML = '';
+        } else if (action === 'map-ping-friend') {
+          const uid = btn.dataset.id || '';
+          const loc = uid && ui.liveLocations ? ui.liveLocations[uid] : null;
+          showToast(`Pinged ${loc ? loc.userName : 'friend'} 👋`);
+        } else if (action === 'toggle-byok-vis') {
+          ui.showByokKeys = !ui.showByokKeys;
+          render();
+        } else if (action === 'clear-byok-keys') {
+          saveLocalApiKeys({ geminiKey: '', customAiKey: '', appleMapKitToken: '' });
+          render();
+          showToast('Local API keys cleared');
+        } else if (action === 'intent-dissolve') {
+          const rid = btn.dataset.id || '';
+          if (rid) {
+            const nowTs = Date.now();
+            ui.intentStreams = ui.intentStreams || {};
+            ui.intentStreams[rid] = { intentType: 'none', payload: {}, updatedAt: nowTs, collapsed: false };
+            if (typeof patchIntentStreamInPlace === 'function') patchIntentStreamInPlace(rid);
+            if (supaRealtimeChan) {
+              try { supaRealtimeChan.send({ type: 'broadcast', event: 'intent_stream_fast', payload: { roomId: rid, intentType: 'none', payload: {}, updatedAt: nowTs } }); } catch (_) {}
+            }
+            if (getSupaCfg()) {
+              supaFetch('rpc/shavlo_dissolve_intent_stream', 'POST', '', { p_room_id: rid }).catch(() => {
+                supaWriteReliable('shavlo_intent_streams', 'POST', '?on_conflict=room_id', { room_id: rid, intent_type: 'none', payload: {}, updated_at: nowTs });
+              });
+            }
+          }
+        } else if (action === 'intent-pay-upi') {
+          const rid = btn.dataset.id || '';
+          const amt = Number(btn.dataset.amount || 0);
+          if (rid && amt > 0) {
+            const myName = (state && state.userProfile && state.userProfile.name) || 'You';
+            ui.intentStreams = ui.intentStreams || {};
+            const cur = ui.intentStreams[rid] || { intentType: 'upi', payload: {}, updatedAt: Date.now(), collapsed: false };
+            const pl = Object.assign({}, cur.payload || {});
+            const prevPaid = Array.isArray(pl.paidBy) ? pl.paidBy.filter(x => x && x.id !== activeVaultId) : [];
+            prevPaid.push({ id: activeVaultId, name: myName, amount: amt, ts: Date.now() });
+            pl.paidBy = prevPaid;
+            cur.payload = pl;
+            cur.intentType = 'upi';
+            cur.updatedAt = Date.now();
+            ui.intentStreams[rid] = cur;
+            if (typeof patchIntentStreamInPlace === 'function') patchIntentStreamInPlace(rid);
+            if (supaRealtimeChan) {
+              try { supaRealtimeChan.send({ type: 'broadcast', event: 'intent_stream_fast', payload: { roomId: rid, intentType: 'upi', payload: pl, updatedAt: cur.updatedAt } }); } catch (_) {}
+            }
+            if (getSupaCfg()) {
+              supaFetch('rpc/shavlo_mark_intent_upi_paid', 'POST', '', { p_room_id: rid, p_user_id: activeVaultId, p_user_name: myName, p_amount: amt }).catch(() => {});
+            }
+            showToast(`Marked ₹${amt} UPI split as paid ✓`);
+          }
         } else if (action === 'select-chat') {
           if (suppressNextChatClick) { suppressNextChatClick = false; return; }
           if (ui.swipedChatId) { ui.swipedChatId = null; render(); return; }
@@ -22410,6 +23628,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             const c = getMergedChats().find(x => x.id === cid);
             if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
             if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); }
+            if (typeof syncIntentStreamForRoom === 'function') syncIntentStreamForRoom(cid);
             markPeerRoomRead(cid);
             persistCurrentVault();
             render();
@@ -22614,6 +23833,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             ui._videoStartTime = startAt;
             window._shavloReelsMuted = false;
             document.querySelectorAll('video[data-feed-inline-video], video[data-st-video], #scroll-reels-snap video').forEach(v => { try { v.pause(); } catch (_) {} });
+            if (rid && typeof markSocialPostSeen === 'function') markSocialPostSeen(rid);
             ui.activeVideoFeedId = rid;
             ui.modal = 'videoFeedPlayer';
             renderModal();
@@ -22704,6 +23924,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
         } else if (action === 'open-social-photo') {
           ui.socialPhotoId = btn.dataset.id || '';
+          if (ui.socialPhotoId && typeof markSocialPostSeen === 'function') markSocialPostSeen(ui.socialPhotoId);
           ui.socialPhotoUrl = btn.dataset.url || '';
           ui.socialPhotoMenuOpen = false;
           ui.socialPhotoRepliesOpen = false;
@@ -25601,6 +26822,68 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
       });
 
       document.addEventListener('submit', (e) => {
+        const stopForm = e.target && e.target.closest ? e.target.closest('form[data-intent-stop-form]') : null;
+        if (stopForm) {
+          e.preventDefault();
+          const rid = stopForm.getAttribute('data-intent-stop-form') || '';
+          const inp = stopForm.querySelector('input[name="stop"]');
+          const title = (inp && inp.value || '').trim();
+          if (!rid || !title) return;
+          const myName = (state && state.userProfile && state.userProfile.name) || 'Friend';
+          const stopObj = { id: 'st_' + Date.now(), title, by: myName, ts: Date.now() };
+          ui.intentStreams = ui.intentStreams || {};
+          const cur = ui.intentStreams[rid] || { intentType: 'trip', payload: {}, updatedAt: Date.now(), collapsed: false };
+          const pl = Object.assign({}, cur.payload || {});
+          pl.stops = (Array.isArray(pl.stops) ? pl.stops : []).concat([stopObj]);
+          cur.intentType = 'trip';
+          cur.payload = pl;
+          cur.updatedAt = Date.now();
+          ui.intentStreams[rid] = cur;
+          if (typeof patchIntentStreamInPlace === 'function') patchIntentStreamInPlace(rid);
+          if (supaRealtimeChan) {
+            try { supaRealtimeChan.send({ type: 'broadcast', event: 'intent_stream_fast', payload: { roomId: rid, intentType: 'trip', payload: pl, updatedAt: cur.updatedAt } }); } catch (_) {}
+          }
+          if (getSupaCfg()) {
+            supaFetch('rpc/shavlo_add_intent_stop', 'POST', '', { p_room_id: rid, p_stop: stopObj }).catch(() => {});
+          }
+          return;
+        }
+        const upiForm = e.target && e.target.closest ? e.target.closest('form[data-intent-upi-form]') : null;
+        if (upiForm) {
+          e.preventDefault();
+          const rid = upiForm.getAttribute('data-intent-upi-form') || '';
+          const inp = upiForm.querySelector('input[name="amount"]');
+          const amt = Number(inp && inp.value || 0);
+          if (!rid || !(amt > 0)) return;
+          if (typeof pushIntentStreamUpdate === 'function') pushIntentStreamUpdate(rid, 'upi', { totalAmount: amt });
+          return;
+        }
+        if (e.target && e.target.id === 'byok-settings-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          saveLocalApiKeys({
+            geminiKey: fd.get('geminiKey') || '',
+            customAiKey: fd.get('customAiKey') || '',
+            appleMapKitToken: fd.get('appleMapKitToken') || ''
+          });
+          showToast('Private API keys saved locally ✓');
+          render();
+          return;
+        }
+        if (e.target && e.target.id === 'shavlo-map-search-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const q = String(fd.get('city') || '').trim();
+          ui.mapFriendFilter = q;
+          if (!q) { renderModal(); return; }
+          ui.mapCurrentCity = q;
+          geocodeCityNominatim(q).then(coords => {
+            if (window._shavloFullMapInst) {
+              window._shavloFullMapInst.flyTo([coords.lat, coords.lng], 12, { duration: 0.9 });
+            }
+          });
+          return;
+        }
         if (e.target && e.target.id === 'shavney-investor-form') {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -28503,6 +29786,12 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         if (chosenNav && state) {
           suppressNextDockClick = true;
           setTimeout(() => { suppressNextDockClick = false; }, 200);
+          if (chosenNav === 'map') {
+            ui.modal = 'shavloMap';
+            renderModal();
+            if (typeof syncLiveLocationsFromSupabase === 'function') syncLiveLocationsFromSupabase();
+            return;
+          }
           if (state.activeNav !== chosenNav) {
             const _ord = ['updates', 'calls', 'groups', 'messages', 'you'];
             const _pi = _ord.indexOf(state.activeNav || 'messages');
