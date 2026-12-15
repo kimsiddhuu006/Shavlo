@@ -1,5 +1,5 @@
 // shavlo Service Worker — Offline Shell Cache + Rich Web Push + Quick Reply + Background Sync
-const CACHE_NAME = 'shavlo-shell-v1002';
+const CACHE_NAME = 'shavlo-shell-v1019';
 const MEDIA_CACHE = 'shavlo-media-cache-v1';
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -93,7 +93,11 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const notifData = event.notification.data || {};
   const roomId = notifData.roomId || '';
-  const targetUrl = notifData.url || './';
+  let targetUrl = './';
+  try {
+    const parsedUrl = new URL(notifData.url || './', self.location.origin);
+    if (parsedUrl.origin === self.location.origin) targetUrl = parsedUrl.href;
+  } catch (_) {}
 
   if (event.action === 'decline') return;
 
