@@ -415,15 +415,17 @@
       pointer-events: none !important;
     }
     .dock-glossy-fill {
-      background: rgba(255, 255, 255, 0.82);
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.16);
+      background: rgba(255, 255, 255, 0.88);
+      border: none;
+      outline: none;
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.12);
     }
     .dark .dock-glossy-fill,
     .dock-insta-dark {
-      background: rgba(20, 20, 24, 0.80) !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+      background: rgba(22, 22, 26, 0.84) !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.72) !important;
     }
     .dock-mist-scrim {
       background: linear-gradient(to top, rgba(255, 255, 255, 0.52) 18%, rgba(255, 255, 255, 0) 100%);
@@ -434,7 +436,10 @@
     #mobile-dock-nav {
       will-change: transform, opacity;
       transform-origin: center bottom;
-      transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 240ms ease;
+      contain: layout style;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
     }
     body.dock-shrunk #mobile-dock-nav {
       transform: translate3d(0, 0, 0) scale(0.88);
@@ -875,59 +880,28 @@
     .status-ring-active { background: #C6A76D; padding: 2.5px; }
     .status-ring-seen { background: #E4E4E7; padding: 2.5px; }
     .dark .status-ring-seen { background: #27272A; }
-    .wp-clean { background: #FFFFFF; }
-    .dark .wp-clean { background: #0B0B0D; }
-    .wp-lavender { background: radial-gradient(circle at 20% 20%, rgba(126,109,245,0.16), transparent 55%), radial-gradient(circle at 80% 80%, rgba(165,153,251,0.18), transparent 55%), #F7F6FE; }
-    .dark .wp-lavender { background: radial-gradient(circle at 20% 20%, rgba(126,109,245,0.22), transparent 55%), #0D0C16; }
-    .wp-sand { background: linear-gradient(160deg, #FDF8F3 0%, #F5ECE1 100%); }
-    .dark .wp-sand { background: linear-gradient(160deg, #161310 0%, #0E0C0A 100%); }
-    .wp-dots { background-color: #F6F7FB; background-image: radial-gradient(rgba(126,109,245,0.16) 1.2px, transparent 1.2px); background-size: 18px 18px; }
-    .dark .wp-dots { background-color: #0B0B0F; background-image: radial-gradient(rgba(165,153,251,0.16) 1.2px, transparent 1.2px); background-size: 18px 18px; }
-    .wp-geo { background-color: #F7F7FA; background-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 0L44 22L22 44L0 22z' fill='none' stroke='%237E6DF5' stroke-opacity='0.09' stroke-width='1'/%3E%3C/svg%3E"); }
-    .dark .wp-geo { background-color: #0B0B0F; background-image: url("data:image/svg+xml,%3Csvg width='44' height='44' viewBox='0 0 44 44' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 0L44 22L22 44L0 22z' fill='none' stroke='%23A599FB' stroke-opacity='0.1' stroke-width='1'/%3E%3C/svg%3E"); }
-    .wp-3d-orbs {
-      background-color: #EEF1F8;
-      background-image:
-        radial-gradient(circle at 24% 24%, rgba(255,255,255,0.95) 0%, rgba(63,137,246,0.34) 22%, rgba(63,137,246,0.06) 36%, transparent 48%),
-        radial-gradient(circle at 78% 30%, rgba(255,255,255,0.9) 0%, rgba(198,167,109,0.38) 18%, rgba(198,167,109,0.08) 32%, transparent 44%),
-        radial-gradient(circle at 52% 76%, rgba(255,255,255,0.95) 0%, rgba(99,102,241,0.28) 24%, rgba(15,23,42,0.06) 40%, transparent 54%),
-        linear-gradient(155deg, #F8FAFF 0%, #E5EAF5 100%);
+    .shavlo-wp-stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+      perspective: 900px;
     }
-    .dark .wp-3d-orbs {
-      background-color: #09090D;
-      background-image:
-        radial-gradient(circle at 24% 24%, rgba(255,255,255,0.28) 0%, rgba(63,137,246,0.42) 18%, rgba(9,9,13,0.85) 38%, transparent 50%),
-        radial-gradient(circle at 78% 30%, rgba(255,244,214,0.32) 0%, rgba(198,167,109,0.44) 16%, rgba(9,9,13,0.88) 34%, transparent 46%),
-        radial-gradient(circle at 52% 76%, rgba(255,255,255,0.2) 0%, rgba(126,109,245,0.35) 22%, rgba(9,9,13,0.92) 42%, transparent 56%),
-        linear-gradient(155deg, #0E1018 0%, #07070A 100%);
+    .shavlo-wp-layers {
+      position: absolute;
+      inset: -32px;
+      pointer-events: none;
+      transform-style: preserve-3d;
     }
-    .wp-3d-grid {
-      background-color: #F2F4F8;
-      background-image: url("data:image/svg+xml,%3Csvg width='56' height='64' viewBox='0 0 56 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z' fill='%23ffffff' fill-opacity='0.55'/%3E%3Cpath d='M28 0L56 16 28 32 0 16z' fill='%23ffffff' fill-opacity='0.9'/%3E%3Cpath d='M0 16l28 16v32L0 48z' fill='%23CBD5E1' fill-opacity='0.35'/%3E%3Cpath d='M56 16L28 32v32l28-16z' fill='%2394A3B8' fill-opacity='0.28'/%3E%3C/svg%3E");
-      background-size: 56px 64px;
+    .shavlo-wp-layer {
+      position: absolute;
+      inset: 0;
+      will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .dark .wp-3d-grid {
-      background-color: #09090C;
-      background-image: url("data:image/svg+xml,%3Csvg width='56' height='64' viewBox='0 0 56 64' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 0L56 16 28 32 0 16z' fill='%23ffffff' fill-opacity='0.09'/%3E%3Cpath d='M0 16l28 16v32L0 48z' fill='%23ffffff' fill-opacity='0.04'/%3E%3Cpath d='M56 16L28 32v32l28-16z' fill='%23000000' fill-opacity='0.45'/%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16z' fill='none' stroke='%23C6A76D' stroke-opacity='0.14' stroke-width='0.8'/%3E%3C/svg%3E");
-      background-size: 56px 64px;
-    }
-    .wp-3d-waves {
-      background-color: #F4F5F9;
-      background-image:
-        radial-gradient(ellipse 110% 45% at 50% 18%, rgba(255,255,255,0.95) 0%, rgba(203,213,225,0.45) 55%, transparent 72%),
-        radial-gradient(ellipse 120% 48% at 45% 52%, rgba(255,255,255,0.9) 0%, rgba(198,167,109,0.22) 52%, transparent 74%),
-        radial-gradient(ellipse 115% 50% at 55% 86%, rgba(255,255,255,0.92) 0%, rgba(63,137,246,0.2) 55%, transparent 75%),
-        linear-gradient(180deg, #E8ECF4 0%, #F7F8FC 50%, #E4E9F2 100%);
-    }
-    .dark .wp-3d-waves {
-      background-color: #08080B;
-      background-image:
-        radial-gradient(ellipse 110% 45% at 50% 18%, rgba(255,255,255,0.12) 0%, rgba(63,137,246,0.16) 45%, rgba(0,0,0,0.75) 70%, transparent 80%),
-        radial-gradient(ellipse 120% 48% at 45% 52%, rgba(255,255,255,0.1) 0%, rgba(198,167,109,0.18) 45%, rgba(0,0,0,0.82) 72%, transparent 82%),
-        radial-gradient(ellipse 115% 50% at 55% 86%, rgba(255,255,255,0.09) 0%, rgba(126,109,245,0.15) 45%, rgba(0,0,0,0.85) 72%, transparent 82%),
-        linear-gradient(180deg, #0D0E14 0%, #07070A 100%);
-    }
-    [data-msg-bubble] { contain: layout style; }
     @keyframes msgPopIn {
       from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.985); }
       to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
@@ -950,7 +924,7 @@
       backdrop-filter: saturate(210%) blur(18px);
       -webkit-backdrop-filter: saturate(210%) blur(18px);
       border: none;
-      box-shadow: 0 6px 20px -4px rgba(9, 9, 12, 0.24), 0 0 0 1px rgba(9, 9, 12, 0.06);
+      box-shadow: 0 6px 20px -4px rgba(9, 9, 12, 0.16);
       will-change: transform, opacity, width, height;
       transition: opacity 120ms ease;
     }
@@ -4505,6 +4479,7 @@
           const prefs = {
             userBio: (state.userProfile && state.userProfile.bio) || '',
             wallpaper: state.wallpaper || 'clean',
+            wpShakeEnabled: state.wpShakeEnabled !== false,
             customWallpaperUrl: safeImgUrl(state.customWallpaperUrl) || '',
             upiBarcodeUrl: safeImgUrl(state.userProfile && state.userProfile.upiBarcodeUrl) || '',
             bankAccount: (state.userProfile && state.userProfile.bankAccount) || null,
@@ -14313,6 +14288,193 @@
         }, { passive: true, capture: true });
       })();
 
+      const SHAVLO_3D_WALLPAPERS = [
+        {
+          id: 'noir-3d', label: 'Pure Black', tag: 'OLED 3D',
+          thumb: 'radial-gradient(circle at 30% 30%, #26272E 0%, #0A0A0D 55%, #000000 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:radial-gradient(circle at 50% 40%, #14151B 0%, #050507 55%, #000000 100%);' },
+            { depth: 0.9, style: 'background:radial-gradient(circle at 24% 26%, rgba(255,255,255,0.08) 0%, transparent 42%), radial-gradient(circle at 78% 72%, rgba(255,255,255,0.06) 0%, transparent 46%);' },
+            { depth: 1.7, style: 'background-image:radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px); background-size:34px 34px; opacity:0.35;' }
+          ]
+        },
+        {
+          id: 'ivory-3d', label: 'Pure White', tag: 'Alabaster 3D',
+          thumb: 'radial-gradient(circle at 30% 25%, #FFFFFF 0%, #ECEEF3 70%, #DFE3EC 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(160deg, #FFFFFF 0%, #F2F4F8 55%, #E9ECF3 100%);' },
+            { depth: 1.0, style: 'background:radial-gradient(circle at 26% 24%, rgba(255,255,255,1) 0%, rgba(210,218,232,0.35) 38%, transparent 62%), radial-gradient(circle at 76% 78%, rgba(255,255,255,0.95) 0%, rgba(195,205,224,0.35) 40%, transparent 64%);' },
+            { depth: 1.8, style: 'background-image:radial-gradient(rgba(9,9,12,0.07) 1px, transparent 1px); background-size:28px 28px;' }
+          ]
+        },
+        {
+          id: 'trees-3d', label: 'Mist Forest', tag: 'Trees 3D',
+          thumb: 'linear-gradient(180deg, #6A9A91 0%, #1E3A34 55%, #071311 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(180deg, #B8D4CE 0%, #6A9A91 45%, #234942 100%);' },
+            { depth: 1.0, style: "background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'%3E%3Cpath d='M0 160 L30 95 L55 130 L85 72 L120 128 L155 64 L195 124 L225 82 L240 110 L240 160 Z' fill='%231B3E37' fill-opacity='0.55'/%3E%3C/svg%3E\") bottom/240px 160px repeat-x;" },
+            { depth: 1.9, style: "background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 180'%3E%3Cpath d='M25 180 L42 95 L59 180 Z M68 180 L90 70 L112 180 Z M124 180 L144 88 L164 180 Z M172 180 L188 106 L204 180 Z' fill='%230B1F1B' fill-opacity='0.88'/%3E%3C/svg%3E\") bottom/200px 180px repeat-x;" }
+          ]
+        },
+        {
+          id: 'cats-3d', label: 'Velvet Cats', tag: 'Cats 3D',
+          thumb: 'linear-gradient(145deg, #E7DFF2 0%, #9E8BC7 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(155deg, #F6F1FA 0%, #E7DFF2 100%);' },
+            { depth: 1.0, style: "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M36 52 L40 34 L50 44 Q60 41 70 44 L80 34 L84 52 Q88 68 60 72 Q32 68 36 52 Z' fill='%236B5B95' fill-opacity='0.15'/%3E%3Ccircle cx='50' cy='56' r='2' fill='%236B5B95' fill-opacity='0.3'/%3E%3Ccircle cx='70' cy='56' r='2' fill='%236B5B95' fill-opacity='0.3'/%3E%3C/svg%3E\"); background-size:120px 120px;" },
+            { depth: 1.9, style: "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Ccircle cx='45' cy='52' r='7' fill='%234A3B73' fill-opacity='0.18'/%3E%3Ccircle cx='35' cy='41' r='3' fill='%234A3B73' fill-opacity='0.18'/%3E%3Ccircle cx='45' cy='38' r='3' fill='%234A3B73' fill-opacity='0.18'/%3E%3Ccircle cx='55' cy='41' r='3' fill='%234A3B73' fill-opacity='0.18'/%3E%3C/svg%3E\"); background-size:90px 90px; background-position:35px 35px;" }
+          ]
+        },
+        {
+          id: 'wa-doodle-3d', label: 'WA Doodle', tag: 'WhatsApp 3D',
+          thumb: 'linear-gradient(155deg, #EFEAE2 0%, #D9E6D8 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(160deg, #EFEAE2 0%, #E3DDD3 100%);' },
+            { depth: 1.0, style: "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%23075E54' stroke-opacity='0.14' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 22h16v12H24l-6 5z'/%3E%3Ccircle cx='68' cy='24' r='7'/%3E%3Cpath d='M26 68l4-8 4 8 8 4-8 4-4 8-4-8-8-4z'/%3E%3Cpath d='M62 66c0-4 6-6 9-1 3-5 9-3 9 1 0 6-9 11-9 11s-9-5-9-11z'/%3E%3C/svg%3E\"); background-size:96px 96px;" },
+            { depth: 1.9, style: "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%23128C7E' stroke-opacity='0.13' stroke-width='1.6'%3E%3Ccircle cx='30' cy='88' r='6'/%3E%3Cpath d='M82 82l12 8-12 8z'/%3E%3C/svg%3E\"); background-size:120px 120px;" }
+          ]
+        },
+        {
+          id: 'aurora-3d', label: 'WA Aurora', tag: 'Grade-3 Mesh',
+          thumb: 'radial-gradient(circle at 20% 20%, #25D366 0%, #128C7E 45%, #075E54 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(155deg, #0D3B38 0%, #0A252C 50%, #101626 100%);' },
+            { depth: 1.1, style: 'background:radial-gradient(circle at 22% 24%, rgba(37,211,102,0.52) 0%, transparent 48%), radial-gradient(circle at 80% 72%, rgba(29,155,240,0.45) 0%, transparent 52%);' },
+            { depth: 2.0, style: 'background:radial-gradient(circle at 65% 28%, rgba(255,255,255,0.18) 0%, transparent 32%), radial-gradient(circle at 28% 76%, rgba(16,185,129,0.28) 0%, transparent 38%);' }
+          ]
+        },
+        {
+          id: 'rain-3d', label: 'Night Rain', tag: 'Rain 3D',
+          thumb: 'linear-gradient(160deg, #1E293B 0%, #0F172A 60%, #020617 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(180deg, #0F172A 0%, #060B16 100%);' },
+            { depth: 1.0, style: 'background:radial-gradient(circle at 25% 30%, rgba(56,189,248,0.22) 0%, transparent 35%), radial-gradient(circle at 75% 65%, rgba(99,102,241,0.22) 0%, transparent 40%);' },
+            { depth: 2.1, style: 'background-image:repeating-linear-gradient(112deg, transparent 0 28px, rgba(186,230,253,0.14) 28px 29.5px); background-size:90px 90px;' }
+          ]
+        },
+        {
+          id: 'cosmos-3d', label: 'Cosmos', tag: 'Stars 3D',
+          thumb: 'radial-gradient(circle at 60% 30%, #312E81 0%, #0B0B1A 55%, #000000 100%)',
+          layers: [
+            { depth: 0.2, style: 'background:radial-gradient(circle at 50% 45%, #1A1635 0%, #06060D 60%, #000000 100%);' },
+            { depth: 1.0, style: 'background-image:radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1px); background-size:46px 46px;' },
+            { depth: 2.2, style: 'background-image:radial-gradient(rgba(167,139,250,0.85) 1.6px, transparent 1.6px); background-size:84px 84px; background-position:18px 24px;' }
+          ]
+        },
+        {
+          id: 'sakura-3d', label: 'Sakura', tag: 'Petals 3D',
+          thumb: 'linear-gradient(155deg, #FCE7F3 0%, #F9A8D4 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(160deg, #FFF5F8 0%, #FDE4EE 100%);' },
+            { depth: 1.1, style: 'background:radial-gradient(circle at 20% 25%, rgba(244,114,182,0.22) 0%, transparent 45%), radial-gradient(circle at 82% 75%, rgba(251,146,60,0.15) 0%, transparent 45%);' },
+            { depth: 2.0, style: "background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath d='M25 22 Q33 14 38 24 Q29 31 25 22 Z' fill='%23EC4899' fill-opacity='0.22'/%3E%3Cpath d='M64 62 Q73 56 76 66 Q67 71 64 62 Z' fill='%23F472B6' fill-opacity='0.25'/%3E%3C/svg%3E\"); background-size:90px 90px;" }
+          ]
+        },
+        {
+          id: 'ocean-3d', label: 'Ocean', tag: 'Caustics 3D',
+          thumb: 'linear-gradient(180deg, #0EA5E9 0%, #0369A1 55%, #082F49 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(180deg, #075985 0%, #0C4A6E 45%, #041E30 100%);' },
+            { depth: 1.1, style: 'background:radial-gradient(ellipse 90% 45% at 50% 15%, rgba(56,189,248,0.38) 0%, transparent 65%);' },
+            { depth: 2.0, style: 'background-image:radial-gradient(rgba(186,230,253,0.28) 2px, transparent 2px); background-size:52px 52px;' }
+          ]
+        },
+        {
+          id: 'dunes-3d', label: 'Dunes', tag: 'Horizon 3D',
+          thumb: 'linear-gradient(180deg, #FDE68A 0%, #D97706 58%, #78350F 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(180deg, #FEF3C7 0%, #FDE68A 45%, #F59E0B 100%);' },
+            { depth: 1.0, style: 'background:radial-gradient(ellipse 140% 55% at 30% 78%, #D97706 0%, transparent 65%); opacity:0.65;' },
+            { depth: 1.9, style: 'background:radial-gradient(ellipse 150% 50% at 72% 92%, #92400E 0%, transparent 62%); opacity:0.75;' }
+          ]
+        },
+        {
+          id: 'grid-3d', label: 'Neon Grid', tag: 'OLED Grid 3D',
+          thumb: 'linear-gradient(180deg, #09090C 0%, #1E1B4B 60%, #0F172A 100%)',
+          layers: [
+            { depth: 0.3, style: 'background:linear-gradient(180deg, #050508 0%, #0F1024 65%, #070B18 100%);' },
+            { depth: 1.0, style: 'background:radial-gradient(circle at 50% 48%, rgba(29,155,240,0.24) 0%, transparent 55%);' },
+            { depth: 1.9, style: 'background-image:linear-gradient(rgba(29,155,240,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(29,155,240,0.14) 1px, transparent 1px); background-size:40px 40px;' }
+          ]
+        }
+      ];
+
+      function resolveShavloWallpaper(id) {
+        const found = SHAVLO_3D_WALLPAPERS.find(w => w.id === id);
+        if (found) return found;
+        const isDark = document.documentElement.classList.contains('dark');
+        return SHAVLO_3D_WALLPAPERS.find(w => w.id === (isDark ? 'noir-3d' : 'ivory-3d')) || SHAVLO_3D_WALLPAPERS[1];
+      }
+
+      function render3dWallpaperLayersHtml(wpId) {
+        const wp = resolveShavloWallpaper(wpId);
+        return `<div class="shavlo-wp-layers">${wp.layers.map(l => `<div class="shavlo-wp-layer" data-depth="${l.depth}" style="${l.style}"></div>`).join('')}</div>`;
+      }
+
+      function shuffleShavloWallpaper() {
+        const cur = state.wallpaper;
+        const pool = SHAVLO_3D_WALLPAPERS.filter(w => w.id !== cur);
+        const pick = pool[Math.floor(Math.random() * pool.length)] || SHAVLO_3D_WALLPAPERS[0];
+        state.wallpaper = pick.id;
+        persistCurrentVault();
+        const stage = document.getElementById('shavlo-wp-3d-stage');
+        if (stage) {
+          stage.innerHTML = render3dWallpaperLayersHtml(pick.id);
+        } else {
+          render();
+        }
+        if (typeof showToast === 'function') showToast(`Wallpaper: ${pick.label}`);
+      }
+
+      (function initShavloWallpaperGyro() {
+        if (window._shavloWpGyroBound) return;
+        window._shavloWpGyroBound = true;
+        let lastShake = 0;
+        let rafId = null;
+        let targetX = 0, targetY = 0;
+        const apply = () => {
+          rafId = null;
+          const stage = document.getElementById('shavlo-wp-3d-stage');
+          if (!stage) return;
+          const layers = stage.querySelectorAll('.shavlo-wp-layer');
+          for (let i = 0; i < layers.length; i++) {
+            const el = layers[i];
+            const d = parseFloat(el.dataset.depth || '1');
+            const tx = (targetX * 16 * d).toFixed(2);
+            const ty = (targetY * 16 * d).toFixed(2);
+            el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${(1 + d * 0.025).toFixed(3)})`;
+          }
+        };
+        const schedule = (nx, ny) => {
+          targetX = Math.max(-1, Math.min(1, nx));
+          targetY = Math.max(-1, Math.min(1, ny));
+          if (!rafId) rafId = requestAnimationFrame(apply);
+        };
+        window.addEventListener('deviceorientation', (ev) => {
+          if (ev.gamma == null && ev.beta == null) return;
+          schedule((ev.gamma || 0) / 30, ((ev.beta || 0) - 45) / 30);
+        }, { passive: true });
+        window.addEventListener('devicemotion', (ev) => {
+          const a = ev.accelerationIncludingGravity;
+          if (!a) return;
+          const mag = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2);
+          const now = Date.now();
+          if (mag > 23 && now - lastShake > 1300) {
+            if (state && state.wpShakeEnabled !== false && state.activeNav === 'messages' && state.activeChatId && state.wallpaper !== 'custom') {
+              lastShake = now;
+              shuffleShavloWallpaper();
+            }
+          }
+        }, { passive: true });
+        document.addEventListener('pointermove', (e) => {
+          const feed = document.getElementById('message-feed');
+          if (!feed) return;
+          const r = feed.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+          schedule(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2);
+        }, { passive: true });
+      })();
+
       function renderMobileBottomBar() {
         if (isDockHidden()) return '';
         const unreadTotal = getMergedChats().reduce((s, c) => s + (c.unread || 0), 0);
@@ -14335,7 +14497,7 @@
                 const activeCls = isScroll ? 'dock-active-tab bg-white/[0.22] text-white' : 'dock-active-tab bg-black/[0.11] dark:bg-white/[0.22] text-[#000000] dark:text-white';
                 const idleCls = isScroll ? 'text-white/85 hover:bg-white/[0.08]' : 'text-[#000000]/80 dark:text-white/85 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]';
                 return `
-                  <button type="button" data-action="${it.action || 'nav'}" data-nav="${it.id}" data-dock-btn="${it.id}" data-dock-active="${active ? '1' : '0'}" title="${it.label}" aria-label="${it.label}" class="relative z-10 flex items-center justify-center w-full h-[46px] rounded-full transition-all duration-200 ${active ? activeCls : idleCls}">
+                  <button type="button" data-action="${it.action || 'nav'}" data-nav="${it.id}" data-dock-btn="${it.id}" data-dock-active="${active ? '1' : '0'}" title="${it.label}" aria-label="${it.label}" class="relative z-10 flex items-center justify-center w-full h-[46px] rounded-full transition-[background-color,color] duration-200 ease-out ${active ? activeCls : idleCls}">
                     <span data-dock-ico="${it.id}" class="flex items-center justify-center">${icon(active ? it.activeIco : it.ico, 'w-[23px] h-[23px]')}</span>
                     <span data-dock-badge="${it.id}" class="${it.badge > 0 ? 'flex' : 'hidden'} absolute top-1.5 right-[calc(50%-19px)] min-w-[18px] h-[18px] px-1 rounded-full bg-[#2196F3] text-white text-[10px] font-bold leading-none items-center justify-center tabular-nums shadow-sm">${it.badge > 0 ? (it.badge > 99 ? '99+' : it.badge) : ''}</span>
                   </button>
@@ -15916,7 +16078,7 @@
                                 View all ${comments.length} ${comments.length === 1 ? 'comment' : 'comments'} →
                               </button>
                               <form data-social-reply-form="${escapeHtml(r.id)}" class="flex items-center gap-2">
-                                <input name="reply" type="text" required maxlength="200" placeholder="Reply to thread..." class="flex-1 h-8 px-3 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[12.5px] focus:outline-none" />
+                                <input name="reply" type="text" required maxlength="200" placeholder="Reply to Shavlo..." class="flex-1 h-8 px-3 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[12.5px] focus:outline-none" />
                                 <button type="submit" class="h-8 px-3.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000] text-[12px] font-bold shrink-0 active:scale-95 transition">Post</button>
                               </form>
                             </div>
@@ -17672,6 +17834,7 @@
           <main id="active-chat-main" class="${mobileCls} absolute inset-0 md:relative md:inset-auto flex-1 flex flex-col h-full min-h-0 min-w-0 ${isPrivateMode ? 'private-chat-box' : 'bg-[#FFFFFF] dark:bg-[#000000]'} ${ui.typingRhythm === 'calm' ? 'rhythm-calm-chat' : ''} overflow-hidden transition-colors duration-500">
             <div id="active-chat-ambient" style="opacity:${_ambHtml ? '1' : '0'};" class="absolute inset-0 z-0 pointer-events-none transition-opacity duration-500">${_ambHtml}</div>
             <!-- Compact Clean White & Black Upper Shelf -->
+            ${(!isPrivateMode && state.wallpaper !== 'custom') ? `<div id="shavlo-wp-3d-stage" class="shavlo-wp-stage">${render3dWallpaperLayersHtml(state.wallpaper)}</div>` : ''}
             <header id="active-chat-header" data-chat-id="${escapeHtml(chat.id)}" style="padding-top:max(0.6rem, env(safe-area-inset-top)); transform:translateZ(0);" class="${ui.inChatSearchOpen ? 'shrink-0 relative' : 'absolute top-0 inset-x-0'} z-20 pl-1.5 pr-3 sm:px-4 pb-5 flex items-center justify-between gap-2 shavlo-misty-top ${isPrivateMode ? 'text-[#FFFFFF]' : 'text-[#000000] dark:text-[#FFFFFF]'}">
               <div class="flex items-center gap-1 min-w-0">
                 <button data-action="mobile-back" title="Back" class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center transition bg-transparent ${isPrivateMode ? 'text-[#FFFFFF] hover:bg-white/[0.1]' : 'text-[#000000] dark:text-[#FFFFFF] hover:bg-black/[0.06] dark:hover:bg-white/[0.1]'} active:scale-90">
@@ -17720,7 +17883,7 @@
 
             <div id="intent-stream-root">${renderIntentStreamCardHtml(chat)}</div>
             <!-- Messages Feed -->
-            <div id="message-feed" data-scroll-host="message-feed" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 ${ui.inChatSearchOpen ? 'pt-3' : ''} pb-28 space-y-1 ${ui.shoulderVeil ? 'shoulder-veil-on' : ''} ${isPrivateMode ? 'private-chat-box' : (state.wallpaper === 'custom' ? 'bg-cover bg-center' : ((state.wallpaper || 'clean') === 'clean' ? 'bg-[#F5F5F7] dark:bg-[#000000] text-ink dark:text-white' : 'wp-' + state.wallpaper))}" style="${(ui.inChatSearchOpen || (!isPrivateMode && _curIntent.intentType && _curIntent.intentType !== 'none')) ? 'padding-top:12px;' : 'padding-top:calc(max(0.6rem, env(safe-area-inset-top)) + 70px);'}${!isPrivateMode && state.wallpaper === 'custom' && state.customWallpaperUrl ? `background-image:url('${safeImgUrl(state.customWallpaperUrl)}');` : ''}">
+            <div id="message-feed" data-scroll-host="message-feed" class="relative z-10 flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 ${ui.inChatSearchOpen ? 'pt-3' : ''} pb-28 space-y-1 ${ui.shoulderVeil ? 'shoulder-veil-on' : ''} ${isPrivateMode ? 'private-chat-box' : (state.wallpaper === 'custom' ? 'bg-cover bg-center' : 'bg-transparent text-ink dark:text-white')}" style="${(ui.inChatSearchOpen || (!isPrivateMode && _curIntent.intentType && _curIntent.intentType !== 'none')) ? 'padding-top:12px;' : 'padding-top:calc(max(0.6rem, env(safe-area-inset-top)) + 70px);'}${!isPrivateMode && state.wallpaper === 'custom' && state.customWallpaperUrl ? `background-image:url('${safeImgUrl(state.customWallpaperUrl)}');` : ''}">
               <div class="flex justify-center pb-2.5">
                 ${isPrivateMode ? `
                   <div class="flex flex-col items-center gap-2 py-2">
@@ -21128,37 +21291,33 @@ function renderConnectionsPage() {
               </div>
 
               <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
                   <div class="min-w-0">
-                    <div class="title-display text-[16px] font-bold tracking-[-0.02em]">Chat wallpaper</div>
-                    <div class="text-[13px] text-muted">Customize chat background</div>
+                    <div class="title-display text-[16px] font-bold tracking-[-0.02em]">3D Gyroscope Wallpapers</div>
+                    <div class="text-[12.5px] text-muted">Tilt phone for 3D depth · Shake to shuffle</div>
                   </div>
-                  <label for="wallpaper-photo-input" class="px-4 py-2 rounded-full bg-[#09090C] text-white dark:border dark:border-white/20 hover:opacity-90 text-[12.5px] font-semibold shadow-sm whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition">
-                    <span>+ Upload photo</span>
-                    <input id="wallpaper-photo-input" type="file" accept="image/*" class="hidden" />
-                  </label>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-action="shuffle-wallpaper" class="px-3 py-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">🔀 Shuffle</button>
+                    <button type="button" data-action="toggle-wp-shake" class="px-3 py-2 rounded-full ${state.wpShakeEnabled !== false ? 'bg-[#00BA7C]/15 text-[#00BA7C]' : 'bg-black/[0.06] dark:bg-white/[0.1] text-muted'} hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">${state.wpShakeEnabled !== false ? '📳 Shake: On' : '📳 Shake: Off'}</button>
+                    <button type="button" data-action="enable-wp-gyro" class="px-3 py-2 rounded-full bg-[#1D9BF0]/15 text-[#1D9BF0] hover:bg-[#1D9BF0]/25 text-[12px] font-semibold whitespace-nowrap transition">📱 Gyro</button>
+                    <label for="wallpaper-photo-input" class="px-3.5 py-2 rounded-full bg-[#09090C] text-white dark:border dark:border-white/20 hover:opacity-90 text-[12px] font-semibold shadow-sm whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition">
+                      <span>+ Photo</span>
+                      <input id="wallpaper-photo-input" type="file" accept="image/*" class="hidden" />
+                    </label>
+                  </div>
                 </div>
                 <div class="grid grid-cols-4 gap-2.5">
-                  ${[
-                    { id: 'clean', label: 'White', cls: 'bg-white dark:bg-[#000000]' },
-                    { id: 'lavender', label: 'Mist', cls: 'wp-lavender' },
-                    { id: 'sand', label: 'Sand', cls: 'wp-sand' },
-                    { id: 'dots', label: 'Dots', cls: 'wp-dots' },
-                    { id: 'geo', label: 'Pattern', cls: 'wp-geo' },
-                    { id: '3d-orbs', label: '3D Orbs', cls: 'wp-3d-orbs' },
-                    { id: '3d-grid', label: '3D Grid', cls: 'wp-3d-grid' },
-                    { id: '3d-waves', label: '3D Waves', cls: 'wp-3d-waves' }
-                  ].map(wp => `
-                    <button data-action="set-wallpaper" data-wp="${wp.id}" class="flex flex-col items-center gap-1.5 group">
-                      <div class="w-full h-14 rounded-2xl ${wp.cls} border-2 transition ${state.wallpaper === wp.id ? 'border-[#09090C] dark:border-white ring-2 ring-[#C6A76D]/50' : 'border-zinc-200 dark:border-zinc-800'}"></div>
-                      <span class="text-[11.5px] ${state.wallpaper === wp.id ? 'text-ink dark:text-white font-bold' : 'text-muted font-medium'}">${wp.label}</span>
+                  ${SHAVLO_3D_WALLPAPERS.map(wp => `
+                    <button data-action="set-wallpaper" data-wp="${wp.id}" class="flex flex-col items-center gap-1 group">
+                      <div style="background:${wp.thumb};" class="w-full h-14 rounded-2xl border-2 transition ${resolveShavloWallpaper(state.wallpaper).id === wp.id && state.wallpaper !== 'custom' ? 'border-[#1D9BF0] ring-2 ring-[#1D9BF0]/30' : 'border-zinc-200 dark:border-zinc-800'}"></div>
+                      <span class="text-[11px] truncate max-w-full ${resolveShavloWallpaper(state.wallpaper).id === wp.id && state.wallpaper !== 'custom' ? 'text-ink dark:text-white font-bold' : 'text-muted font-medium'}">${wp.label}</span>
                     </button>
                   `).join('')}
                 </div>
                 ${state.wallpaper === 'custom' && state.customWallpaperUrl ? `
                   <div class="flex items-center justify-between text-[12.5px] pt-1">
                     <span class="text-brand-500 font-semibold">Custom photo wallpaper active</span>
-                    <button data-action="set-wallpaper" data-wp="clean" class="text-muted hover:text-rose-500 font-medium">Reset</button>
+                    <button data-action="set-wallpaper" data-wp="ivory-3d" class="text-muted hover:text-rose-500 font-medium">Reset</button>
                   </div>
                 ` : ''}
               </div>
@@ -28741,6 +28900,28 @@ function renderConnectionsPage() {
           persistCurrentVault();
           render();
           showToast('Chat wallpaper updated');
+        } else if (action === 'shuffle-wallpaper') {
+          shuffleShavloWallpaper();
+          render();
+        } else if (action === 'toggle-wp-shake') {
+          state.wpShakeEnabled = (state.wpShakeEnabled === false);
+          persistCurrentVault();
+          render();
+          showToast(state.wpShakeEnabled ? 'Shake-to-shuffle enabled' : 'Shake-to-shuffle stopped');
+        } else if (action === 'enable-wp-gyro') {
+          (async () => {
+            try {
+              if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                await DeviceOrientationEvent.requestPermission();
+              }
+              if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                await DeviceMotionEvent.requestPermission();
+              }
+              showToast('3D Gyroscope & Shake-to-Shuffle enabled');
+            } catch (_) {
+              showToast('Gyroscope active on supported devices');
+            }
+          })();
         } else if (action === 'settings-box' || action === 'settings-back' || action === 'settings-search-clear') {
           if (action === 'settings-box') {
             ui.settingsBox = btn.dataset.box || null;
