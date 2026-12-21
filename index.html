@@ -348,12 +348,12 @@
       0%, 100% { transform: scaleY(1); opacity: 0.58; }
       50% { transform: scaleY(1.10); opacity: 0.95; }
     }
-    /* ET-4B Soft Lift Glow — Bold Flush Edge Pill (10×68px) */
+    /* ET-4B Soft Lift Glow — SZ-1 Compact Flush Edge Pill (12×82px) */
     #spaces-profile-grab-bar {
       position: fixed;
       right: 0px;
-      width: 34px;
-      height: 84px;
+      width: 38px;
+      height: 100px;
       z-index: 60;
       display: flex;
       align-items: center;
@@ -364,8 +364,8 @@
     }
     #spaces-profile-grab-bar:active { cursor: grabbing; }
     #spaces-profile-grab-bar .grab-pill {
-      width: 10px;
-      height: 68px;
+      width: 12px;
+      height: 82px;
       border-radius: 9999px 0 0 9999px;
       background: #000000;
       box-shadow: none;
@@ -379,7 +379,7 @@
     }
     #spaces-profile-grab-bar:hover .grab-pill,
     #spaces-profile-grab-bar:active .grab-pill {
-      width: 13px;
+      width: 16px;
       transform: translateX(-2px);
       border-radius: 9999px;
       box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.06), -6px 8px 22px rgba(0, 0, 0, 0.22);
@@ -481,6 +481,14 @@
       border: none !important;
       outline: none !important;
       box-shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.72) !important;
+    }
+    html:not(.dark) #mobile-dock-wrap nav.dock-insta-dark {
+      background: rgba(22, 22, 26, 0.88) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.72) !important;
+    }
+    html:not(.dark) #mobile-dock-wrap nav.dock-insta-dark button {
+      color: #FFFFFF !important;
     }
     .dock-mist-scrim {
       background: linear-gradient(to top, rgba(255, 255, 255, 0.52) 18%, rgba(255, 255, 255, 0) 100%);
@@ -1550,7 +1558,7 @@
       box-shadow: 0 3px 14px rgba(0, 0, 0, 0.06) !important;
     }
     /* Bottom floating dock (pure white + soft depth, active tab lifted cleanly) */
-    html:not(.dark) #mobile-dock-wrap nav,
+    html:not(.dark) #mobile-dock-wrap nav:not(.dock-insta-dark),
     html:not(.dark) #mobile-dock-wrap [data-dock-bar],
     html:not(.dark) #mobile-dock {
       background: #FFFFFF !important;
@@ -10775,7 +10783,7 @@
         if (grabEl) grabEl.remove();
         const authShell = document.getElementById('shavlo-auth-shell');
         if (authShell) authShell.remove();
-        authState.mode = 'login';
+        authState.mode = 'welcome';
         authState.signupStep = 1;
         authState.displayName = '';
         authState.username = '';
@@ -14851,12 +14859,12 @@
         }
         return `
           <div id="shavlo-auth-shell" data-auth-sig="${escapeHtml(sig)}" data-auth-mode="${mode}" data-auth-step="${curStep}" style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="relative min-h-[100dvh] h-[100dvh] w-full text-white overflow-hidden flex flex-col justify-between">
-            <main style="padding-top:max(1.25rem, env(safe-area-inset-top)); padding-bottom:max(1.25rem, env(safe-area-inset-bottom));" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-5 sm:px-6 overflow-y-auto thin-scroll">
+            <main style="padding-top:max(2.5rem, calc(env(safe-area-inset-top) + 1rem)); padding-bottom:max(1.5rem, env(safe-area-inset-bottom));" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-5 sm:px-6 overflow-y-auto thin-scroll">
               <div class="w-full max-w-[396px] my-auto">
                 <div class="flex items-end justify-between gap-3 mb-3.5">
                   <div>
-                    <div class="flex items-center gap-2.5 mb-1.5">
-                      <button id="shavlo-auth-back-btn" type="button" data-action="auth-mode" data-mode="welcome" aria-label="Back" style="touch-action:manipulation;" class="px-2.5 py-1 rounded-full text-[12px] font-semibold active:scale-95 transition">← Back</button>
+                    <div class="relative z-30 flex items-center gap-2.5 mb-3">
+                      <button id="shavlo-auth-back-btn" type="button" data-action="auth-back" aria-label="Back" style="touch-action:manipulation;-webkit-tap-highlight-color:transparent;" class="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-2 rounded-full text-[13.5px] font-bold active:scale-95 transition cursor-pointer">← Back</button>
                     </div>
                     <div class="ws1-wordmark title-display text-[38px] sm:text-[42px] font-extrabold tracking-[-0.045em] leading-none">
                       shavlo
@@ -15102,7 +15110,7 @@
 
       // Mobile Floating Liquid Glass Pill Dock (iOS 26 style)
       function isDockHidden() {
-        return Boolean(ui && ui.worldChatOpen) || Boolean(state && (state.activeNav === 'library' || state.activeNav === 'saved' || state.activeNav === 'settings' || state.activeNav === 'account' || state.activeNav === 'security' || state.activeNav === 'connections' || (state.activeNav === 'calls' && ui.scrollReelsOpen) || (state.activeNav === 'messages' && state.mobileView === 'chat')));
+        return Boolean(ui && ui.worldChatOpen) || Boolean(state && (state.activeNav === 'library' || state.activeNav === 'saved' || state.activeNav === 'settings' || state.activeNav === 'account' || state.activeNav === 'security' || state.activeNav === 'connections' || (state.activeNav === 'messages' && state.mobileView === 'chat')));
       }
       // Apple Safari-style Live Finger-Tracked Lower Shelf Scrub (Sample 4)
       (function initDockScrollShrink() {
@@ -15414,8 +15422,15 @@
         }
         const existingNav = document.getElementById('mobile-dock-nav');
         if (!existingNav) {
+          if (state.activeNav === 'scroll' && !window._scrollFullScreen) {
+            document.body.classList.remove('scroll-fullscreen-active', 'dock-shrunk');
+          }
           root.innerHTML = renderMobileBottomBar();
           return;
+        }
+        if (state.activeNav !== 'scroll' && window._scrollFullScreen) {
+          window._scrollFullScreen = false;
+          document.body.classList.remove('scroll-fullscreen-active');
         }
         existingNav.classList.toggle('dock-insta-dark', state.activeNav === 'scroll');
         const dockWrap = document.getElementById('mobile-dock-wrap');
@@ -16790,7 +16805,7 @@
                         ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
                           <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="mt-2 shavlo-video-frame relative rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black shadow-[0_8px_24px_-8px_rgba(0,0,0,0.22)] cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 2) ? `src="${escapeHtml(r.videoUrl)}" preload="auto" autoplay` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata" autoplay`} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';if(this.dataset.wantPlay==='1'&&this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 6 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || r.authorId === activeVaultId) ? `src="${escapeHtml(r.videoUrl)}" preload="auto" autoplay` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata" autoplay`} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';if(this.dataset.wantPlay==='1'&&this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
                               <span class="w-8 h-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -26427,22 +26442,21 @@ function renderConnectionsPage() {
           bar.id = 'spaces-profile-grab-bar';
           bar.title = 'Tap or swipe left for Profile · Drag up/down to move';
           bar.setAttribute('aria-label', 'Profile edge handle');
-          bar.style.cssText = 'position:fixed;right:0px;bottom:104px;width:26px;height:56px;z-index:9990;display:flex;align-items:center;justify-content:flex-end;touch-action:none;cursor:grab;user-select:none;';
-          bar.innerHTML = '<span class="grab-pill" style="display:block;width:6px;height:44px;border-radius:9999px 0 0 9999px;background:#000000;box-shadow:none;animation:none;opacity:1;transform:none;"></span>';
+          // Let CSS control size (SZ-1 12x82px), hit area (38x100px), and ET-4B hover/press lift glow
+          bar.style.zIndex = '9990';
+          bar.innerHTML = '<span class="grab-pill" style="display:block;"></span>';
           document.body.appendChild(bar);
         }
         const pill = bar.querySelector('.grab-pill');
         if (pill) {
-          const isDark = document.documentElement.classList.contains('dark');
-          pill.style.background = isDark ? '#FFFFFF' : '#000000';
-          pill.style.border = 'none';
-          pill.style.boxShadow = 'none';
-          pill.style.width = '6px';
-          pill.style.height = '44px';
-          pill.style.borderRadius = '9999px 0 0 9999px';
-          pill.style.animation = 'none';
-          pill.style.opacity = '1';
-          pill.style.transform = 'none';
+          // Clear any stale inline geometry so CSS hover/active expand always works
+          pill.style.width = '';
+          pill.style.height = '';
+          pill.style.borderRadius = '';
+          pill.style.boxShadow = '';
+          pill.style.transform = '';
+          pill.style.background = '';
+          pill.style.border = '';
         }
         if (!bar.dataset.dragging) {
           let savedY = null;
@@ -26708,8 +26722,19 @@ function renderConnectionsPage() {
         const list = (typeof window._getPipReelsList === 'function') ? window._getPipReelsList() : [];
         const r = list.find(x => String(x.id) === String(reelId)) || list[0] || { id: reelId, authorName: 'Creator', authorId: '' };
         const handle = (typeof formatUserHandle === 'function') ? formatUserHandle(r.authorName || 'creator', r.authorId || r.id) : ('@' + (r.authorName || 'creator'));
-        const myVaultId = (typeof state !== 'undefined' && state && state.userProfile && state.userProfile.vaultId) ? String(state.userProfile.vaultId) : '';
-        const isOwnReel = Boolean(r.authorId && myVaultId && String(r.authorId) === myVaultId && !String(r.id || '').startsWith('st_reel_'));
+        const myVaultId = String(
+          (typeof activeVaultId !== 'undefined' && activeVaultId) ||
+          (typeof state !== 'undefined' && state && (state.vaultId || (state.userProfile && state.userProfile.vaultId))) ||
+          ''
+        );
+        const myName = String((typeof state !== 'undefined' && state && state.userProfile && state.userProfile.name) || '').trim().toLowerCase();
+        const isOwnReel = Boolean(
+          !String(r.id || '').startsWith('st_reel_') && (
+            (myVaultId && r.authorId && String(r.authorId) === myVaultId) ||
+            (r.authorName && r.authorName === 'You') ||
+            (myName && r.authorName && String(r.authorName).trim().toLowerCase() === myName && (!r.authorId || r.authorId === 'demo_shavlo'))
+          )
+        );
         const spd = Number(window._scrollPlaybackRate || 1);
 
         const bg = document.createElement('div');
@@ -27746,8 +27771,10 @@ function renderConnectionsPage() {
             if (window._shavloReelPip.tucked) {
               const ny = Math.max(12, Math.min(hMax - curH - 16, startTop + dy));
               const onLeft = (startLeft + curW / 2) < (wMax / 2);
-              const tuckedX = onLeft ? -(curW + 18) : (wMax - 20);
-              scheduleTransform(tuckedX, ny);
+              const baseX = onLeft ? -(curW + 18) : (wMax - 20);
+              // Follow finger smoothly on horizontal swipe so tucked drawer never feels frozen
+              const nx = Math.max(-(curW + 22), Math.min(wMax - 12, baseX + dx * 0.85));
+              scheduleTransform(nx, ny);
               return;
             }
             const nx = Math.max(4, Math.min(wMax - totalW - 4, startLeft + dx));
@@ -27766,11 +27793,13 @@ function renderConnectionsPage() {
             }
             if (!active) return;
             active = false;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+            if (vidRafId) { cancelAnimationFrame(vidRafId); vidRafId = 0; }
             clearTimeout(holdTimer);
             const was2x = hold2xActive;
             setHold2x(false);
             delete drawer.dataset.dragging;
-            drawer.style.transition = 'transform 320ms cubic-bezier(0.22,1,0.36,1)';
+            drawer.style.transition = 'transform 280ms cubic-bezier(0.22,1,0.36,1)';
             if (was2x && !moved) return;
             if (!moved) {
               const nowTap = Date.now();
@@ -27816,6 +27845,26 @@ function renderConnectionsPage() {
             if (!fromBar) {
               if (vidRafId) { cancelAnimationFrame(vidRafId); vidRafId = 0; }
               const vid = document.getElementById('shavlo-pip-video');
+              // Deliberate horizontal swipe on the PiP card glides/tucks cleanly without hanging
+              if (Math.abs(endDx) > 32 && Math.abs(endDx) > Math.abs(endDy) * 1.35) {
+                if (vid) {
+                  vid.style.transition = 'transform 200ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease';
+                  vid.style.transform = 'translate3d(0,0,0)';
+                  vid.style.opacity = '1';
+                }
+                const vwCard = window.innerWidth || 400;
+                const wCard = window._shavloReelPip.width || 126;
+                if (endDx < -32) {
+                  window._shavloReelPip.left = 8;
+                  window._shavloReelPip.tucked = false;
+                } else {
+                  window._shavloReelPip.left = Math.max(8, vwCard - (wCard + 24) - 6);
+                  window._shavloReelPip.tucked = false;
+                }
+                if (typeof window._savePipLayout === 'function') window._savePipLayout();
+                window.syncReelPipOverlay();
+                return;
+              }
               if (Math.abs(endDy) > 26 && typeof window.stepReelPip === 'function') {
                 const dir = endDy < 0 ? 1 : -1;
                 if (vid) {
@@ -27878,8 +27927,17 @@ function renderConnectionsPage() {
             }
 
             const dt = Date.now() - startTime;
-            if (dt < 240 && Math.abs(endDx) > 24 && Math.abs(endDx) > Math.abs(endDy) * 1.4) {
-              window._shavloReelPip.tucked = !window._shavloReelPip.tucked;
+            if (Math.abs(endDx) > 28 && Math.abs(endDx) > Math.abs(endDy) * 1.35 && (dt < 450 || window._shavloReelPip.tucked)) {
+              const wMaxEnd = window.innerWidth || 400;
+              const curWEnd = window._shavloReelPip.width || 126;
+              const onLeftEnd = (startLeft + curWEnd / 2) < (wMaxEnd / 2);
+              if (window._shavloReelPip.tucked) {
+                window._shavloReelPip.tucked = false;
+                window._shavloReelPip.left = onLeftEnd ? 8 : Math.max(8, wMaxEnd - (curWEnd + 24) - 6);
+              } else {
+                window._shavloReelPip.tucked = true;
+              }
+              if (typeof window._savePipLayout === 'function') window._savePipLayout();
               window.syncReelPipOverlay();
               return;
             }
@@ -29769,7 +29827,37 @@ function renderConnectionsPage() {
         if (!btn) return;
         const action = btn.dataset.action;
 
-        if (action === 'auth-mode') { authState.mode = btn.dataset.mode; authState.authError = ''; render(); return; }
+        if (action === 'auth-mode') {
+          authState.mode = btn.dataset.mode || 'welcome';
+          authState.authError = '';
+          if (authState.mode === 'welcome' || authState.mode === 'login') authState.signupStep = 1;
+          const appEl = document.getElementById('app');
+          if (!state || !activeVaultId) {
+            if (appEl) appEl.innerHTML = renderAuthScreen();
+          } else {
+            render();
+          }
+          return;
+        }
+        if (action === 'auth-back') {
+          if (authState.mode === 'signup' && authState.signupStep > 1) {
+            if (authState.signupStep === 2 && authState.username && typeof releaseSignupUsernameHold === 'function') {
+              releaseSignupUsernameHold(authState.username);
+            }
+            authState.signupStep = Math.max(1, authState.signupStep - 1);
+          } else {
+            authState.mode = 'welcome';
+            authState.signupStep = 1;
+          }
+          authState.authError = '';
+          const appEl = document.getElementById('app');
+          if ((!state || !activeVaultId) && appEl) {
+            appEl.innerHTML = renderAuthScreen();
+          } else {
+            render();
+          }
+          return;
+        }
         if (action === 'create-private-room') { enterPrivateRoom('create'); return; }
         if (action === 'join-private-room') { enterPrivateRoom('join'); return; }
         if (action === 'leave-private-room') { leavePrivateRoom(); return; }
@@ -32101,12 +32189,20 @@ function renderConnectionsPage() {
         } else if (action === 'leave-group') {
           leaveLiveGroup(btn.dataset.id);
         } else if (action === 'open-peer-chat') {
-          state.selectedChatId = btn.dataset.room;
+          const rid = btn.dataset.room || btn.dataset.id || '';
+          if (!rid) return;
+          if (ui) {
+            ui.secretVaultWindowOpen = false;
+            ui.secretVaultFolder = '';
+            ui.modal = null;
+          }
+          state.selectedChatId = rid;
           state.activeNav = 'messages';
           state.mobileView = 'chat';
+          try { pinChatBottom(rid); } catch (_) {}
           persistCurrentVault();
           render();
-          scrollToBottom();
+          try { scrollToBottom(false); } catch (_) {}
         } else if (action === 'call-peer') {
           const target = getMergedChats().find(c => c.id === btn.dataset.room);
           if (target) initiateCall(target, btn.dataset.type);
@@ -32810,8 +32906,11 @@ function renderConnectionsPage() {
           if (ui.secretVaultUnlocked) { ui.secretVaultWindowOpen = true; render(); }
           else { ui.secretPinError = ''; ui.modal = 'secretPin'; renderModal(); }
         } else if (action === 'close-secret-vault-window') {
+          ui.secretVaultUnlocked = false;
           ui.secretVaultWindowOpen = false;
+          ui.secretVaultFolder = '';
           render();
+          showToast('Secret Vault locked');
         } else if (action === 'lock-secret-vault') {
           ui.secretVaultUnlocked = false;
           ui.secretVaultWindowOpen = false;
@@ -34367,16 +34466,8 @@ function renderConnectionsPage() {
                   showToast('Video live for all shavlo users');
                 } else {
                   delete postObj._uploading;
-                  postObj.videoUrl = '';
                   setUploadProgressUI('social', 0, 0, 0, 'hide');
-                  showToast('Video upload failed' + (window._lastUploadErr ? ': ' + window._lastUploadErr : ' — check connection'));
-                  if (!postObj.caption && !postObj.photoUrl) {
-                    const nFix = getNetwork();
-                    nFix.reels = (Array.isArray(nFix.reels) ? nFix.reels : []).filter(x => x && x.id !== postObj.id);
-                    saveNetwork(nFix, 'social_vcdn_fail_cleanup');
-                    if (state && (state.activeNav === 'calls' || state.activeNav === 'scroll') && !ui.modal) render();
-                    return;
-                  }
+                  showToast('Posted locally — cloud video upload failed' + (window._lastUploadErr ? ': ' + window._lastUploadErr : ''));
                 }
               } else if (postObj.videoUrl && postObj.videoUrl.startsWith('data:')) {
                 setUploadProgressUI('social', 5, 0, 0, 'uploading');
@@ -34395,22 +34486,25 @@ function renderConnectionsPage() {
               setUploadProgressUI('social', 0, 0, 0, 'hide');
             }
             delete postObj._uploading;
-            if (postObj.videoUrl && postObj.videoUrl.startsWith('blob:')) {
-              postObj.videoUrl = '';
-            }
             saveNetwork(getNetwork(), 'social_vcdn_done');
-            if (supaRealtimeChan) {
-              try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_post_fast', payload: postObj }); } catch (_) {}
+            // Never broadcast/save ephemeral blob: URLs to remote DB, while keeping local preview alive in your feed
+            const remotePostObj = (postObj.videoUrl && postObj.videoUrl.startsWith('blob:'))
+              ? { ...postObj, videoUrl: '' }
+              : postObj;
+            if (remotePostObj.videoUrl || remotePostObj.photoUrl || remotePostObj.caption) {
+              if (supaRealtimeChan) {
+                try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_post_fast', payload: remotePostObj }); } catch (_) {}
+              }
+              sendRoomBroadcast('shavlo_global', 'social_post_fast', remotePostObj);
+              await supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
+                id: remotePostObj.id,
+                author_id: activeVaultId,
+                author_name: remotePostObj.authorName,
+                payload: remotePostObj,
+                created_at: remotePostObj.createdAt || Date.now()
+              });
             }
-            sendRoomBroadcast('shavlo_global', 'social_post_fast', postObj);
-            await supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
-              id: postObj.id,
-              author_id: activeVaultId,
-              author_name: postObj.authorName,
-              payload: postObj,
-              created_at: postObj.createdAt || Date.now()
-            });
-            if (state && (state.activeNav === 'calls' || state.activeNav === 'scroll') && !ui.modal) render();
+            if (state && (state.activeNav === 'calls' || state.activeNav === 'scroll' || state.activeNav === 'you') && !ui.modal) render();
           })();
           return;
         }
