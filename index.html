@@ -905,7 +905,7 @@
     }
     .animate-fade { animation: fadeUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity; }
     /* CLS-safe media placeholders for throttled/slow Supabase responses */
-    [data-chat-av-wrap], [data-av-wrap] { background-color: #ECEEF1; contain: layout style; }
+    [data-chat-av-wrap], [data-av-wrap] { background-color: #ECEEF1; border-radius: 9999px; overflow: hidden; contain: layout style; }
     .dark [data-chat-av-wrap], .dark [data-av-wrap] { background-color: #16171B; }
     img[loading="lazy"] { background-color: #F2F3F5; }
     .dark img[loading="lazy"] { background-color: #16181C; }
@@ -923,7 +923,6 @@
     .shavlo-lite-mode * { animation-duration: 0.01ms !important; }
     /* Native zero-dependency list virtualization for long feeds & chat lists */
     #social-feed-list > article[data-post-id] { content-visibility: auto; contain-intrinsic-size: 0 380px; }
-    #chats-scroll [data-chat-item] { content-visibility: auto; contain-intrinsic-size: 0 72px; }
     #message-feed > [data-msg-bubble] { content-visibility: auto; contain-intrinsic-size: 0 56px; }
 
     @keyframes dotBounce {
@@ -15285,7 +15284,7 @@
           <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="relative flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] overflow-hidden">
             <header style="padding-top:max(0.95rem, env(safe-area-inset-top)); transform:translateZ(0);" class="absolute top-0 inset-x-0 z-20 shavlo-social-misty-header pb-3.5">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2 flex items-center justify-between gap-3">
-                <h1 data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[21px] font-bold tracking-[-0.025em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">Business</h1>
+                <h1 data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[24px] font-extrabold tracking-[-0.03em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">Business</h1>
                 <span class="px-2.5 py-1 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[11px] font-bold shrink-0">Invest</span>
               </div>
             </header>
@@ -16445,7 +16444,7 @@
                         ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
                           <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="mt-2 shavlo-video-frame relative rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black shadow-[0_8px_24px_-8px_rgba(0,0,0,0.22)] cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 2) ? `src="${escapeHtml(r.videoUrl)}" preload="metadata" ${postIdx === 0 ? 'autoplay' : ''}` : `data-src="${escapeHtml(r.videoUrl)}" preload="none"`} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 2) ? `src="${escapeHtml(r.videoUrl)}" preload="auto" autoplay` : `data-src="${escapeHtml(r.videoUrl)}" preload="metadata" autoplay`} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onloadeddata="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" oncanplay="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';if(this.dataset.wantPlay==='1'&&this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" ontimeupdate="const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);const l=this.parentElement&&this.parentElement.querySelector('[data-vid-loader]');if(l)l.style.display='none';" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
                               <span class="w-8 h-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -16647,7 +16646,8 @@
         const isSelf = !targetProfile || !targetProfile.vaultId || targetProfile.vaultId === activeVaultId;
         const pId = isSelf ? activeVaultId : (targetProfile.vaultId || targetProfile.friendCode || '');
         const myFriendsCount = (net.friendships || []).filter(f => f && Array.isArray(f.users) && f.users.includes(pId)).length;
-        const myReels = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && (isSelf ? (!r.authorId || r.authorId === pId) : r.authorId === pId));
+        const _selfNameLow = String(((state && state.userProfile && state.userProfile.name) || '')).trim().toLowerCase();
+        const myReels = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && (isSelf ? (!r.authorId || r.authorId === pId || (_selfNameLow && String(r.authorName || '').trim().toLowerCase() === _selfNameLow)) : r.authorId === pId));
         const myStatuses = getActiveStatuses().filter(s => s && s.authorId === pId);
         const vaultPhotos = isSelf && (state.security && Array.isArray(state.security.shavloVaultItems)) ? state.security.shavloVaultItems : [];
         const allGridItems = [
@@ -16774,10 +16774,15 @@
           (Array.isArray(p.repostedBy) && p.repostedBy.includes(pId)) ||
           (p.repostedFromAuthor && (isSelf ? (!p.authorId || p.authorId === pId) : p.authorId === pId))
         ));
-        const feedPosts = sortedReels.filter(r => {
+        const _statusMediaItems = myStatuses.filter(s => s && (s.photoUrl || s.videoUrl)).map(s => ({
+          id: s.id, authorId: s.authorId, authorName: s.authorName, photoUrl: s.photoUrl || '', videoUrl: s.videoUrl || '',
+          caption: s.text || '', createdAt: s.createdAt || 0, isReel: Boolean(s.videoUrl)
+        }));
+        const _combinedProfileMedia = [...sortedReels, ..._statusMediaItems];
+        const feedPosts = _combinedProfileMedia.filter(r => {
           if (pfTab === 'reels') return Boolean(r.videoUrl || r.isReel);
           if (pfTab === 'comments' || pfTab === 'reshare') return false;
-          return !r.isReel;
+          return true;
         });
         const friendIdSet = new Set();
         (net.friendships || []).forEach(f => {
@@ -16797,7 +16802,7 @@
                 ${!(isPage && isSelf) ? `<button id="profile-top-back-btn" type="button" data-action="${isPage ? 'nav' : 'close-modal'}" ${isPage ? 'data-nav="messages"' : ''} title="Back" class="pointer-events-auto w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
                 </button>` : ''}
-                <span id="profile-top-title" class="text-[18px] font-extrabold tracking-[-0.02em] text-[#000000] dark:text-white truncate transition-all duration-200">${escapeHtml(handle.replace(/^@+/, ''))}</span>
+                <span id="profile-top-title" class="text-[24px] font-extrabold tracking-[-0.03em] text-[#000000] dark:text-white truncate transition-all duration-200">${escapeHtml(handle.replace(/^@+/, ''))}</span>
               </div>
               ${isSelf ? `
                 <button id="profile-top-menu-btn" type="button" data-action="open-modal" data-modal="profileDrawer" title="Menu" aria-label="Menu" class="pointer-events-auto relative z-10 w-9 h-9 rounded-full flex items-center justify-center text-[#000000] dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition shrink-0">
@@ -16808,6 +16813,23 @@
 
             <main id="profile-scroll-main" style="padding-top:calc(max(0.85rem, env(safe-area-inset-top)) + 48px); padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll relative">
               <div class="w-full max-w-2xl mx-auto">
+                <!-- Profile Photo / Video Banner -->
+                ${coverSrc ? (() => {
+                  const _isVidBanner = /\.(mp4|mov|webm|m4v)(\?|$)/i.test(coverSrc) || /^data:video\//i.test(coverSrc);
+                  return `<div class="relative w-full h-[148px] sm:h-[180px] bg-[#ECEEF1] dark:bg-[#16171B] overflow-hidden">
+                    ${_isVidBanner
+                      ? `<video src="${escapeHtml(coverSrc)}" autoplay muted loop playsinline webkit-playsinline class="w-full h-full object-cover"></video>`
+                      : `<img src="${escapeHtml(coverSrc)}" alt="Profile banner" loading="eager" decoding="async" class="w-full h-full object-cover" />`}
+                    ${isSelf ? `<label for="ig-cover-upload-input" class="absolute bottom-2.5 right-3 h-7 px-3 rounded-full bg-black/55 backdrop-blur-md text-white text-[11.5px] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-black/70 active:scale-95 transition">${icon('camera', 'w-3.5 h-3.5')}<span>Banner</span></label><input id="ig-cover-upload-input" type="file" accept="image/*,video/*" class="sr-only" />` : ''}
+                  </div>`;
+                })() : (isSelf ? `<div class="px-4 sm:px-5 pt-2">
+                  <label for="ig-cover-upload-input" class="flex items-center justify-center gap-2 h-11 w-full rounded-2xl bg-[#F4F5F7] dark:bg-[#16181C] text-[12.5px] font-semibold text-[#687684] dark:text-[#71767B] hover:text-[#000000] dark:hover:text-white cursor-pointer active:scale-[0.99] transition">
+                    ${icon('camera', 'w-4 h-4')}
+                    <span>Add photo or video banner</span>
+                  </label>
+                  <input id="ig-cover-upload-input" type="file" accept="image/*,video/*" class="sr-only" />
+                </div>` : '')}
+
                 <!-- Left-Aligned 96px Avatar + Name & Bio -->
                 <div class="px-4 sm:px-5 pb-3">
                   <div class="flex items-center gap-4 pt-3">
@@ -17386,7 +17408,7 @@
                   return `
                     <div data-chat-swipe-wrap="${c.id}" style="contain:layout style paint;" class="relative overflow-hidden">
                       <button data-action="select-chat" data-chat-item="${c.id}" data-id="${c.id}" style="touch-action: pan-y;" class="relative z-10 w-full text-left pl-2 pr-3 py-2.5 flex items-center gap-2.5 select-none transition-colors active:bg-[#ECEEF1] dark:active:bg-[#16181C] ${isSel ? 'md:bg-[#F4F5F7] md:dark:bg-[#16181C]' : 'bg-[#FFFFFF] dark:bg-[#000000] hover:bg-[#F4F5F7] dark:hover:bg-[#0E0F12]'}">
-                        <div class="relative shrink-0 w-[54px] h-[54px]" data-chat-av-wrap="${c.id}" data-av-url="${escapeHtml(c.avatarUrl || '')}">
+                        <div class="relative shrink-0 w-[54px] h-[54px] rounded-full overflow-hidden" data-chat-av-wrap="${c.id}" data-av-url="${escapeHtml(c.avatarUrl || '')}">
                           ${(ui.ringPingChats && ui.ringPingChats[c.id] > Date.now()) ? '<span class="ring-ping-wave" aria-hidden="true"></span><span class="ring-ping-wave ring-ping-wave-2" aria-hidden="true"></span>' : ''}
                           ${(c.peerVaultId && _chatStatusMap.has(c.peerVaultId)) ? renderSegmentedStatusRing(_chatStatusMap.get(c.peerVaultId), false, '-inset-[3px] w-[60px] h-[60px]') : ''}
                           <div class="w-[54px] h-[54px] rounded-full overflow-hidden ${(c.peerVaultId && _chatStatusMap.has(c.peerVaultId)) ? 'p-[1.5px] bg-[#FFFFFF] dark:bg-[#000000]' : ''}">
@@ -18881,11 +18903,11 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const isMe = msg.sender === 'me';
         const hasReply = Boolean(msg.replyTo);
         const cls = isMe
-          ? `bg-[#E8F4FD] text-[#09090C] dark:bg-[#0E273B] dark:text-[#E8F4FD] rounded-[20px] rounded-br-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.05)]`
-          : `bg-[#FFFFFF] text-[#000000] dark:bg-[#16171B] dark:text-[#FFFFFF] rounded-[20px] rounded-bl-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.05)]`;
+          ? `bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000] rounded-[22px] rounded-br-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.06)]`
+          : `bg-[#ECEEF1] text-[#000000] dark:bg-[#16181C] dark:text-[#FFFFFF] rounded-[22px] rounded-bl-[6px] shadow-[0_1px_2px_rgba(0,0,0,0.04)]`;
 
         const metaHtml = `
-          <span class="inline-flex items-center gap-1 text-[10.5px] font-medium tabular-nums tracking-[-0.01em] leading-none select-none ${isMe ? 'text-[#1D9BF0]/80 dark:text-[#7CC4FA]' : 'text-[#687684] dark:text-[#71767B]'}">
+          <span class="inline-flex items-center gap-1 text-[10.5px] font-medium tabular-nums tracking-[-0.01em] leading-none select-none ${isMe ? 'text-white/65 dark:text-black/55' : 'text-[#687684] dark:text-[#71767B]'}">
             ${msg.edited ? '<span class="italic">edited</span>' : ''}
             <span>${escapeHtml(msg.time)}</span>
             ${isMe ? renderTicks(msg.status, false) : ''}
@@ -18906,7 +18928,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             body = `<button type="button" data-action="open-mist" data-id="${msg.id}" class="text-left py-1 flex items-center gap-2 text-[13.5px] font-semibold"><span class="w-2 h-2 rounded-full bg-current opacity-70 animate-pulse"></span><span>Mist Note • Tap to read</span></button>`;
           } else {
             const wtMatch = parseWatchTogetherUrl(msg.text || '');
-            body = `<div class="relative ${(msg.mistDissolve && msg.mistState === 'dissolving') ? 'overflow-hidden rounded-lg' : ''}">${msg.forwarded ? '<div class="text-[10px] italic opacity-75 mb-0.5">Forwarded</div>' : ''}<div class="flow-root text-[14.5px] leading-[1.34] tracking-[-0.018em] font-normal break-words"><span class="whitespace-pre-wrap">${formatRichMessageText(msg.text || '')}</span><span class="float-right ml-2.5 mt-[5px] whitespace-nowrap">${metaHtml.trim()}</span></div>${wtMatch ? `<button type="button" data-action="start-watch-together" data-url="${escapeHtml(wtMatch.url)}" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${isMe ? 'bg-[#1D9BF0]/15 hover:bg-[#1D9BF0]/25 text-[#1D9BF0]' : 'bg-[#3F89F6]/15 hover:bg-[#3F89F6]/25 text-[#3F89F6]'} text-[11.5px] font-bold transition"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Watch Together</span></button>` : ''}${(msg.mistDissolve && msg.mistState === 'dissolving') ? `<span style="animation-duration:${msg.mistSeconds === 0 ? 1.1 : (msg.mistSeconds || 8)}s" class="mist-dissolve-curtain ${isMe ? 'mist-curtain-dark' : ''}" aria-hidden="true"></span>` : ''}</div>`;
+            body = `<div class="relative ${(msg.mistDissolve && msg.mistState === 'dissolving') ? 'overflow-hidden rounded-lg' : ''}">${msg.forwarded ? '<div class="text-[10px] italic opacity-75 mb-0.5">Forwarded</div>' : ''}<div class="flow-root text-[14.5px] leading-[1.32] tracking-[-0.01em] font-normal break-words" style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;"><span class="whitespace-pre-wrap">${formatRichMessageText(msg.text || '')}</span><span class="float-right ml-2.5 mt-[5px] whitespace-nowrap">${metaHtml.trim()}</span></div>${wtMatch ? `<button type="button" data-action="start-watch-together" data-url="${escapeHtml(wtMatch.url)}" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${isMe ? 'bg-white/15 hover:bg-white/25 text-white dark:bg-black/10 dark:hover:bg-black/15 dark:text-black' : 'bg-[#3F89F6]/15 hover:bg-[#3F89F6]/25 text-[#3F89F6]'} text-[11.5px] font-bold transition"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>Watch Together</span></button>` : ''}${(msg.mistDissolve && msg.mistState === 'dissolving') ? `<span style="animation-duration:${msg.mistSeconds === 0 ? 1.1 : (msg.mistSeconds || 8)}s" class="mist-dissolve-curtain ${isMe ? 'mist-curtain-dark' : ''}" aria-hidden="true"></span>` : ''}</div>`;
           }
         } else if (msg.type === 'tug') {
           const p = Math.max(0, Math.min(100, Number(msg.pos ?? 50)));
@@ -19188,7 +19210,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             <span data-swipe-reply-icon class="pointer-events-none absolute ${isMe ? 'right-0 translate-x-10' : 'left-0 -translate-x-10'} top-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-pill text-ink dark:text-white flex items-center justify-center opacity-0 scale-75 transition-opacity">
               ${icon('reply', 'w-4 h-4')}
             </span>
-            <div data-bubble-inner class="relative max-w-[78%] sm:max-w-[56%] px-3.5 py-2 ${cls}">
+            <div data-bubble-inner class="relative max-w-[80%] sm:max-w-[56%] px-[14px] py-[9px] ${cls}">
               ${floatingReactionPill}
               ${!isMe && chat.isGroup && !msg.deleted ? `<div class="text-[11px] font-semibold text-brand-500 mb-0.5">${escapeHtml(msg.senderName)}</div>` : ''}
               ${msg.replyTo && !msg.deleted ? `<div class="mb-1.5 px-2.5 py-1.5 rounded-[12px] border-l-[3px] border-[#C6A76D] bg-black/[0.045] dark:bg-white/[0.08] flex flex-col gap-0.5 min-w-0"><span class="text-[11px] font-bold tracking-tight text-[#C6A76D] truncate">${escapeHtml(msg.replyTo.sender || 'Message')}</span><span class="text-[12px] leading-snug opacity-85 line-clamp-2 break-words">${escapeHtml(msg.replyTo.text || '')}</span></div>` : ''}
@@ -19580,7 +19602,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             <header style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="shrink-0 bg-white/95 dark:bg-[#000000]/95 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] z-20">
               ${!isModal ? `
                 <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2 flex items-center justify-between gap-3">
-                  <h1 data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[21px] font-bold tracking-[-0.025em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">Search</h1>
+                  <h1 data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[24px] font-extrabold tracking-[-0.03em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">Search</h1>
                 </div>
               ` : ''}
               <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2.5">
@@ -20828,27 +20850,43 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             window._feedSeenObs = seenObs;
           }
         }
-        const vids = Array.from(feed.querySelectorAll('video[data-feed-inline-video]'));
-        if (!vids.length) return;
+        const forceMutedPlay = (v) => {
+          if (!v) return;
+          v.defaultMuted = true;
+          v.muted = true;
+          v.playsInline = true;
+          v.setAttribute('muted', '');
+          v.setAttribute('playsinline', '');
+          v.setAttribute('webkit-playsinline', '');
+          v.dataset.wantPlay = '1';
+          if (v.paused) {
+            const p = v.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        };
+        const stopVid = (v) => {
+          if (!v) return;
+          v.dataset.wantPlay = '0';
+          if (!v.paused) { try { v.pause(); } catch (_) {} }
+        };
         const playVisible = () => {
+          const curVids = Array.from(feed.querySelectorAll('video[data-feed-inline-video]'));
+          if (!curVids.length) return;
           const feedRect = feed.getBoundingClientRect();
-          vids.forEach(v => {
-            v.defaultMuted = true;
-            v.muted = true;
-            v.playsInline = true;
+          curVids.forEach(v => {
             const r = v.getBoundingClientRect();
             if (v.readyState >= 1) {
               const l = v.parentElement && v.parentElement.querySelector('[data-vid-loader]');
               if (l) l.style.display = 'none';
             }
-            if (r.height > 0 && r.bottom > feedRect.top + 10 && r.top < feedRect.bottom - 10) {
+            if (r.height > 0 && r.bottom > feedRect.top + 8 && r.top < feedRect.bottom - 8) {
               hydrateLazyVideo(v, true);
-              if (v.paused) v.play().catch(() => {});
-            } else if (r.height > 0 && r.bottom > feedRect.top - 320 && r.top < feedRect.bottom + 320) {
+              forceMutedPlay(v);
+            } else if (r.height > 0 && r.bottom > feedRect.top - 420 && r.top < feedRect.bottom + 420) {
               hydrateLazyVideo(v, false);
-              if (!v.paused) { try { v.pause(); } catch (_) {} }
+              stopVid(v);
             } else {
-              if (!v.paused) { try { v.pause(); } catch (_) {} }
+              stopVid(v);
             }
           });
         };
@@ -20856,7 +20894,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         requestAnimationFrame(playVisible);
         if (!feed._feedVidUnlock) {
           feed._feedVidUnlock = true;
-          feed.addEventListener('touchstart', playVisible, { passive: true, once: true });
+          feed.addEventListener('touchstart', playVisible, { passive: true });
           feed.addEventListener('scroll', () => {
             if (feed._vidScrollRaf) return;
             feed._vidScrollRaf = requestAnimationFrame(() => {
@@ -20874,20 +20912,35 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const obs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
               const v = en.target;
-              if (en.isIntersecting && en.intersectionRatio >= 0.15) {
-                v.defaultMuted = true;
-                v.muted = true;
-                v.playsInline = true;
+              if (en.isIntersecting && en.intersectionRatio >= 0.12) {
                 hydrateLazyVideo(v, true);
-                if (v.paused) v.play().catch(() => {});
+                forceMutedPlay(v);
               } else {
-                if (!v.paused) { try { v.pause(); } catch (_) {} }
+                stopVid(v);
               }
             });
-          }, { root: feed, threshold: [0, 0.15, 0.5] });
-          vids.forEach(v => { hObs.observe(v); obs.observe(v); });
+          }, { root: feed, threshold: [0, 0.12, 0.5] });
+          const observeAll = () => {
+            feed.querySelectorAll('video[data-feed-inline-video]').forEach(v => {
+              if (v._shavloObsBound) return;
+              v._shavloObsBound = true;
+              hObs.observe(v);
+              obs.observe(v);
+            });
+          };
+          observeAll();
           window._feedHydrateObs = hObs;
           window._feedInlineObs = obs;
+          if (window._feedVidMutObs) { try { window._feedVidMutObs.disconnect(); } catch (_) {} }
+          if (typeof MutationObserver !== 'undefined') {
+            const mutTarget = feed.querySelector('#social-feed-list') || feed;
+            const mo = new MutationObserver(() => {
+              observeAll();
+              requestAnimationFrame(playVisible);
+            });
+            mo.observe(mutTarget, { childList: true, subtree: true });
+            window._feedVidMutObs = mo;
+          }
         }
       }
       function openReelInScrollTab(reelId, startTimeSec = 0) {
@@ -21535,79 +21588,90 @@ function renderConnectionsPage() {
           { key: 'media', label: 'Photos and video notification' }
         ];
 
+        const renderSwitch = (action, on, extraAttr = '') => `
+          <button type="button" data-action="${action}" ${extraAttr} role="switch" aria-checked="${on ? 'true' : 'false'}" class="w-[46px] h-[27px] rounded-full p-[3px] transition-colors duration-200 ${on ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-[#ECEEF1] dark:bg-[#262930]'} flex items-center ${on ? 'justify-end' : 'justify-start'} shrink-0 active:scale-95">
+            <span class="w-[21px] h-[21px] rounded-full ${on ? 'bg-[#FFFFFF] dark:bg-[#000000]' : 'bg-[#FFFFFF] dark:bg-[#71767B]'} shadow-sm transition-transform"></span>
+          </button>
+        `;
+
+        const cardCls = 'p-5 rounded-[22px] bg-[#F4F5F7] dark:bg-[#0B0B0D]';
+        const inputCls = 'w-full h-11 px-3.5 rounded-[16px] bg-[#FFFFFF] dark:bg-[#16181C] text-[14px] text-[#000000] dark:text-[#FFFFFF] placeholder:text-[#687684] dark:placeholder:text-[#71767B] focus:outline-none focus:ring-2 focus:ring-[#1D9BF0]/30 transition';
+        const primaryBtnCls = 'px-4 py-2 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[12.5px] font-semibold shrink-0 hover:opacity-90 active:scale-95 transition';
+        const secondaryBtnCls = 'px-4 py-2 rounded-full bg-[#ECEEF1] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] text-[12.5px] font-semibold shrink-0 hover:opacity-85 active:scale-95 transition';
+
         const boxes = [
           {
             id: 'account',
             title: 'Account',
             right: myHandle,
             keywords: 'account profile username handle seed phrase recovery backup sign out logout delete account',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
           },
           {
             id: 'security',
             title: 'Security and access',
             keywords: 'security vault passcode pin lock passkey face id touch id devices sessions',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>'
           },
           {
             id: 'privacy',
             title: 'Privacy and safety',
             keywords: 'privacy safety blocked users read receipts blue tick online status ring world chat',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>'
           },
           {
             id: 'subscription',
             title: 'Subscription',
             keywords: 'subscription pro verified upi wallet razorpay bank balance payments',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 2.4 3.4-.3.8 3.3 2.9 1.8-1.5 3.1 1.5 3.1-2.9 1.8-.8 3.3-3.4-.3L12 22l-2.4-2.4-3.4.3-.8-3.3-2.9-1.8 1.5-3.1-1.5-3.1 2.9-1.8.8-3.3 3.4.3L12 2z"/><path d="m9 12 2 2 4-4"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 2.4 3.4-.3.8 3.3 2.9 1.8-1.5 3.1 1.5 3.1-2.9 1.8-.8 3.3-3.4-.3L12 22l-2.4-2.4-3.4.3-.8-3.3-2.9-1.8 1.5-3.1-1.5-3.1 2.9-1.8.8-3.3 3.4.3L12 2z"/><path d="m9 12 2 2 4-4"/></svg>'
           },
           {
             id: 'timeline',
             title: 'Timeline',
             keywords: 'timeline feed scroll reels algorithm for you pip picture in picture',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="15" x2="11" y2="15"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="15" x2="11" y2="15"/></svg>'
           },
           {
             id: 'chat',
             title: 'Chat',
             keywords: 'chat wallpaper photo background streaks live sketch messaging',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>'
           },
           {
             id: 'explore',
             title: 'Explore',
             keywords: 'explore discover snap map intent streams location search nearby',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
           },
           {
             id: 'notifications',
             title: 'Notifications',
             keywords: 'notifications alerts push permissions camera microphone sound video call',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
           },
           {
             id: 'spaces',
             title: 'Spaces',
             keywords: 'spaces live sync rooms calls audio voice realtime version',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>'
           },
           {
             id: 'accessibility',
             title: 'Accessibility',
             keywords: 'accessibility motion breathing stable edge bar display contrast',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="7.5" r="1"/><path d="M8.5 11.5h7"/><path d="M12 11.5v3.5l-2 3.5"/><path d="M12 15l2 3.5"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="7.5" r="1"/><path d="M8.5 11.5h7"/><path d="M12 11.5v3.5l-2 3.5"/><path d="M12 15l2 3.5"/></svg>'
           },
           {
             id: 'appearance',
             title: 'Appearance',
             keywords: 'appearance dark mode light day night theme color wallpaper',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>'
           },
           {
             id: 'languages',
             title: 'Languages & Data',
             keywords: 'languages api keys gemini openai mapkit storage cache clear',
-            svg: '<svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+            svg: '<svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
           }
         ];
 
@@ -21620,55 +21684,55 @@ function renderConnectionsPage() {
           if (boxId === 'account') {
             const words = (state && state.userProfile && Array.isArray(state.userProfile.seedWords) && state.userProfile.seedWords.length) ? state.userProfile.seedWords : [];
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+              <div class="${cardCls} flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <div class="title-display text-[16px] font-bold tracking-[-0.02em] truncate">${escapeHtml((state.userProfile && state.userProfile.name) || 'Member')}</div>
-                  <div class="text-[13px] text-muted truncate mt-0.5">${escapeHtml(myHandle)}${(state.userProfile && state.userProfile.upiId) ? ' · ' + escapeHtml(state.userProfile.upiId) : ''}</div>
+                  <div class="text-[16px] font-bold tracking-[-0.02em] text-[#000000] dark:text-[#FFFFFF] truncate">${escapeHtml((state.userProfile && state.userProfile.name) || 'Member')}</div>
+                  <div class="text-[13px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${escapeHtml(myHandle)}${(state.userProfile && state.userProfile.upiId) ? ' · ' + escapeHtml(state.userProfile.upiId) : ''}</div>
                 </div>
-                <button type="button" data-action="nav" data-nav="you" class="px-4 py-1.5 rounded-full bg-surface dark:bg-zinc-900 text-[12.5px] font-semibold text-ink dark:text-white shrink-0 transition">Profile</button>
+                <button type="button" data-action="nav" data-nav="you" class="${secondaryBtnCls}">Profile</button>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
+              <div class="${cardCls} space-y-3.5">
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <div class="title-display text-[16px] font-bold tracking-[-0.02em] leading-tight">Recovery Seed Phrase</div>
-                    <div class="text-[12.5px] text-muted truncate mt-0.5">Your 8-word master account backup key</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] leading-tight">Recovery Seed Phrase</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">Your 8-word master account backup key</div>
                   </div>
-                  <button type="button" data-action="toggle-settings-seed" class="px-4 py-1.5 rounded-full bg-[#09090C] dark:bg-[#FFFFFF] text-white dark:text-[#09090C] text-[12.5px] font-bold shrink-0 hover:opacity-90 transition">
+                  <button type="button" data-action="toggle-settings-seed" class="${primaryBtnCls}">
                     ${ui.settingsSeedOpen ? 'Hide' : 'Show'}
                   </button>
                 </div>
                 ${words.length ? `
                   <div style="${ui.settingsSeedOpen ? '' : 'filter:blur(6px);user-select:none;pointer-events:none;'}" class="grid grid-cols-2 gap-2 transition-[filter] duration-200">
                     ${words.map((w, idx) => `
-                      <div class="px-3 py-2 rounded-xl bg-surface dark:bg-zinc-900 border border-black/[0.06] dark:border-white/10 flex items-center gap-2 text-[13px] font-semibold">
-                        <span class="text-[10.5px] font-bold text-[#C6A76D] tabular-nums min-w-[14px]">${idx + 1}</span>
+                      <div class="px-3 py-2 rounded-[14px] bg-[#FFFFFF] dark:bg-[#16181C] flex items-center gap-2 text-[13px] font-semibold text-[#000000] dark:text-[#FFFFFF]">
+                        <span class="text-[11px] font-bold text-[#1D9BF0] tabular-nums min-w-[14px]">${idx + 1}</span>
                         <span class="truncate">${escapeHtml(w)}</span>
                       </div>
                     `).join('')}
                   </div>
                   <div class="flex items-center justify-end">
-                    <button type="button" data-action="copy-settings-seed" class="px-3.5 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-white/[0.1] text-[#09090C] dark:text-white text-[12px] font-bold hover:opacity-85 transition">Copy Phrase</button>
+                    <button type="button" data-action="copy-settings-seed" class="${secondaryBtnCls}">Copy Phrase</button>
                   </div>
-                ` : `<div class="rounded-2xl bg-surface dark:bg-zinc-900 p-3 text-[12.5px] text-muted">Seed phrase not cached in this session.</div>`}
+                ` : `<div class="rounded-[14px] bg-[#FFFFFF] dark:bg-[#16181C] p-3 text-[12.5px] text-[#687684] dark:text-[#71767B]">Seed phrase not cached in this session.</div>`}
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+              <div class="${cardCls} flex items-center justify-between gap-3">
                 <div>
-                  <div class="title-display text-[15.5px] font-bold">Sign Out</div>
-                  <div class="text-[12px] text-muted mt-0.5">Lock this session and return to login</div>
+                  <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Sign Out</div>
+                  <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] mt-0.5">Lock this session and return to login</div>
                 </div>
-                <button type="button" data-action="logout" class="px-4 py-2 rounded-full bg-surface dark:bg-zinc-900 text-ink dark:text-white text-[12.5px] font-semibold shrink-0 transition">Sign Out</button>
+                <button type="button" data-action="logout" class="${secondaryBtnCls}">Sign Out</button>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-rose-500/25 space-y-3">
+              <div class="${cardCls} space-y-3">
                 <div class="flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[15.5px] font-bold text-rose-600 dark:text-rose-400">Delete Account</div>
-                    <div class="text-[12px] text-muted mt-0.5">Permanently erase your profile, passkeys, and local vault from this device and Supabase.</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-rose-600 dark:text-rose-400">Delete Account</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] mt-0.5">Permanently erase your profile, passkeys, and local vault from this device and Supabase.</div>
                   </div>
-                  <button type="button" data-action="delete-account" class="px-4 py-2 rounded-full ${ui.confirmDeleteAccount ? 'bg-rose-600 text-white' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300'} text-[12.5px] font-semibold shrink-0 transition">
-                    ${ui.confirmDeleteAccount ? 'Confirm Delete Account' : 'Delete Account'}
+                  <button type="button" data-action="delete-account" class="px-4 py-2 rounded-full ${ui.confirmDeleteAccount ? 'bg-rose-600 text-white' : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'} text-[12.5px] font-semibold shrink-0 active:scale-95 transition">
+                    ${ui.confirmDeleteAccount ? 'Confirm Delete' : 'Delete'}
                   </button>
                 </div>
               </div>
@@ -21677,92 +21741,92 @@ function renderConnectionsPage() {
 
           if (boxId === 'security') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
+              <div class="${cardCls} space-y-2.5">
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-brand-500 shrink-0">${icon('lock', 'w-5 h-5')}</span>
+                    <span class="w-9 h-9 rounded-full bg-[#FFFFFF] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">${icon('lock', 'w-4 h-4')}</span>
                     <div class="min-w-0">
-                      <div class="title-display text-[16px] font-bold tracking-[-0.02em] leading-tight">Secret Vault</div>
-                      <div class="text-[12.5px] text-muted truncate mt-0.5">4-digit passcode • Seed &amp; hidden chats</div>
+                      <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] leading-tight">Secret Vault</div>
+                      <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">4-digit passcode · Seed &amp; hidden chats</div>
                     </div>
                   </div>
                   ${ui.secretVaultUnlocked
-                    ? `<div class="flex items-center gap-2 shrink-0"><button type="button" data-action="open-secret-vault-window" class="px-3.5 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000] text-[12.5px] font-semibold transition">Open</button><button type="button" data-action="lock-secret-vault" class="px-3.5 py-1.5 rounded-full bg-surface dark:bg-zinc-900 text-[12.5px] font-semibold text-muted hover:text-ink transition">Lock</button></div>`
-                    : `<button type="button" data-action="open-secret-vault" class="px-4 py-1.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-[12.5px] font-semibold shrink-0 transition">Unlock</button>`
+                    ? `<div class="flex items-center gap-2 shrink-0"><button type="button" data-action="open-secret-vault-window" class="${primaryBtnCls}">Open</button><button type="button" data-action="lock-secret-vault" class="${secondaryBtnCls}">Lock</button></div>`
+                    : `<button type="button" data-action="open-secret-vault" class="${primaryBtnCls}">Unlock</button>`
                   }
                 </div>
-                <p class="text-[12.5px] leading-[1.45] text-muted">Enter your 4-digit Master Passcode to access your 8-word recovery seed and hidden chats.</p>
+                <p class="text-[12.5px] leading-[1.45] text-[#687684] dark:text-[#71767B] pl-12">Enter your 4-digit Master Passcode to access your 8-word recovery seed and hidden chats.</p>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-2.5">
+              <div class="${cardCls} space-y-2.5">
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-ink dark:text-white shrink-0">
-                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M9 9v2M15 9v2M12 9v4h-1M9 15.5c.8.8 1.9 1.2 3 1.2s2.2-.4 3-1.2"/></svg>
+                    <span class="w-9 h-9 rounded-full bg-[#FFFFFF] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M9 9v2M15 9v2M12 9v4h-1M9 15.5c.8.8 1.9 1.2 3 1.2s2.2-.4 3-1.2"/></svg>
                     </span>
                     <div class="min-w-0">
-                      <div class="title-display text-[16px] font-bold tracking-[-0.02em] leading-tight">Apple Passkey &amp; Face ID</div>
-                      <div class="text-[12.5px] text-muted truncate mt-0.5">${hasPkForMe ? 'Enabled on this device · 1-tap sign in' : (sup ? 'Unlock with Face ID / Touch ID instead of 8 words' : 'Requires HTTPS Safari / iOS 16+')}</div>
+                      <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] leading-tight">Apple Passkey &amp; Face ID</div>
+                      <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${hasPkForMe ? 'Enabled on this device · 1-tap sign in' : (sup ? 'Unlock with Face ID / Touch ID' : 'Requires HTTPS Safari / iOS 16+')}</div>
                     </div>
                   </div>
                   ${hasPkForMe
-                    ? `<button type="button" data-action="remove-passkey" class="px-3.5 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 text-[12.5px] font-semibold shrink-0 transition">Remove</button>`
-                    : `<button type="button" data-action="enable-passkey" class="px-4 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000] text-[12.5px] font-semibold shrink-0 transition">Enable</button>`
+                    ? `<button type="button" data-action="remove-passkey" class="px-3.5 py-2 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-400 text-[12.5px] font-semibold shrink-0 transition">Remove</button>`
+                    : `<button type="button" data-action="enable-passkey" class="${primaryBtnCls}">Enable</button>`
                   }
                 </div>
-                <p class="text-[12.5px] leading-[1.45] text-muted">Binds your Apple Passkey / Face ID to this device while keeping your 8-word recovery phrase as your master backup.</p>
+                <p class="text-[12.5px] leading-[1.45] text-[#687684] dark:text-[#71767B] pl-12">Binds Face ID to this device while keeping your 8-word recovery phrase as your master backup.</p>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80">
+              <div class="${cardCls}">
                 <form id="security-settings-form" class="space-y-3.5">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <div class="title-display text-[16px] font-bold tracking-[-0.02em]">Master Passcode</div>
-                      <div class="text-[12px] text-muted">One 4-digit passcode for App Lock &amp; Secret Vault</div>
+                      <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Master Passcode</div>
+                      <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">One 4-digit passcode for App Lock &amp; Secret Vault</div>
                     </div>
-                    <button type="button" data-action="lock-screen" class="px-3.5 py-1.5 rounded-full bg-surface dark:bg-zinc-900 hover:bg-brand-500 hover:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition">
+                    <button type="button" data-action="lock-screen" class="${secondaryBtnCls} inline-flex items-center gap-1.5">
                       ${icon('lock', 'w-3.5 h-3.5')} Lock Now
                     </button>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label class="block text-[12px] font-semibold text-muted mb-1.5">Current passcode</label>
-                      <input name="currentPin" type="password" inputmode="numeric" maxlength="4" placeholder="Current 4 digits" class="w-full h-11 px-3.5 rounded-2xl bg-surface dark:bg-zinc-900 text-[14px] focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
+                      <label class="block text-[12px] font-medium text-[#687684] dark:text-[#71767B] mb-1.5">Current passcode</label>
+                      <input name="currentPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" class="${inputCls}" />
                     </div>
                     <div>
-                      <label class="block text-[12px] font-semibold text-muted mb-1.5">New 4-digit passcode</label>
-                      <input name="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="New 4 digits" class="w-full h-11 px-3.5 rounded-2xl bg-surface dark:bg-zinc-900 text-[14px] focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
+                      <label class="block text-[12px] font-medium text-[#687684] dark:text-[#71767B] mb-1.5">New passcode</label>
+                      <input name="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" class="${inputCls}" />
                     </div>
                     <div>
-                      <label class="block text-[12px] font-semibold text-muted mb-1.5">Confirm new passcode</label>
-                      <input name="confirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="Re-enter 4 digits" class="w-full h-11 px-3.5 rounded-2xl bg-surface dark:bg-zinc-900 text-[14px] focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
+                      <label class="block text-[12px] font-medium text-[#687684] dark:text-[#71767B] mb-1.5">Confirm passcode</label>
+                      <input name="confirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="Re-enter" class="${inputCls}" />
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <button type="button" data-action="open-forgot-pin-phrase" class="text-[12.5px] font-semibold text-[#C6A76D] hover:underline">Forgot passcode? Use Phrase Key</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-[13px] font-semibold transition">Update Passcode</button>
+                    <button type="button" data-action="open-forgot-pin-phrase" class="text-[12.5px] font-semibold text-[#1D9BF0] hover:underline">Forgot passcode? Use Phrase Key</button>
+                    <button type="submit" class="${primaryBtnCls}">Update Passcode</button>
                   </div>
                 </form>
               </div>
 
-              <div class="ios-card p-5 rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
+              <div class="${cardCls} space-y-3">
                 <div class="flex items-center justify-between">
                   <div>
-                    <div class="text-[15px] font-semibold">Active Devices</div>
-                    <div class="text-[12px] text-muted">Devices connected to your Shavlo account</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Active Devices</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Devices connected to your shavlo account</div>
                   </div>
-                  <span class="text-[11.5px] font-bold text-muted">${(ui.activeSessions || []).length || 1} active</span>
+                  <span class="text-[12px] font-semibold text-[#687684] dark:text-[#71767B]">${(ui.activeSessions || []).length || 1} active</span>
                 </div>
-                <div class="divide-y divide-zinc-100 dark:divide-zinc-900">
+                <div class="divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
                   ${sessList.map(s => `
-                    <div class="py-2.5 flex items-center justify-between gap-2 text-[13px]">
+                    <div class="py-2.5 flex items-center justify-between gap-2 text-[13.5px]">
                       <div class="min-w-0">
-                        <div class="font-semibold text-ink dark:text-white flex items-center gap-1.5">
+                        <div class="font-semibold text-[#000000] dark:text-[#FFFFFF] flex items-center gap-2">
                           <span>${escapeHtml(s.device_name || 'Device')}</span>
-                          ${s.id === myDevId ? '<span class="px-2 py-0.5 rounded-full bg-[#C6A76D]/20 text-[#C6A76D] text-[10px] font-bold">This device</span>' : ''}
+                          ${s.id === myDevId ? '<span class="px-2 py-0.5 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[10.5px] font-semibold">This device</span>' : ''}
                         </div>
                       </div>
-                      ${s.id !== myDevId ? `<button type="button" data-action="remove-session" data-id="${escapeHtml(s.id)}" class="px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/35 text-rose-600 dark:text-rose-400 text-[11.5px] font-semibold hover:opacity-85 transition">Sign out</button>` : ''}
+                      ${s.id !== myDevId ? `<button type="button" data-action="remove-session" data-id="${escapeHtml(s.id)}" class="px-3 py-1 rounded-full bg-rose-500/12 text-rose-600 dark:text-rose-400 text-[12px] font-semibold hover:opacity-85 transition">Sign out</button>` : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -21772,46 +21836,46 @@ function renderConnectionsPage() {
 
           if (boxId === 'privacy') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#14141C] border border-zinc-200/60 dark:border-white/[0.08] divide-y divide-zinc-100 dark:divide-white/[0.08]">
-                <div class="pb-3 flex items-center justify-between gap-3">
+              <div class="${cardCls} divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
+                <div class="pb-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Blue tick read receipts</div>
-                    <div class="text-[13px] text-muted">Show blue double ticks when messages are read</div>
+                    <div class="text-[15px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Blue tick read receipts</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Show blue double ticks when messages are read</div>
                   </div>
-                  <button data-action="toggle-read-receipts" class="px-4 py-1.5 rounded-full ${(state.security && state.security.readReceipts !== false) ? 'bg-brand-500 text-white' : 'bg-surface dark:bg-zinc-900 text-muted'} text-[12.5px] font-semibold shrink-0 transition">${(state.security && state.security.readReceipts !== false) ? 'On' : 'Off'}</button>
+                  ${renderSwitch('toggle-read-receipts', state.security && state.security.readReceipts !== false)}
                 </div>
-                <div class="py-3 flex items-center justify-between gap-3">
+                <div class="py-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Online status ring</div>
-                    <div class="text-[13px] text-muted">Show live presence ring when active</div>
+                    <div class="text-[15px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Online status ring</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Show live presence ring when active</div>
                   </div>
-                  <button data-action="toggle-show-online" class="px-4 py-1.5 rounded-full ${(state.security && state.security.showOnline !== false) ? 'bg-brand-500 text-white' : 'bg-surface dark:bg-zinc-900 text-muted'} text-[12.5px] font-semibold shrink-0 transition">${(state.security && state.security.showOnline !== false) ? 'On' : 'Off'}</button>
+                  ${renderSwitch('toggle-show-online', state.security && state.security.showOnline !== false)}
                 </div>
-                <div class="pt-3 flex items-center justify-between gap-3">
+                <div class="pt-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Hide World chat</div>
-                    <div class="text-[13px] text-muted">Hide the World chat button in Rooms</div>
+                    <div class="text-[15px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Hide World chat</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Hide the World chat button in Spaces</div>
                   </div>
-                  <button type="button" data-action="toggle-hide-world-chat" class="px-4 py-1.5 rounded-full ${(state.security && state.security.hideWorldChat) ? 'bg-brand-500 text-white' : 'bg-surface dark:bg-zinc-900 text-muted'} text-[12.5px] font-semibold shrink-0 transition">${(state.security && state.security.hideWorldChat) ? 'On' : 'Off'}</button>
+                  ${renderSwitch('toggle-hide-world-chat', Boolean(state.security && state.security.hideWorldChat))}
                 </div>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
+              <div class="${cardCls} space-y-3">
                 <div class="flex items-center justify-between">
-                  <span class="text-[15px] font-semibold">Blocked users</span>
-                  <span class="text-[12px] text-muted">${blockedEntries.length} blocked</span>
+                  <span class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Blocked users</span>
+                  <span class="text-[12px] font-medium text-[#687684] dark:text-[#71767B]">${blockedEntries.length} blocked</span>
                 </div>
                 ${blockedEntries.length === 0 ? `
-                  <p class="text-[13px] text-muted">No blocked users. You can block someone from their chat header or by long-pressing their name.</p>
+                  <p class="text-[13px] text-[#687684] dark:text-[#71767B]">No blocked users. You can block someone from their chat header or by long-pressing their name.</p>
                 ` : `
-                  <div class="divide-y divide-zinc-100 dark:divide-zinc-900">
+                  <div class="divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
                     ${blockedEntries.map(([bid, info]) => `
                       <div class="py-2.5 flex items-center justify-between text-[13.5px]">
                         <div>
-                          <div class="font-semibold">${escapeHtml(info.name || 'User')}</div>
-                          <div class="text-[11.5px] text-muted">Blocked at ${escapeHtml(info.time || '')}</div>
+                          <div class="font-semibold text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(info.name || 'User')}</div>
+                          <div class="text-[11.5px] text-[#687684] dark:text-[#71767B]">Blocked at ${escapeHtml(info.time || '')}</div>
                         </div>
-                        <button data-action="toggle-block" data-id="${bid}" data-name="${escapeHtml(info.name || 'User')}" class="px-3.5 py-1.5 rounded-full bg-surface dark:bg-zinc-900 hover:bg-brand-500 hover:text-white text-[12px] font-semibold transition">Unblock</button>
+                        <button data-action="toggle-block" data-id="${bid}" data-name="${escapeHtml(info.name || 'User')}" class="${secondaryBtnCls}">Unblock</button>
                       </div>
                     `).join('')}
                   </div>
@@ -21822,17 +21886,17 @@ function renderConnectionsPage() {
 
           if (boxId === 'subscription') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
+              <div class="${cardCls} space-y-3">
                 <div class="flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[16px] font-bold tracking-[-0.02em]">shavlo Membership &amp; UPI</div>
-                    <div class="text-[12.5px] text-muted mt-0.5">Active handle: ${escapeHtml(myHandle)}${(state.userProfile && state.userProfile.upiId) ? ' · UPI: ' + escapeHtml(state.userProfile.upiId) : ''}</div>
+                    <div class="text-[16px] font-bold tracking-[-0.02em] text-[#000000] dark:text-[#FFFFFF]">shavlo Membership &amp; UPI</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] mt-0.5">Active handle: ${escapeHtml(myHandle)}${(state.userProfile && state.userProfile.upiId) ? ' · UPI: ' + escapeHtml(state.userProfile.upiId) : ''}</div>
                   </div>
-                  <span class="px-3 py-1 rounded-full bg-[#C6A76D]/20 text-[#C6A76D] text-[11.5px] font-bold shrink-0">Active</span>
+                  <span class="px-3 py-1 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[11.5px] font-semibold shrink-0">Active</span>
                 </div>
-                <p class="text-[12.5px] text-muted">Manage your Wallet balance, Razorpay top-ups, and linked UPI bank accounts directly from the UPI &amp; Wallet hub.</p>
+                <p class="text-[13px] text-[#687684] dark:text-[#71767B]">Manage your Wallet balance, Razorpay top-ups, and linked UPI bank accounts directly from the UPI &amp; Wallet hub.</p>
                 <div class="flex flex-wrap gap-2 pt-1">
-                  <button type="button" data-action="open-upi-wallet" class="px-4 py-2 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12.5px] font-bold transition">Open Wallet &amp; UPI</button>
+                  <button type="button" data-action="open-upi-wallet" class="${primaryBtnCls}">Open Wallet &amp; UPI</button>
                 </div>
               </div>
             `;
@@ -21840,13 +21904,13 @@ function renderConnectionsPage() {
 
           if (boxId === 'timeline') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#14141C] border border-zinc-200/60 dark:border-white/[0.08] space-y-3.5">
+              <div class="${cardCls}">
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Your Algorithm</div>
-                    <div class="text-[13px] text-muted truncate">${(() => { const a = ensureAlgorithmDefaults(); return a.boosted.length ? ('Boosted: ' + a.boosted.slice(0, 3).map(t => escapeHtml(t)).join(', ')) : 'Tune topics for your For You feed'; })()}</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Your Algorithm</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${(() => { const a = ensureAlgorithmDefaults(); return a.boosted.length ? ('Boosted: ' + a.boosted.slice(0, 3).map(t => escapeHtml(t)).join(', ')) : 'Tune topics for your For You feed'; })()}</div>
                   </div>
-                  <button type="button" data-action="open-modal" data-modal="yourAlgorithm" class="px-4 py-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:bg-[#3F89F6]/15 text-ink dark:text-white text-[12.5px] font-semibold shrink-0 transition">Tune</button>
+                  <button type="button" data-action="open-modal" data-modal="yourAlgorithm" class="${primaryBtnCls}">Tune</button>
                 </div>
               </div>
             `;
@@ -21854,34 +21918,34 @@ function renderConnectionsPage() {
 
           if (boxId === 'chat') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#14141C] border border-zinc-200/60 dark:border-white/[0.08] divide-y divide-zinc-100 dark:divide-white/[0.08]">
-                <div class="pb-3 flex items-center justify-between gap-3">
+              <div class="${cardCls} divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
+                <div class="pb-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Live Sketch</div>
-                    <div class="text-[13px] text-muted">Draw live over chat when both are inside</div>
+                    <div class="text-[15px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Live Sketch</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Draw live over chat when both are inside</div>
                   </div>
-                  <button type="button" data-action="toggle-live-sketch" class="px-4 py-1.5 rounded-full ${(state.security && state.security.liveSketchEnabled !== false) ? 'bg-brand-500 text-white' : 'bg-surface dark:bg-zinc-900 text-muted'} text-[12.5px] font-semibold shrink-0 transition">${(state.security && state.security.liveSketchEnabled !== false) ? 'On' : 'Off'}</button>
+                  ${renderSwitch('toggle-live-sketch', state.security && state.security.liveSketchEnabled !== false)}
                 </div>
-                <div class="pt-3 flex items-center justify-between gap-3">
+                <div class="pt-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Chat Streaks</div>
-                    <div class="text-[13px] text-muted">Daily chat &amp; photo streaks with 2 free restores/mo</div>
+                    <div class="text-[15px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Chat Streaks</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Daily chat &amp; photo streaks with 2 free restores/mo</div>
                   </div>
-                  <button type="button" data-action="toggle-streaks" class="px-4 py-1.5 rounded-full ${(state.security && state.security.streaksEnabled !== false) ? 'bg-brand-500 text-white' : 'bg-surface dark:bg-zinc-900 text-muted'} text-[12.5px] font-semibold shrink-0 transition">${(state.security && state.security.streaksEnabled !== false) ? 'On' : 'Off'}</button>
+                  ${renderSwitch('toggle-streaks', state.security && state.security.streaksEnabled !== false)}
                 </div>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
+              <div class="${cardCls} space-y-3.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <div class="min-w-0">
-                    <div class="title-display text-[16px] font-bold tracking-[-0.02em]">3D Gyroscope Wallpapers</div>
-                    <div class="text-[12.5px] text-muted">Tilt phone for 3D depth · Shake to shuffle</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">3D Gyroscope Wallpapers</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Tilt phone for 3D depth · Shake to shuffle</div>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" data-action="shuffle-wallpaper" class="px-3 py-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1] hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">🔀 Shuffle</button>
-                    <button type="button" data-action="toggle-wp-shake" class="px-3 py-2 rounded-full ${state.wpShakeEnabled !== false ? 'bg-[#00BA7C]/15 text-[#00BA7C]' : 'bg-black/[0.06] dark:bg-white/[0.1] text-muted'} hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">${state.wpShakeEnabled !== false ? '📳 Shake: On' : '📳 Shake: Off'}</button>
-                    <button type="button" data-action="enable-wp-gyro" class="px-3 py-2 rounded-full bg-[#1D9BF0]/15 text-[#1D9BF0] hover:bg-[#1D9BF0]/25 text-[12px] font-semibold whitespace-nowrap transition">📱 Gyro</button>
-                    <label for="wallpaper-photo-input" class="px-3.5 py-2 rounded-full bg-[#09090C] text-white dark:border dark:border-white/20 hover:opacity-90 text-[12px] font-semibold shadow-sm whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition">
+                  <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                    <button type="button" data-action="shuffle-wallpaper" class="px-3 py-1.5 rounded-full bg-[#ECEEF1] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">Shuffle</button>
+                    <button type="button" data-action="toggle-wp-shake" class="px-3 py-1.5 rounded-full ${state.wpShakeEnabled !== false ? 'bg-[#1D9BF0]/15 text-[#1D9BF0]' : 'bg-[#ECEEF1] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'} hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">${state.wpShakeEnabled !== false ? 'Shake: On' : 'Shake: Off'}</button>
+                    <button type="button" data-action="enable-wp-gyro" class="px-3 py-1.5 rounded-full bg-[#ECEEF1] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] hover:opacity-85 text-[12px] font-semibold whitespace-nowrap transition">Gyro</button>
+                    <label for="wallpaper-photo-input" class="px-3.5 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] hover:opacity-90 text-[12px] font-semibold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition">
                       <span>+ Photo</span>
                       <input id="wallpaper-photo-input" type="file" accept="image/*" class="hidden" />
                     </label>
@@ -21890,15 +21954,15 @@ function renderConnectionsPage() {
                 <div class="grid grid-cols-4 gap-2.5">
                   ${SHAVLO_3D_WALLPAPERS.map(wp => `
                     <button data-action="set-wallpaper" data-wp="${wp.id}" class="flex flex-col items-center gap-1 group">
-                      <div style="background:${wp.thumb};" class="w-full h-14 rounded-2xl border-2 transition ${resolveShavloWallpaper(state.wallpaper).id === wp.id && state.wallpaper !== 'custom' ? 'border-[#1D9BF0] ring-2 ring-[#1D9BF0]/30' : 'border-zinc-200 dark:border-zinc-800'}"></div>
-                      <span class="text-[11px] truncate max-w-full ${resolveShavloWallpaper(state.wallpaper).id === wp.id && state.wallpaper !== 'custom' ? 'text-ink dark:text-white font-bold' : 'text-muted font-medium'}">${wp.label}</span>
+                      <div style="background:${wp.thumb};" class="w-full h-14 rounded-[16px] transition ${resolveShavloWallpaper(state.wallpaper).id === wp.id && state.wallpaper !== 'custom' ? 'ring-2 ring-[#1D9BF0] ring-offset-2 ring-offset-[#F4F5F7] dark:ring-offset-[#0B0B0D]' : 'opacity-90 hover:opacity-100'}"></div>
+                      <span class="text-[11px] truncate max-w-full ${resolveShavloWallpaper(state.wallpaper).id === wp.id && state.wallpaper !== 'custom' ? 'text-[#000000] dark:text-[#FFFFFF] font-semibold' : 'text-[#687684] dark:text-[#71767B] font-medium'}">${wp.label}</span>
                     </button>
                   `).join('')}
                 </div>
                 ${state.wallpaper === 'custom' && state.customWallpaperUrl ? `
                   <div class="flex items-center justify-between text-[12.5px] pt-1">
-                    <span class="text-brand-500 font-semibold">Custom photo wallpaper active</span>
-                    <button data-action="set-wallpaper" data-wp="ivory-3d" class="text-muted hover:text-rose-500 font-medium">Reset</button>
+                    <span class="text-[#1D9BF0] font-semibold">Custom photo wallpaper active</span>
+                    <button data-action="set-wallpaper" data-wp="ivory-3d" class="text-[#687684] dark:text-[#71767B] hover:text-rose-500 font-medium">Reset</button>
                   </div>
                 ` : ''}
               </div>
@@ -21907,11 +21971,11 @@ function renderConnectionsPage() {
 
           if (boxId === 'explore') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3">
-                <div class="title-display text-[16px] font-bold tracking-[-0.02em]">Explore, Snap Map &amp; Intent Streams</div>
-                <p class="text-[13px] text-muted">Manage how you discover friends, nearby Intent Streams, and live map updates on the shavlo Social &amp; Discover tabs.</p>
+              <div class="${cardCls} space-y-3">
+                <div class="text-[16px] font-bold tracking-[-0.02em] text-[#000000] dark:text-[#FFFFFF]">Explore, Snap Map &amp; Intent Streams</div>
+                <p class="text-[13px] text-[#687684] dark:text-[#71767B]">Manage how you discover friends, nearby Intent Streams, and live map updates on the shavlo Social &amp; Discover tabs.</p>
                 <div class="flex flex-wrap gap-2 pt-1">
-                  <button type="button" data-action="nav" data-nav="calls" class="px-4 py-2 rounded-full bg-[#09090C] dark:bg-white text-white dark:text-[#09090C] text-[12.5px] font-bold transition">Open Social &amp; Explore</button>
+                  <button type="button" data-action="nav" data-nav="calls" class="${primaryBtnCls}">Open Social &amp; Explore</button>
                 </div>
               </div>
             `;
@@ -21919,53 +21983,51 @@ function renderConnectionsPage() {
 
           if (boxId === 'notifications') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-4">
+              <div class="${cardCls} space-y-4">
                 <div class="flex items-center justify-between gap-2">
                   <div>
-                    <div class="text-[15.5px] font-semibold">App Permissions</div>
-                    <div class="text-[12px] text-muted">Synced in real time to your account</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">App Permissions</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Synced in real time to your account</div>
                   </div>
-                  <button type="button" data-action="perm-grant-all" class="px-3.5 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000] text-[12px] font-bold hover:opacity-90 transition">Allow All</button>
+                  <button type="button" data-action="perm-grant-all" class="${primaryBtnCls}">Allow All</button>
                 </div>
-                <div class="divide-y divide-zinc-100 dark:divide-zinc-900">
+                <div class="divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
                   ${permRows.map(r => `
                     <div class="py-3 flex items-center justify-between gap-3">
                       <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-full bg-surface dark:bg-zinc-900 border border-[#C6A76D]/25 flex items-center justify-center text-[#C6A76D] shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-[#FFFFFF] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">
                           ${icon(r.ico, 'w-4 h-4')}
                         </div>
                         <div class="min-w-0">
-                          <div class="text-[14px] font-semibold text-ink dark:text-white">${r.title}</div>
-                          <div class="text-[11.5px] text-muted truncate">${r.desc}</div>
+                          <div class="text-[14px] font-semibold text-[#000000] dark:text-[#FFFFFF]">${r.title}</div>
+                          <div class="text-[12px] text-[#687684] dark:text-[#71767B] truncate">${r.desc}</div>
                         </div>
                       </div>
-                      <button type="button" data-action="perm-grant-one" data-perm="${r.key}" class="px-3.5 py-1.5 rounded-full text-[12px] font-bold shrink-0 transition ${r.ok ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000] hover:opacity-90'}">
-                        ${r.ok ? 'Allowed ✓' : 'Allow'}
+                      <button type="button" data-action="perm-grant-one" data-perm="${r.key}" class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold shrink-0 transition ${r.ok ? 'bg-[#1D9BF0]/12 text-[#1D9BF0]' : 'bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] hover:opacity-90'}">
+                        ${r.ok ? 'Allowed' : 'Allow'}
                       </button>
                     </div>
                   `).join('')}
                 </div>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
+              <div class="${cardCls} space-y-3.5">
                 <div class="flex items-center justify-between gap-2">
                   <div>
-                    <div class="text-[15px] font-semibold">Notification Settings</div>
-                    <div class="text-[12px] text-muted">Choose alerts when app is open or closed</div>
+                    <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Notification Settings</div>
+                    <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Choose alerts when app is open or closed</div>
                   </div>
-                  <button type="button" data-action="enable-push-notifs" class="px-3 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000] text-[11.5px] font-bold shrink-0 hover:opacity-85 transition">
-                    ${(typeof Notification !== 'undefined' && Notification.permission === 'granted') ? 'Alerts On ●' : ((typeof Notification !== 'undefined' && Notification.permission === 'denied') ? 'Blocked' : 'Enable Alerts')}
+                  <button type="button" data-action="enable-push-notifs" class="${(typeof Notification !== 'undefined' && Notification.permission === 'granted') ? 'px-3.5 py-1.5 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[12px] font-semibold shrink-0' : primaryBtnCls}">
+                    ${(typeof Notification !== 'undefined' && Notification.permission === 'granted') ? 'Alerts On' : ((typeof Notification !== 'undefined' && Notification.permission === 'denied') ? 'Blocked' : 'Enable Alerts')}
                   </button>
                 </div>
-                <div class="divide-y divide-zinc-100 dark:divide-zinc-900">
+                <div class="divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
                   ${notifRows.map(r => {
                     const on = np[r.key] !== false;
                     return `
-                      <div class="py-2.5 flex items-center justify-between gap-3">
-                        <span class="text-[13.5px] font-medium text-ink dark:text-white">${r.label}</span>
-                        <button type="button" data-action="toggle-notif-pref" data-key="${r.key}" role="switch" aria-checked="${on ? 'true' : 'false'}" class="w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${on ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-zinc-200 dark:bg-zinc-800'} flex items-center ${on ? 'justify-end' : 'justify-start'} shrink-0">
-                          <span class="w-5 h-5 rounded-full ${on ? 'bg-white dark:bg-[#000000]' : 'bg-white dark:bg-zinc-400'} shadow-sm transition-transform"></span>
-                        </button>
+                      <div class="py-3 flex items-center justify-between gap-3">
+                        <span class="text-[14px] font-medium text-[#000000] dark:text-[#FFFFFF]">${r.label}</span>
+                        ${renderSwitch('toggle-notif-pref', on, `data-key="${r.key}"`)}
                       </div>
                     `;
                   }).join('')}
@@ -21976,25 +22038,25 @@ function renderConnectionsPage() {
 
           if (boxId === 'spaces') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+              <div class="${cardCls} flex items-center justify-between gap-3">
                 <div>
-                  <div class="text-[15px] font-semibold">Live Sync <span class="text-[11px] font-medium tabular-nums text-muted ml-1">shavlo ${SHAVLO_VERSION}</span></div>
-                  <div class="text-[12.5px] text-muted">Encrypted real-time messaging &amp; calls</div>
-                  <div id="live-sync-stats" class="text-[11.5px] text-[#C6A76D] font-semibold tabular-nums mt-0.5">${liveStats ? `${Number(liveStats.total_users || 0)} onboarded · ${Number(liveStats.online_now || 0)} online now` : ''}</div>
+                  <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Live Sync <span class="text-[11.5px] font-medium tabular-nums text-[#687684] dark:text-[#71767B] ml-1">shavlo ${SHAVLO_VERSION}</span></div>
+                  <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Encrypted real-time messaging &amp; calls</div>
+                  <div id="live-sync-stats" class="text-[12px] text-[#1D9BF0] font-semibold tabular-nums mt-0.5">${liveStats ? `${Number(liveStats.total_users || 0)} onboarded · ${Number(liveStats.online_now || 0)} online now` : ''}</div>
                 </div>
-                <span class="px-3 py-1 rounded-full text-[11.5px] font-bold shrink-0 ${(supaStatus === 'realtime' || supaStatus === 'connected') ? 'bg-zinc-900/10 dark:bg-white/15 text-ink dark:text-white' : supaStatus === 'error' ? 'bg-rose-500/15 text-rose-600' : 'bg-surface dark:bg-zinc-900 text-muted'}">
-                  ${supaStatus === 'realtime' ? 'Live ⚡' : supaStatus === 'connected' ? 'Connected ●' : supaStatus === 'error' ? 'Reconnecting' : 'Offline'}
+                <span class="px-3 py-1 rounded-full text-[11.5px] font-semibold shrink-0 ${(supaStatus === 'realtime' || supaStatus === 'connected') ? 'bg-[#1D9BF0]/12 text-[#1D9BF0]' : supaStatus === 'error' ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400' : 'bg-[#ECEEF1] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'}">
+                  ${supaStatus === 'realtime' ? 'Live' : supaStatus === 'connected' ? 'Connected' : supaStatus === 'error' ? 'Reconnecting' : 'Offline'}
                 </span>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#14141C] border border-zinc-200/60 dark:border-white/[0.08] flex items-center justify-between gap-3">
+              <div class="${cardCls} flex items-center justify-between gap-3">
                 <div>
-                  <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Profile Edge Bar</div>
-                  <div class="text-[13px] text-muted">Spaces right-edge bar animation</div>
+                  <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Profile Edge Bar</div>
+                  <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Spaces right-edge bar animation</div>
                 </div>
-                <div class="inline-flex items-center p-0.5 rounded-full bg-surface dark:bg-zinc-900 shrink-0">
-                  <button type="button" data-action="set-profile-bar-mode" data-mode="breathing" class="px-3 py-1 rounded-full text-[12px] font-semibold transition ${!isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-muted'}">Live Breathing</button>
-                  <button type="button" data-action="set-profile-bar-mode" data-mode="stable" class="px-3 py-1 rounded-full text-[12px] font-semibold transition ${isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-muted'}">Stable</button>
+                <div class="inline-flex items-center p-0.5 rounded-full bg-[#ECEEF1] dark:bg-[#16181C] shrink-0">
+                  <button type="button" data-action="set-profile-bar-mode" data-mode="breathing" class="px-3 py-1.5 rounded-full text-[12px] font-semibold transition ${!isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-[#687684] dark:text-[#71767B]'}">Breathing</button>
+                  <button type="button" data-action="set-profile-bar-mode" data-mode="stable" class="px-3 py-1.5 rounded-full text-[12px] font-semibold transition ${isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-[#687684] dark:text-[#71767B]'}">Stable</button>
                 </div>
               </div>
             `;
@@ -22002,14 +22064,14 @@ function renderConnectionsPage() {
 
           if (boxId === 'accessibility') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#14141C] border border-zinc-200/60 dark:border-white/[0.08] flex items-center justify-between gap-3">
+              <div class="${cardCls} flex items-center justify-between gap-3">
                 <div>
-                  <div class="title-display text-[15px] font-bold tracking-[-0.02em]">Profile Edge Bar Motion</div>
-                  <div class="text-[13px] text-muted">Choose breathing animation or calm static bar</div>
+                  <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Profile Edge Bar Motion</div>
+                  <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Choose breathing animation or calm static bar</div>
                 </div>
-                <div class="inline-flex items-center p-0.5 rounded-full bg-surface dark:bg-zinc-900 shrink-0">
-                  <button type="button" data-action="set-profile-bar-mode" data-mode="breathing" class="px-3 py-1 rounded-full text-[12px] font-semibold transition ${!isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-muted'}">Live Breathing</button>
-                  <button type="button" data-action="set-profile-bar-mode" data-mode="stable" class="px-3 py-1 rounded-full text-[12px] font-semibold transition ${isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-muted'}">Stable</button>
+                <div class="inline-flex items-center p-0.5 rounded-full bg-[#ECEEF1] dark:bg-[#16181C] shrink-0">
+                  <button type="button" data-action="set-profile-bar-mode" data-mode="breathing" class="px-3 py-1.5 rounded-full text-[12px] font-semibold transition ${!isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-[#687684] dark:text-[#71767B]'}">Breathing</button>
+                  <button type="button" data-action="set-profile-bar-mode" data-mode="stable" class="px-3 py-1.5 rounded-full text-[12px] font-semibold transition ${isEdgeStable ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'text-[#687684] dark:text-[#71767B]'}">Stable</button>
                 </div>
               </div>
             `;
@@ -22017,20 +22079,20 @@ function renderConnectionsPage() {
 
           if (boxId === 'appearance') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#14141C] border border-zinc-200/60 dark:border-white/[0.08] space-y-3.5">
+              <div class="${cardCls} space-y-3.5">
                 <div>
-                  <div class="title-display text-[16px] font-bold tracking-[-0.02em] text-ink dark:text-white">Day &amp; Night mode</div>
-                  <div class="text-[13px] text-muted">Choose your preferred appearance</div>
+                  <div class="text-[16px] font-bold tracking-[-0.02em] text-[#000000] dark:text-[#FFFFFF]">Day &amp; Night mode</div>
+                  <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Choose your preferred appearance</div>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                  <button type="button" data-action="set-theme" data-mode="system" class="py-3 px-2.5 rounded-2xl flex items-center justify-center gap-1.5 text-[12.5px] font-semibold transition ${(!state.themeMode || state.themeMode === 'system') ? 'bg-[#3F89F6] text-white shadow-sm' : 'bg-surface dark:bg-zinc-900 text-ink dark:text-white/75'}">
-                    <span>Auto (Phone)</span>
+                  <button type="button" data-action="set-theme" data-mode="system" class="py-3 px-2.5 rounded-[16px] flex items-center justify-center gap-1.5 text-[12.5px] font-semibold transition ${(!state.themeMode || state.themeMode === 'system') ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'bg-[#FFFFFF] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'}">
+                    <span>Auto</span>
                   </button>
-                  <button type="button" data-action="set-theme" data-mode="day" class="py-3 px-2.5 rounded-2xl flex items-center justify-center gap-1.5 text-[12.5px] font-semibold transition ${(state.themeMode === 'day') ? 'bg-[#3F89F6] text-white shadow-sm' : 'bg-surface dark:bg-zinc-900 text-ink dark:text-white/75'}">
-                    ${icon('sun', 'w-4 h-4')}<span>Day</span>
+                  <button type="button" data-action="set-theme" data-mode="day" class="py-3 px-2.5 rounded-[16px] flex items-center justify-center gap-1.5 text-[12.5px] font-semibold transition ${(state.themeMode === 'day') ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'bg-[#FFFFFF] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'}">
+                    ${icon('sun', 'w-4 h-4')}<span>Light</span>
                   </button>
-                  <button type="button" data-action="set-theme" data-mode="night" class="py-3 px-2.5 rounded-2xl flex items-center justify-center gap-1.5 text-[12.5px] font-semibold transition ${(state.themeMode === 'night') ? 'bg-[#3F89F6] text-white shadow-sm' : 'bg-surface dark:bg-zinc-900 text-ink dark:text-white/75'}">
-                    ${icon('moon', 'w-4 h-4')}<span>Night</span>
+                  <button type="button" data-action="set-theme" data-mode="night" class="py-3 px-2.5 rounded-[16px] flex items-center justify-center gap-1.5 text-[12.5px] font-semibold transition ${(state.themeMode === 'night') ? 'bg-[#000000] text-[#FFFFFF] dark:bg-[#FFFFFF] dark:text-[#000000]' : 'bg-[#FFFFFF] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'}">
+                    ${icon('moon', 'w-4 h-4')}<span>Dark</span>
                   </button>
                 </div>
               </div>
@@ -22039,51 +22101,51 @@ function renderConnectionsPage() {
 
           if (boxId === 'languages') {
             return `
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 space-y-3.5">
+              <div class="${cardCls} space-y-3.5">
                 <form id="byok-settings-form" class="space-y-3.5">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <div class="title-display text-[16px] font-bold tracking-[-0.02em]">AI &amp; API Keys (Private)</div>
-                      <div class="text-[12px] text-muted">Stored only on this device&apos;s private vault &mdash; never synced to servers</div>
+                      <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">AI &amp; API Keys</div>
+                      <div class="text-[12.5px] text-[#687684] dark:text-[#71767B]">Stored only on this device &mdash; never synced to servers</div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10.5px] font-extrabold shrink-0">Local Only</span>
+                    <span class="px-2.5 py-1 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[11px] font-semibold shrink-0">Local Only</span>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label class="block text-[12px] font-semibold text-muted mb-1.5">Shavlo AI / Gemini Key</label>
+                      <label class="block text-[12px] font-medium text-[#687684] dark:text-[#71767B] mb-1.5">Shavlo AI / Gemini Key</label>
                       <div class="relative">
-                        <input name="geminiKey" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().geminiKey)}" placeholder="AIza..." autocomplete="off" class="w-full h-11 pl-3.5 pr-14 rounded-2xl bg-surface dark:bg-zinc-900 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
-                        <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-500 px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
+                        <input name="geminiKey" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().geminiKey)}" placeholder="AIza..." autocomplete="off" class="${inputCls} pr-14 text-[13px] font-mono" />
+                        <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-[#1D9BF0] px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
                       </div>
                     </div>
                     <div>
-                      <label class="block text-[12px] font-semibold text-muted mb-1.5">Custom AI / OpenAI Key</label>
+                      <label class="block text-[12px] font-medium text-[#687684] dark:text-[#71767B] mb-1.5">Custom AI / OpenAI Key</label>
                       <div class="relative">
-                        <input name="customAiKey" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().customAiKey)}" placeholder="sk-..." autocomplete="off" class="w-full h-11 pl-3.5 pr-14 rounded-2xl bg-surface dark:bg-zinc-900 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
-                        <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-500 px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
+                        <input name="customAiKey" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().customAiKey)}" placeholder="sk-..." autocomplete="off" class="${inputCls} pr-14 text-[13px] font-mono" />
+                        <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-[#1D9BF0] px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
                       </div>
                     </div>
                     <div class="sm:col-span-2">
-                      <label class="block text-[12px] font-semibold text-muted mb-1.5">Apple MapKit JS Token <span class="font-normal opacity-70">(optional &mdash; enables native Apple Maps tiles)</span></label>
+                      <label class="block text-[12px] font-medium text-[#687684] dark:text-[#71767B] mb-1.5">Apple MapKit JS Token <span class="opacity-70">(optional)</span></label>
                       <div class="relative">
-                        <input name="appleMapKitToken" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().appleMapKitToken)}" placeholder="eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6..." autocomplete="off" class="w-full h-11 pl-3.5 pr-14 rounded-2xl bg-surface dark:bg-zinc-900 text-[13px] font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/35" />
-                        <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-brand-500 px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
+                        <input name="appleMapKitToken" type="${ui.showByokKeys ? 'text' : 'password'}" value="${escapeHtml(getLocalApiKeys().appleMapKitToken)}" placeholder="eyJhbGciOiJFUzI1NiIs..." autocomplete="off" class="${inputCls} pr-14 text-[13px] font-mono" />
+                        <button type="button" data-action="toggle-byok-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-[#1D9BF0] px-2 py-1">${ui.showByokKeys ? 'Hide' : 'Show'}</button>
                       </div>
                     </div>
                   </div>
                   <div class="flex items-center justify-end gap-2 pt-0.5">
-                    <button type="button" data-action="clear-byok-keys" class="px-3.5 py-2 rounded-full bg-surface dark:bg-zinc-900 text-[12.5px] font-semibold text-muted hover:text-rose-500 transition">Clear All</button>
-                    <button type="submit" class="px-4 py-2 rounded-full bg-[#0F1419] dark:bg-white text-white dark:text-[#000000] text-[12.5px] font-bold active:scale-95 transition">Save Keys Locally</button>
+                    <button type="button" data-action="clear-byok-keys" class="${secondaryBtnCls}">Clear All</button>
+                    <button type="submit" class="${primaryBtnCls}">Save Keys Locally</button>
                   </div>
                 </form>
               </div>
 
-              <div class="p-5 ios-card rounded-3xl bg-white dark:bg-[#111114] border border-zinc-200/60 dark:border-zinc-800/80 flex items-center justify-between gap-3">
+              <div class="${cardCls} flex items-center justify-between gap-3">
                 <div>
-                  <div class="text-[15px] font-semibold">Storage &amp; Cache</div>
-                  <div id="storage-estimate-label" class="text-[12px] text-muted tabular-nums">IndexedDB + offline media cache active</div>
+                  <div class="text-[15.5px] font-semibold tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF]">Storage &amp; Cache</div>
+                  <div id="storage-estimate-label" class="text-[12.5px] text-[#687684] dark:text-[#71767B] tabular-nums">IndexedDB + offline media cache active</div>
                 </div>
-                <button type="button" data-action="clear-media-cache" class="px-3.5 py-1.5 rounded-full bg-surface dark:bg-zinc-900 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black text-[12px] font-semibold transition shrink-0">
+                <button type="button" data-action="clear-media-cache" class="${secondaryBtnCls}">
                   Clear Cache
                 </button>
               </div>
@@ -22094,28 +22156,30 @@ function renderConnectionsPage() {
         };
 
         return `
-          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-ink dark:text-white overflow-hidden">
-            <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 shavlo-misty-top z-20">
-              <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-3">
-                ${activeMeta ? `
-                  <button type="button" data-action="settings-back" title="Back to Settings" class="w-9 h-9 rounded-full flex items-center justify-center text-ink dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] shrink-0 active:scale-95 transition">
-                    ${icon('back', 'w-5 h-5')}
-                  </button>
-                  <div class="min-w-0 flex-1">
-                    <h1 class="title-display text-[18px] font-bold tracking-[-0.02em] text-ink dark:text-white truncate">${activeMeta.title}</h1>
-                    <div class="text-[12px] text-muted truncate">${escapeHtml(myHandle)}</div>
-                  </div>
-                ` : `
-                  <button type="button" data-action="nav" data-nav="calls" title="Back" class="w-9 h-9 rounded-full flex items-center justify-center text-ink dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] shrink-0 active:scale-95 transition">
-                    ${icon('back', 'w-5 h-5')}
-                  </button>
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text',sans-serif;" class="fixed inset-0 md:static flex-1 flex flex-col h-full min-h-0 bg-[#FFFFFF] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] overflow-hidden">
+            <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 bg-[#FFFFFF]/92 dark:bg-[#000000]/92 backdrop-blur-xl z-20">
+              <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 space-y-3">
+                <div class="flex items-center gap-2.5">
+                  ${activeMeta ? `
+                    <button type="button" data-action="settings-back" title="Back to Settings" class="w-9 h-9 rounded-full flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] hover:bg-[#F2F3F5] dark:hover:bg-[#16181C] shrink-0 active:scale-95 transition">
+                      ${icon('back', 'w-5 h-5')}
+                    </button>
+                    <h1 class="title-display text-[24px] font-extrabold tracking-[-0.03em] leading-none text-[#000000] dark:text-[#FFFFFF] truncate">${activeMeta.title}</h1>
+                  ` : `
+                    <button type="button" data-action="nav" data-nav="calls" title="Back" class="w-9 h-9 rounded-full flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] hover:bg-[#F2F3F5] dark:hover:bg-[#16181C] shrink-0 active:scale-95 transition">
+                      ${icon('back', 'w-5 h-5')}
+                    </button>
+                    <h1 class="title-display text-[24px] font-extrabold tracking-[-0.03em] leading-none text-[#000000] dark:text-[#FFFFFF] truncate">Settings</h1>
+                  `}
+                </div>
+                ${activeMeta ? '' : `
                   <div class="relative flex-1 min-w-0">
-                    <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400">
+                    <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#687684] dark:text-[#71767B]">
                       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     </span>
-                    <input id="settings-search-input" type="text" value="${escapeHtml(ui.settingsSearch || '')}" placeholder="Search settings" class="w-full h-[42px] pl-10 pr-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[15px] text-[#000000] dark:text-[#FFFFFF] placeholder:text-[#687684] dark:placeholder:text-[#71767B] focus:outline-none focus:bg-white dark:focus:bg-[#1C1F24] focus:ring-2 focus:ring-[#1D9BF0]/20 transition" />
+                    <input id="settings-search-input" type="text" value="${escapeHtml(ui.settingsSearch || '')}" placeholder="Search settings" class="w-full h-[40px] pl-10 pr-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[14.5px] text-[#000000] dark:text-[#FFFFFF] placeholder:text-[#687684] dark:placeholder:text-[#71767B] focus:outline-none focus:ring-2 focus:ring-[#1D9BF0]/25 transition" />
                     ${ui.settingsSearch ? `
-                      <button type="button" data-action="settings-search-clear" title="Clear" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/10 dark:bg-white/15 text-ink dark:text-white flex items-center justify-center text-[12px] font-bold">×</button>
+                      <button type="button" data-action="settings-search-clear" title="Clear" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#ECEEF1] dark:bg-[#262930] text-[#000000] dark:text-[#FFFFFF] flex items-center justify-center text-[12px] font-bold">×</button>
                     ` : ''}
                   </div>
                 `}
@@ -22123,25 +22187,29 @@ function renderConnectionsPage() {
             </header>
             <main id="settings-scroll" data-scroll-host="settings-scroll" class="flex-1 min-h-0 overflow-y-auto thin-scroll pb-24 md:pb-10">
               ${activeMeta ? `
-                <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-3 space-y-4">
+                <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-2 space-y-3.5">
                   ${renderBoxContent(activeMeta.id)}
                 </div>
               ` : `
-                <div class="w-full max-w-2xl mx-auto">
+                <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-1">
                   ${filteredBoxes.length === 0 ? `
-                    <div class="px-6 py-16 text-center text-[14px] text-muted">No settings match &ldquo;${escapeHtml(ui.settingsSearch || '')}&rdquo;</div>
-                  ` : filteredBoxes.map(b => `
-                    <button type="button" data-action="settings-box" data-box="${b.id}" class="w-full px-5 sm:px-6 py-[15px] flex items-center justify-between gap-4 text-left hover:bg-black/[0.025] dark:hover:bg-white/[0.04] active:bg-black/[0.05] dark:active:bg-white/[0.07] transition">
-                      <div class="flex items-center gap-4 min-w-0">
-                        <span class="text-[#09090C] dark:text-white shrink-0">${b.svg}</span>
-                        <span class="text-[16px] font-medium tracking-[-0.01em] text-[#09090C] dark:text-white truncate">${b.title}</span>
-                      </div>
-                      <div class="flex items-center gap-2 shrink-0">
-                        ${b.right ? `<span class="text-[14px] text-zinc-500 dark:text-zinc-400 font-normal">${escapeHtml(b.right)}</span>` : ''}
-                        <svg class="w-4 h-4 text-zinc-400 dark:text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                      </div>
-                    </button>
-                  `).join('')}
+                    <div class="px-6 py-16 text-center text-[14px] text-[#687684] dark:text-[#71767B]">No settings match &ldquo;${escapeHtml(ui.settingsSearch || '')}&rdquo;</div>
+                  ` : `
+                    <div class="rounded-[22px] bg-[#F4F5F7] dark:bg-[#0B0B0D] overflow-hidden divide-y divide-[#ECEEF1] dark:divide-[#16181C]">
+                      ${filteredBoxes.map(b => `
+                        <button type="button" data-action="settings-box" data-box="${b.id}" class="w-full px-4 sm:px-5 py-[14px] flex items-center justify-between gap-3.5 text-left hover:bg-[#ECEEF1]/60 dark:hover:bg-[#16181C]/70 active:bg-[#ECEEF1] dark:active:bg-[#16181C] transition">
+                          <div class="flex items-center gap-3.5 min-w-0">
+                            <span class="text-[#000000] dark:text-[#FFFFFF] shrink-0">${b.svg}</span>
+                            <span class="text-[15px] font-medium tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] truncate">${b.title}</span>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            ${b.right ? `<span class="text-[13.5px] text-[#687684] dark:text-[#71767B] font-normal">${escapeHtml(b.right)}</span>` : ''}
+                            <svg class="w-4 h-4 text-[#687684] dark:text-[#71767B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                          </div>
+                        </button>
+                      `).join('')}
+                    </div>
+                  `}
                 </div>
               `}
             </main>
@@ -29982,47 +30050,33 @@ function renderConnectionsPage() {
         } else if (action === 'select-chat') {
           if (suppressNextChatClick) { suppressNextChatClick = false; return; }
           if (ui.swipedChatId) { ui.swipedChatId = null; render(); return; }
-          const cid = btn.dataset.id;
-          const nowTap = Date.now();
-          if (window._dualTapChat && window._dualTapChat.id === cid && (nowTap - window._dualTapChat.ts) < 280) {
-            clearTimeout(window._dualTapChat.timer);
-            window._dualTapChat = null;
-            ensureSecurityDefaults();
-            state.security.hiddenChatIds[cid] = true;
-            state.security.secretChatIds[cid] = true;
-            if (state.selectedChatId === cid) { state.selectedChatId = null; state.mobileView = 'list'; }
-            persistCurrentVault();
-            render();
-            triggerHaptic(14);
-            showToast('Chat hidden • Open in Secret Vault');
+          const cid = btn.dataset.id || btn.getAttribute('data-chat-item') || '';
+          if (!cid) return;
+          if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
+          window._dualTapChat = null;
+          try { if (ui.sketchActive) stopLiveSketch(); } catch (_) {}
+          ui.mistPickerOpen = false; ui.mistNext = false; ui.mist24h = false;
+          ui.msgFilterMenuOpen = false; ui.chatCallShelfOpen = false; ui.activeMsgMenuId = null;
+          if (state.security && state.security.secretChatIds && state.security.secretChatIds[cid]) {
+            ui.pendingUnlockChatId = cid;
+            ui.secretPinError = '';
+            ui.modal = 'secretPin';
+            renderModal();
             return;
           }
-          if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
-          const openChatNow = () => {
-            window._dualTapChat = null;
-            if (ui.sketchActive) stopLiveSketch();
-            ui.mistPickerOpen = false; ui.mistNext = false; ui.mist24h = false;
-            ui.msgFilterMenuOpen = false; ui.chatCallShelfOpen = false; ui.activeMsgMenuId = null;
-            if (state.security && state.security.secretChatIds && state.security.secretChatIds[cid]) {
-              ui.pendingUnlockChatId = cid;
-              ui.secretPinError = '';
-              ui.modal = 'secretPin';
-              renderModal();
-              return;
-            }
-            state.selectedChatId = cid;
-            state.mobileView = 'chat';
-            pinChatBottom(cid);
-            const c = getMergedChats().find(x => x.id === cid);
-            if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
-            if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); }
-            if (typeof syncIntentStreamForRoom === 'function') syncIntentStreamForRoom(cid);
-            markPeerRoomRead(cid);
-            persistCurrentVault();
-            render();
-            scrollToBottom();
-          };
-          window._dualTapChat = { id: cid, ts: nowTap, timer: setTimeout(openChatNow, 230) };
+          state.selectedChatId = cid;
+          state.mobileView = 'chat';
+          try { pinChatBottom(cid); } catch (_) {}
+          const c = (typeof getMergedChats === 'function') ? getMergedChats().find(x => x.id === cid) : null;
+          if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
+          render();
+          try { scrollToBottom(false); } catch (_) {}
+          setTimeout(() => {
+            try { if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); } } catch (_) {}
+            try { if (typeof syncIntentStreamForRoom === 'function') syncIntentStreamForRoom(cid); } catch (_) {}
+            try { markPeerRoomRead(cid); } catch (_) {}
+            try { persistCurrentVault(); } catch (_) {}
+          }, 0);
           return;
         } else if (false) {
           state.selectedChatId = btn.dataset.id;
@@ -34831,6 +34885,20 @@ function renderConnectionsPage() {
       });
 
       document.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'ig-cover-upload-input' && e.target.files && e.target.files[0]) {
+          const f = e.target.files[0];
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (!state.userProfile) state.userProfile = {};
+            state.userProfile.coverUrl = String(reader.result || '');
+            try { persistCurrentVault(); } catch (_) {}
+            try { render(); } catch (_) {}
+            if (typeof showToast === 'function') showToast('Profile banner updated');
+          };
+          reader.readAsDataURL(f);
+          e.target.value = '';
+          return;
+        }
         if (e.target && e.target.id === 'quick-cam-status-input' && e.target.files && e.target.files[0]) {
           const file = e.target.files[0];
           const reader = new FileReader();
