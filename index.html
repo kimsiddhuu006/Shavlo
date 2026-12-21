@@ -95,8 +95,7 @@
     .thin-scroll::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.22); border-radius: 9999px; }
     .thin-scroll::-webkit-scrollbar-track { background: transparent; }
     .thin-scroll { -webkit-overflow-scrolling: touch; overflow-y: auto; overflow-x: hidden; overscroll-behavior-x: none; overscroll-behavior-y: contain; touch-action: pan-y; min-height: 0; will-change: scroll-position; transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden; text-rendering: optimizeSpeed; }
-    .thin-scroll article { content-visibility: auto; contain-intrinsic-size: auto 120px; }
-    #chats-scroll [data-action="select-chat"] { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+    .thin-scroll article { overflow-anchor: none; }
     #app {
       transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
       will-change: transform;
@@ -316,19 +315,14 @@
       100% { background-position: -200% center; }
     }
     #social-brand-title {
-      transition: letter-spacing 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: letter-spacing, transform;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      transform: translateZ(0);
     }
     #social-brand-title.shavlo-shimmering {
-      background-image: linear-gradient(110deg, #09090C 20%, #C6A76D 45%, #E8D09E 52%, #09090C 78%);
-      background-size: 220% auto;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent !important;
-      animation: shavloGoldShimmer 1.35s linear infinite;
+      opacity: 0.48;
     }
     .dark #social-brand-title.shavlo-shimmering {
-      background-image: linear-gradient(110deg, #FFFFFF 20%, #C6A76D 45%, #F0DDB2 52%, #FFFFFF 78%);
+      opacity: 0.55;
     }
     [data-auto-hide-header] {
       transition: max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, padding 240ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -351,35 +345,53 @@
       transition: opacity 160ms ease, transform 200ms ease;
     }
     @keyframes shavloEdgeBreathe {
-      0%, 100% { transform: scaleY(1); opacity: 0.72; }
-      50% { transform: scaleY(1.16); opacity: 1; }
+      0%, 100% { transform: scaleY(1); opacity: 0.58; }
+      50% { transform: scaleY(1.10); opacity: 0.95; }
     }
+    /* ET-4B Soft Lift Glow — Bold Flush Edge Pill (10×68px) */
     #spaces-profile-grab-bar {
       position: fixed;
-      right: 2px;
-      width: 26px;
-      height: 56px;
+      right: 0px;
+      width: 34px;
+      height: 84px;
       z-index: 60;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
       touch-action: none;
       cursor: grab;
       user-select: none;
     }
     #spaces-profile-grab-bar:active { cursor: grabbing; }
     #spaces-profile-grab-bar .grab-pill {
-      width: 6px;
-      height: 42px;
-      border-radius: 9999px;
+      width: 10px;
+      height: 68px;
+      border-radius: 9999px 0 0 9999px;
       background: #000000;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
-      animation: shavloEdgeBreathe 2.4s ease-in-out infinite;
+      box-shadow: none;
+      animation: none;
+      opacity: 1;
+      transform: translateX(0);
+      transition: width 220ms cubic-bezier(.22,1,.36,1),
+                  transform 220ms cubic-bezier(.22,1,.36,1),
+                  border-radius 220ms ease,
+                  box-shadow 220ms ease;
+    }
+    #spaces-profile-grab-bar:hover .grab-pill,
+    #spaces-profile-grab-bar:active .grab-pill {
+      width: 13px;
+      transform: translateX(-2px);
+      border-radius: 9999px;
+      box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.06), -6px 8px 22px rgba(0, 0, 0, 0.22);
     }
     .dark #spaces-profile-grab-bar .grab-pill {
       background: #FFFFFF !important;
       border: none !important;
-      box-shadow: 0 0 12px rgba(255, 255, 255, 0.30) !important;
+      box-shadow: none !important;
+    }
+    .dark #spaces-profile-grab-bar:hover .grab-pill,
+    .dark #spaces-profile-grab-bar:active .grab-pill {
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12), -6px 8px 22px rgba(255, 255, 255, 0.24) !important;
     }
     #shavlo-pip-pill {
       background: rgba(0, 0, 0, 0.48);
@@ -922,8 +934,17 @@
     .shavlo-lite-mode .backdrop-blur-sm { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
     .shavlo-lite-mode * { animation-duration: 0.01ms !important; }
     /* Native zero-dependency list virtualization for long feeds & chat lists */
-    #social-feed-list > article[data-post-id] { content-visibility: auto; contain-intrinsic-size: 0 380px; }
-    #message-feed > [data-msg-bubble] { content-visibility: auto; contain-intrinsic-size: 0 56px; }
+    #social-feed-list > article[data-post-id] { transform: translateZ(0); overflow-anchor: none; }
+    #chats-scroll, #scroll-reels-feed, #social-feed-list, #social-explore-results, #notifications-scroll, #updates-scroll, #you-scroll, #profile-scroll-main {
+      overflow-anchor: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    #chats-scroll img, #scroll-reels-feed img, #social-feed-list img, #social-explore-results img, #profile-scroll-main img {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+      #you-scroll, #scroll-reels-feed { overflow-anchor: none; -webkit-overflow-scrolling: touch; transform: translateZ(0); }
+    #message-feed > [data-msg-bubble] { transform: translateZ(0); overflow-anchor: none; }
 
     @keyframes dotBounce {
       0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
@@ -986,7 +1007,7 @@
       -webkit-backdrop-filter: saturate(210%) blur(18px);
       border: none;
       box-shadow: 0 6px 20px -4px rgba(9, 9, 12, 0.16);
-      will-change: transform, opacity, width, height;
+      will-change: transform, opacity;
       transition: opacity 120ms ease;
     }
     .dark #dock-glass-lens {
@@ -1023,7 +1044,7 @@
       transform-origin: top center;
       transform: translate3d(0, 0, 0) scaleY(1);
       transition: max-height 340ms cubic-bezier(0.22, 1, 0.36, 1), margin-bottom 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: max-height, opacity, transform;
+      will-change: opacity, transform;
     }
     .smart-search-wrap > * {
       min-height: 0;
@@ -1056,7 +1077,7 @@
       -webkit-backface-visibility: hidden;
       border-radius: 0;
       overflow: hidden;
-      will-change: transform, filter;
+      will-change: transform;
     }
     @media (min-width: 640px) { .status-cube-face { border-radius: 32px; } }
     .status-bar-fill { transform-origin: left center; animation: statusFill 5s linear forwards; will-change: transform; }
@@ -1069,7 +1090,7 @@
       opacity: 1;
       transform: translate3d(0, 0, 0) scale(1);
       filter: blur(0px);
-      will-change: width, margin-left, transform, opacity, filter;
+      will-change: transform, opacity;
       transition:
         width 320ms cubic-bezier(0.22, 1, 0.36, 1),
         margin-left 320ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1204,10 +1225,11 @@
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
-    #scroll-reels-feed article { content-visibility: auto; contain-intrinsic-size: auto 340px; contain: layout style paint; }
-    #chats-scroll > button, #chats-scroll > div { content-visibility: auto; contain-intrinsic-size: auto 72px; contain: layout style paint; }
+    #scroll-reels-feed article { contain: layout style; transform: translateZ(0); overflow-anchor: none; }
+    #chats-scroll { overflow-anchor: none; -webkit-overflow-scrolling: touch; transform: translateZ(0); }
+      #chats-scroll > button, #chats-scroll > div { transform: translateZ(0); }
     #message-feed > div { contain: layout style; }
-    #social-explore-results article { content-visibility: auto; contain-intrinsic-size: auto 240px; contain: layout style paint; }
+    #social-explore-results article { contain: layout style; transform: translateZ(0); overflow-anchor: none; }
     body.shavlo-is-scrolling .backdrop-blur-xl,
     body.shavlo-is-scrolling .backdrop-blur-2xl,
     body.shavlo-is-scrolling #social-top-header {
@@ -1348,7 +1370,203 @@
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
       }
-    </style>
+      /* WS-1 Midnight Cobalt — Wallet Splash & Auth Theme */
+    #shavlo-auth-shell {
+      position: relative;
+      background: #060913 !important;
+      color: #FFFFFF !important;
+    }
+    #shavlo-auth-shell::before,
+    #shavlo-auth-shell::after {
+      content: "";
+      position: fixed;
+      left: 50%;
+      width: 155%;
+      height: 46%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    #shavlo-auth-shell::before {
+      top: -20%;
+      background: radial-gradient(ellipse at 50% 42%, rgba(37, 99, 235, 0.44), transparent 68%);
+    }
+    #shavlo-auth-shell::after {
+      bottom: -22%;
+      background: radial-gradient(ellipse at 50% 58%, rgba(56, 189, 248, 0.34), transparent 68%);
+    }
+    .ws1-wordmark {
+      background: linear-gradient(135deg, #60A5FA 0%, #38BDF8 55%, #E0F2FE 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 10px 28px rgba(56, 189, 248, 0.28));
+    }
+    .ws1-primary-btn {
+      background: linear-gradient(90deg, #3B82F6 0%, #38BDF8 100%) !important;
+      color: #04101D !important;
+      border: none !important;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.24) !important;
+    }
+    .ws1-sec-btn {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      color: #FFFFFF !important;
+    }
+    #shavlo-auth-card {
+      background: rgba(11, 16, 32, 0.84) !important;
+      border: 1px solid rgba(56, 189, 248, 0.16) !important;
+      border-radius: 24px !important;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      color: #FFFFFF !important;
+    }
+    #shavlo-auth-card label,
+    #shavlo-auth-card .text-\[\#687684\],
+    #shavlo-auth-shell .text-\[\#687684\] {
+      color: rgba(226, 232, 240, 0.62) !important;
+    }
+    #shavlo-auth-card .text-\[\#09090C\],
+    #shavlo-auth-shell .text-\[\#09090C\],
+    #shavlo-auth-shell .text-\[\#000000\] {
+      color: #FFFFFF !important;
+    }
+    #shavlo-auth-card .bg-\[\#F4F5F7\],
+    #shavlo-auth-card .bg-\[\#ECEEF1\] {
+      background: rgba(255, 255, 255, 0.07) !important;
+    }
+    #shavlo-auth-shell #shavlo-auth-mode-btn,
+    #shavlo-auth-shell #shavlo-auth-back-btn {
+      background: rgba(255, 255, 255, 0.09) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      color: #FFFFFF !important;
+    }
+    #shavlo-auth-shell #shavlo-auth-kicker {
+      color: rgba(186, 230, 253, 0.72) !important;
+    }
+    #shavlo-auth-card input[type="text"],
+    #shavlo-auth-card input[type="password"] {
+      background: rgba(255, 255, 255, 0.07) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+      color: #FFFFFF !important;
+    }
+    #shavlo-auth-card input[type="text"]::placeholder,
+    #shavlo-auth-card input[type="password"]::placeholder {
+      color: rgba(226, 232, 240, 0.38) !important;
+    }
+    #shavlo-auth-card input[type="text"]:focus,
+    #shavlo-auth-card input[type="password"]:focus {
+      border-color: #38BDF8 !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    #shavlo-auth-card button[type="submit"],
+    #shavlo-auth-card button[data-action="signup-to-verify"],
+    #shavlo-auth-card button[data-action="passkey-signin"] {
+      background: linear-gradient(90deg, #3B82F6 0%, #38BDF8 100%) !important;
+      color: #04101D !important;
+      border: none !important;
+      box-shadow: 0 8px 24px -4px rgba(56, 189, 248, 0.32);
+    }
+    #shavlo-auth-card button[data-action="pick-suggested-username"] {
+      background: rgba(56, 189, 248, 0.16) !important;
+      color: #BAE6FD !important;
+    }
+    #shavlo-auth-card button[data-action="copy-generated-seed"],
+    #shavlo-auth-card button[data-action="download-seed"],
+    #shavlo-auth-card button[data-action="signup-back"],
+    #shavlo-auth-card button[data-action="fill-tester-seed"] {
+      background: rgba(255, 255, 255, 0.09) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    }
+    #shavlo-auth-stepper span {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    #shavlo-auth-stepper span.bg-\[\#000000\] {
+      background: linear-gradient(90deg, #3B82F6, #38BDF8) !important;
+    }
+    /* v1159 Fast & Smooth Pass: zero 300ms tap delay, isolated scroll containment */
+    button, [data-action], a[href] {
+      touch-action: manipulation;
+    }
+    #chats-scroll, #social-feed-list, #scroll-reels-feed, #social-explore-results,
+    #notifications-scroll, #updates-scroll, #you-scroll, #profile-scroll-main {
+      overscroll-behavior-y: contain;
+    }
+    #social-feed-list > article[data-post-id],
+    #message-feed > [data-msg-bubble] {
+      contain: layout style;
+    }
+    /* SW-2 Pure White + Soft Floating Depth across all 5 pages (Light Mode only) */
+    html:not(.dark) body,
+    html:not(.dark) #app,
+    html:not(.dark) #chats-scroll,
+    html:not(.dark) #social-feed-list,
+    html:not(.dark) #scroll-reels-feed,
+    html:not(.dark) #social-explore-results,
+    html:not(.dark) #notifications-scroll,
+    html:not(.dark) #updates-scroll,
+    html:not(.dark) #you-scroll,
+    html:not(.dark) #rooms-scroll,
+    html:not(.dark) #profile-scroll-main {
+      background-color: #FFFFFF !important;
+    }
+    html:not(.dark) .shavlo-social-misty-header {
+      background: rgba(255, 255, 255, 0.96) !important;
+    }
+    /* Search bars across Spaces, Search, shavlo, Business — style outer pill, keep inner input clean */
+    html:not(.dark) .shavlo-spaces-s1-box,
+    html:not(.dark) .smart-search-wrap .shavlo-spaces-s1-box {
+      background: #FFFFFF !important;
+      border-color: transparent !important;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.06) !important;
+    }
+    html:not(.dark) #chat-search-input,
+    html:not(.dark) .shavlo-spaces-s1-box input,
+    html:not(.dark) .smart-search-wrap input {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    /* Soft white floating surface pills, cards, placeholder avatars & streak badges */
+    html:not(.dark) #chats-scroll .bg-\[\#F4F5F7\],
+    html:not(.dark) #chats-scroll .bg-\[\#ECEEF1\],
+    html:not(.dark) #social-feed-list .bg-\[\#F4F5F7\],
+    html:not(.dark) #social-feed-list .bg-\[\#ECEEF1\],
+    html:not(.dark) #social-explore-results .bg-\[\#F4F5F7\],
+    html:not(.dark) #social-explore-results .bg-\[\#ECEEF1\],
+    html:not(.dark) #rooms-scroll .bg-\[\#F4F5F7\],
+    html:not(.dark) #rooms-scroll .bg-\[\#ECEEF1\],
+    html:not(.dark) #notifications-scroll .bg-\[\#F4F5F7\],
+    html:not(.dark) #notifications-scroll .bg-\[\#ECEEF1\],
+    html:not(.dark) #you-scroll .bg-\[\#F4F5F7\],
+    html:not(.dark) #you-scroll .bg-\[\#ECEEF1\],
+    html:not(.dark) #profile-scroll-main .bg-\[\#F4F5F7\],
+    html:not(.dark) #profile-scroll-main .bg-\[\#ECEEF1\],
+    html:not(.dark) #updates-scroll .bg-\[\#F4F5F7\],
+    html:not(.dark) #updates-scroll .bg-\[\#ECEEF1\] {
+      background-color: #FFFFFF !important;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.06) !important;
+    }
+    /* Bottom floating dock (pure white + soft depth, active tab lifted cleanly) */
+    html:not(.dark) #mobile-dock-wrap nav,
+    html:not(.dark) #mobile-dock-wrap [data-dock-bar],
+    html:not(.dark) #mobile-dock {
+      background: #FFFFFF !important;
+      border-color: transparent !important;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.09) !important;
+    }
+    html:not(.dark) #dock-glass-lens {
+      background: #FFFFFF !important;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10) !important;
+    }
+    /* Preserve crisp cinema black on Scroll Reels video viewport & R-7 dark glass shelf */
+    html:not(.dark) #scroll-tab-root,
+    html:not(.dark) #scroll-tab-snap {
+      background-color: #000000;
+    }
+  </style>
 </head>
 <body class="font-sans bg-white dark:bg-[#000000] text-ink dark:text-[#F4F4F6] selection:bg-brand-100 dark:selection:bg-brand-600/40">
   <div id="shavlo-launch-splash" aria-hidden="true"><div class="shavlo-launch-wordmark">shavlo</div></div>
@@ -1534,28 +1752,38 @@
         s.innerHTML = _NOIR_MONOLITH_SVG;
         el.replaceWith(s);
       };
+      function _fastAvatarUrl(url) {
+        if (!url || !/^https?:/i.test(url)) return url;
+        // Downsize Cloudinary avatars to tiny ~8KB 160x160 face-cropped WebP/AVIF thumbnails
+        if (url.includes('res.cloudinary.com') && url.includes('/upload/') && !url.includes('w_160')) {
+          return url.replace('/upload/', '/upload/f_auto,q_auto:good,w_160,h_160,c_fill,g_face/');
+        }
+        return url;
+      }
       function _warmAvatarUrl(cleanUrl) {
         if (!cleanUrl || !/^https?:/i.test(cleanUrl)) return;
-        if (window._shavloLoadedAv.has(cleanUrl) || window._shavloPrewarmedAv.has(cleanUrl)) return;
+        const fast = _fastAvatarUrl(cleanUrl);
+        if (window._shavloLoadedAv.has(fast) || window._shavloPrewarmedAv.has(fast)) return;
         if (window._shavloPrewarmedAv.size > 200) window._shavloPrewarmedAv.clear();
-        window._shavloPrewarmedAv.add(cleanUrl);
+        window._shavloPrewarmedAv.add(fast);
         try {
           const im = new Image();
-          im.decoding = 'async';
-          im.onload = () => { window._shavloLoadedAv.add(cleanUrl); };
-          im.src = cleanUrl;
+          im.decoding = 'sync';
+          im.onload = () => { window._shavloLoadedAv.add(fast); };
+          im.src = fast;
         } catch (_) {}
       }
       const _avatarHtmlCache = new Map();
       function renderAvatar(initial, avatarUrl, sizeCls, fallbackCls) {
-        const cleanUrl = safeImgUrl(avatarUrl);
+        const rawUrl = safeImgUrl(avatarUrl);
+        const cleanUrl = rawUrl ? _fastAvatarUrl(rawUrl) : '';
         if (cleanUrl) _warmAvatarUrl(cleanUrl);
         const key = `${cleanUrl || ''}|${sizeCls || ''}`;
         const cached = _avatarHtmlCache.get(key);
         if (cached) return cached;
         const fbCls = `${sizeCls} rounded-full shavlo-liquid-avatar flex items-center justify-center shrink-0`;
         const out = cleanUrl
-          ? `<img src="${cleanUrl}" data-av-src="${cleanUrl}" alt="" decoding="async" fetchpriority="high" loading="eager" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onload="window._shavloAvOk && window._shavloAvOk(this)" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} block aspect-square rounded-full object-cover shrink-0 shavlo-liquid-avatar" />`
+          ? `<img src="${cleanUrl}" data-av-src="${cleanUrl}" alt="" decoding="sync" fetchpriority="high" loading="eager" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onload="window._shavloAvOk && window._shavloAvOk(this)" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} block aspect-square rounded-full object-cover shrink-0 shavlo-liquid-avatar" />`
           : `<span class="${fbCls}">${_NOIR_MONOLITH_SVG}</span>`;
         if (_avatarHtmlCache.size > 300) _avatarHtmlCache.clear();
         _avatarHtmlCache.set(key, out);
@@ -3150,6 +3378,27 @@
                 changed = true;
                 frag.appendChild(nCh);
               } else {
+                if (existing) {
+                  const cachedImgs = new Map();
+                  existing.querySelectorAll('img[src]').forEach(im => {
+                    const s = im.getAttribute('src');
+                    if (s && im.complete && im.naturalWidth > 0 && !cachedImgs.has(s)) cachedImgs.set(s, im);
+                  });
+                  if (cachedImgs.size > 0) {
+                    nCh.querySelectorAll('img[src]').forEach(im => {
+                      const s = im.getAttribute('src');
+                      const live = s ? cachedImgs.get(s) : null;
+                      if (live && im.parentNode) {
+                        try {
+                          const clone = live.cloneNode(false);
+                          clone.className = im.className;
+                          clone.style.opacity = '1';
+                          im.replaceWith(clone);
+                        } catch (_) {}
+                      }
+                    });
+                  }
+                }
                 changed = true;
                 frag.appendChild(nCh);
               }
@@ -3169,15 +3418,15 @@
           const nextEl = tmp.querySelector('#' + elId);
           if (nextEl && curEl.innerHTML !== nextEl.innerHTML) {
             const liveAvs = new Map();
-            curEl.querySelectorAll('img[data-av-src]').forEach(im => {
-              const s = im.getAttribute('data-av-src');
+            curEl.querySelectorAll('img[data-av-src], img[src]').forEach(im => {
+              const s = im.getAttribute('data-av-src') || im.getAttribute('src');
               if (s && im.complete && im.naturalWidth > 0 && !liveAvs.has(s)) liveAvs.set(s, im);
             });
             const top = curEl.scrollTop;
             curEl.innerHTML = nextEl.innerHTML;
             if (liveAvs.size > 0) {
-              curEl.querySelectorAll('img[data-av-src]').forEach(im => {
-                const s = im.getAttribute('data-av-src');
+              curEl.querySelectorAll('img[data-av-src], img[src]').forEach(im => {
+                const s = im.getAttribute('data-av-src') || im.getAttribute('src');
                 const cached = s ? liveAvs.get(s) : null;
                 if (cached && im.parentNode && !im.complete) {
                   try {
@@ -3222,8 +3471,34 @@
         if (!nextList) return false;
         const curRail = listEl.querySelector('[data-messages-status-rail]');
         const nextRail = nextList.querySelector('[data-messages-status-rail]');
+        const _restoreLoadedImgs = (container, cacheMap) => {
+          if (!container || !cacheMap || cacheMap.size === 0) return;
+          container.querySelectorAll('img[data-av-src], img[src]').forEach(im => {
+            const s = im.getAttribute('data-av-src') || im.getAttribute('src');
+            const cached = s ? cacheMap.get(s) : null;
+            if (cached && im.parentNode && !im.complete) {
+              try {
+                const clone = cached.cloneNode(false);
+                clone.className = im.className;
+                clone.alt = im.alt;
+                im.replaceWith(clone);
+              } catch (_) {}
+            }
+          });
+        };
+        const _snapshotLoadedImgs = (container) => {
+          const m = new Map();
+          if (!container) return m;
+          container.querySelectorAll('img[data-av-src], img[src]').forEach(im => {
+            const s = im.getAttribute('data-av-src') || im.getAttribute('src');
+            if (s && im.complete && im.naturalWidth > 0 && !m.has(s)) m.set(s, im);
+          });
+          return m;
+        };
         if (curRail && nextRail && curRail.innerHTML !== nextRail.innerHTML) {
+          const railImgs = _snapshotLoadedImgs(curRail);
           curRail.innerHTML = nextRail.innerHTML;
+          _restoreLoadedImgs(curRail, railImgs);
         }
         const nextItems = Array.from(nextList.querySelectorAll('[data-chat-item]'));
         const nextIds = nextItems.map(el => el.getAttribute('data-chat-item'));
@@ -3249,7 +3524,9 @@
           return true;
         }
         const prevTop = listEl.scrollTop;
+        const listImgs = _snapshotLoadedImgs(listEl);
         listEl.innerHTML = nextList.innerHTML;
+        _restoreLoadedImgs(listEl, listImgs);
         listEl.scrollTop = prevTop;
         return true;
       }
@@ -7759,7 +8036,7 @@
       } catch (e) { /* ignore */ }
 
       let authState = {
-        mode: 'signup',
+        mode: 'welcome',
         roomName: '',
         roomCode: '',
         signupStep: 1,
@@ -14458,12 +14735,12 @@
       }
 
       function getAuthRenderMeta() {
-        const mode = authState.mode === 'login' ? 'login' : 'signup';
+        const mode = (authState.mode === 'login' || authState.mode === 'signup') ? authState.mode : 'welcome';
         const stepLabels = ['Identity', '8-Word Key', 'Verify'];
         const curStep = Math.max(1, Math.min(3, Number(authState.signupStep || 1)));
         const kickerText = mode === 'signup'
           ? `Step 0${curStep} / 03 · ${stepLabels[curStep - 1]}`
-          : 'Vault Key Sign In';
+          : (mode === 'login' ? 'Phrase Key Sign In' : '');
         const sig = `${mode}|${curStep}|${authState.authError || ''}|${authState.usernameStatus || ''}|${mode === 'login' ? (authState.loginWords || []).join(',') : (authState.generatedSeed || []).join(',')}`;
         return { mode, curStep, kickerText, sig };
       }
@@ -14471,7 +14748,7 @@
       function renderAuthCardInner(mode) {
         return `
           ${authState.authError ? `
-            <div id="shavlo-auth-error" class="mb-3.5 px-3.5 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 text-[12.5px] font-medium">
+            <div id="shavlo-auth-error" class="mb-3.5 px-3.5 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-[12.5px] font-medium">
               ${escapeHtml(authState.authError)}
             </div>
           ` : ''}
@@ -14483,9 +14760,9 @@
         if (mode !== 'signup') return '';
         return `
           <div class="flex items-center gap-1.5 mb-3.5">
-            <span class="h-[3px] flex-1 rounded-full ${curStep >= 1 ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-black/10 dark:bg-white/15'}"></span>
-            <span class="h-[3px] flex-1 rounded-full ${curStep >= 2 ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-black/10 dark:bg-white/15'}"></span>
-            <span class="h-[3px] flex-1 rounded-full ${curStep >= 3 ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-black/10 dark:bg-white/15'}"></span>
+            <span class="h-[3px] flex-1 rounded-full ${curStep >= 1 ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-white/15'}"></span>
+            <span class="h-[3px] flex-1 rounded-full ${curStep >= 2 ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-white/15'}"></span>
+            <span class="h-[3px] flex-1 rounded-full ${curStep >= 3 ? 'bg-[#000000] dark:bg-[#FFFFFF]' : 'bg-white/15'}"></span>
           </div>
         `;
       }
@@ -14497,6 +14774,8 @@
         if (shell.dataset.authSig === sig) return true;
         const prevMode = shell.dataset.authMode || '';
         const prevStep = shell.dataset.authStep || '';
+        // Full re-render when switching auth modes (welcome <-> login <-> signup) so header actions match
+        if (prevMode !== mode) return false;
         const activeEl = document.activeElement;
         if (activeEl && shell.contains(activeEl) && activeEl.tagName === 'INPUT' && prevMode === mode && prevStep === String(curStep)) {
           return true;
@@ -14506,11 +14785,6 @@
         shell.dataset.authStep = String(curStep);
         const kickerEl = document.getElementById('shavlo-auth-kicker');
         if (kickerEl) kickerEl.textContent = kickerText;
-        const modeBtn = document.getElementById('shavlo-auth-mode-btn');
-        if (modeBtn) {
-          modeBtn.dataset.mode = mode === 'signup' ? 'login' : 'signup';
-          modeBtn.textContent = mode === 'signup' ? 'Sign In →' : 'Sign Up →';
-        }
         const stepperEl = document.getElementById('shavlo-auth-stepper');
         if (stepperEl) stepperEl.innerHTML = renderAuthStepperHtml(mode, curStep);
         const cardEl = document.getElementById('shavlo-auth-card');
@@ -14520,31 +14794,87 @@
 
       function renderAuthScreen() {
         const { mode, curStep, kickerText, sig } = getAuthRenderMeta();
+        if (mode === 'welcome') {
+          return `
+            <div id="shavlo-auth-shell" data-auth-sig="${escapeHtml(sig)}" data-auth-mode="welcome" data-auth-step="0" style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="relative min-h-[100dvh] h-[100dvh] w-full text-white overflow-hidden flex flex-col justify-between">
+              <main style="padding-top:max(2.25rem, env(safe-area-inset-top)); padding-bottom:max(1.75rem, env(safe-area-inset-bottom));" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-between px-6 sm:px-8">
+                <div class="w-full max-w-[360px] h-6"></div>
+
+                <div class="w-full max-w-[360px] flex flex-col items-center justify-center my-auto py-8">
+                  <div class="ws1-wordmark title-display text-[54px] sm:text-[60px] font-extrabold tracking-[-0.045em] leading-none select-none">
+                    shavlo
+                  </div>
+                </div>
+
+                <div class="w-full max-w-[360px] flex flex-col gap-4">
+                  ${authState.authError ? `
+                    <div id="shavlo-auth-error" class="px-3.5 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30 text-rose-200 text-[12.5px] font-medium text-center">
+                      ${escapeHtml(authState.authError)}
+                    </div>
+                  ` : ''}
+
+                  <button type="button" data-action="auth-mode" data-mode="login" style="touch-action:manipulation;" class="ws1-primary-btn w-full h-[54px] rounded-full text-[15.5px] font-bold tracking-[-0.015em] flex items-center justify-center hover:opacity-95 active:scale-[0.98] transition">
+                    Continue with Phrase Key
+                  </button>
+
+                  <div class="flex items-center gap-3 text-[11.5px] font-bold tracking-[0.08em] text-white/55">
+                    <span class="h-px flex-1 bg-white/15"></span>
+                    <span>OR</span>
+                    <span class="h-px flex-1 bg-white/15"></span>
+                  </div>
+
+                  <div class="flex items-center justify-center gap-3">
+                    <button type="button" data-action="passkey-signin" aria-label="Sign in with Face ID" title="Face ID" style="touch-action:manipulation;" class="ws1-sec-btn w-[54px] h-[54px] rounded-full flex items-center justify-center shrink-0 hover:bg-white/15 active:scale-95 transition">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+                        <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+                        <path d="M4 16v2a2 2 0 0 0 2 2h2"/>
+                        <path d="M16 20h2a2 2 0 0 0 2-2v-2"/>
+                        <path d="M9 10v1"/>
+                        <path d="M15 10v1"/>
+                        <path d="M12 10v3.2a1 1 0 0 1-.4.8l-.6.4"/>
+                        <path d="M9.2 16.5a4 4 0 0 0 5.6 0"/>
+                      </svg>
+                    </button>
+                    <button type="button" data-action="auth-mode" data-mode="signup" style="touch-action:manipulation;" class="ws1-sec-btn h-[54px] px-7 rounded-full text-[15px] font-bold tracking-[-0.01em] flex items-center justify-center hover:bg-white/15 active:scale-95 transition">
+                      More Options
+                    </button>
+                  </div>
+
+                  <p class="mt-2 text-center text-[11.5px] leading-[1.45] text-white/55 px-2">
+                    By using shavlo, you agree to accept our <button type="button" data-action="open-legal" data-doc="terms" class="text-white/90 font-semibold underline underline-offset-2 hover:text-sky-300 transition-colors">Terms of Service</button> and <button type="button" data-action="open-legal" data-doc="privacy" class="text-white/90 font-semibold underline underline-offset-2 hover:text-sky-300 transition-colors">Privacy Policy</button>.
+                  </p>
+                </div>
+              </main>
+            </div>
+          `;
+        }
         return `
-          <div id="shavlo-auth-shell" data-auth-sig="${escapeHtml(sig)}" data-auth-mode="${mode}" data-auth-step="${curStep}" style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="relative min-h-[100dvh] h-[100dvh] w-full bg-[#FFFFFF] dark:bg-[#000000] text-[#09090C] dark:text-[#FFFFFF] overflow-hidden flex flex-col justify-between">
+          <div id="shavlo-auth-shell" data-auth-sig="${escapeHtml(sig)}" data-auth-mode="${mode}" data-auth-step="${curStep}" style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="relative min-h-[100dvh] h-[100dvh] w-full text-white overflow-hidden flex flex-col justify-between">
             <main style="padding-top:max(1.25rem, env(safe-area-inset-top)); padding-bottom:max(1.25rem, env(safe-area-inset-bottom));" class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-5 sm:px-6 overflow-y-auto thin-scroll">
               <div class="w-full max-w-[396px] my-auto">
                 <div class="flex items-end justify-between gap-3 mb-3.5">
                   <div>
-                    <div class="title-display text-[38px] sm:text-[42px] font-extrabold tracking-[-0.045em] leading-none text-[#000000] dark:text-white">
+                    <div class="flex items-center gap-2.5 mb-1.5">
+                      <button id="shavlo-auth-back-btn" type="button" data-action="auth-mode" data-mode="welcome" aria-label="Back" style="touch-action:manipulation;" class="px-2.5 py-1 rounded-full text-[12px] font-semibold active:scale-95 transition">← Back</button>
+                    </div>
+                    <div class="ws1-wordmark title-display text-[38px] sm:text-[42px] font-extrabold tracking-[-0.045em] leading-none">
                       shavlo
                     </div>
-                    <div id="shavlo-auth-kicker" class="text-[12.5px] font-semibold tracking-[-0.01em] text-[#687684] dark:text-[#8E98A4] mt-1.5">
+                    <div id="shavlo-auth-kicker" class="text-[12.5px] font-semibold tracking-[-0.01em] mt-1.5">
                       ${kickerText}
                     </div>
                   </div>
-                  <button id="shavlo-auth-mode-btn" type="button" data-action="auth-mode" data-mode="${mode === 'signup' ? 'login' : 'signup'}" style="touch-action:manipulation;" class="px-3.5 py-1.5 rounded-full bg-[#F0F1F4] dark:bg-[#181A1F] hover:opacity-85 text-[12.5px] font-bold tracking-[-0.01em] text-[#09090C] dark:text-white active:scale-95 transition-transform duration-100 shrink-0">
-                    ${mode === 'signup' ? 'Sign In →' : 'Sign Up →'}
-                  </button>
+
                 </div>
 
                 <div id="shavlo-auth-stepper">${renderAuthStepperHtml(mode, curStep)}</div>
 
-                <div id="shavlo-auth-card" class="bg-[#FFFFFF] dark:bg-[#0A0B0D] rounded-[22px] border border-black/[0.09] dark:border-white/[0.12] p-5">
+                <div id="shavlo-auth-card" class="p-5">
                   ${renderAuthCardInner(mode)}
                 </div>
 
-                <div style="padding-bottom:max(0.25rem, env(safe-area-inset-bottom));" class="mt-4 text-center text-[11.5px] font-medium tracking-[-0.01em] text-[#687684]/85 dark:text-[#71767B]">
+                <div style="padding-bottom:max(0.25rem, env(safe-area-inset-bottom));" class="mt-4 text-center text-[11.5px] font-medium tracking-[-0.01em] text-white/55">
                   Zero phone numbers · Built for privacy
                 </div>
               </div>
@@ -16348,7 +16678,7 @@
                     <article data-post-id="${escapeHtml(r.id)}" data-has-media="${hasMedia ? '1' : '0'}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${isSeen?1:0}:${r.editedAt||0}:${r.caption||''}:${r.poll&&r.poll.votes?Object.entries(r.poll.votes).map(x=>x.join('=')).join(','):''}:${comments.map(c=>Array.isArray(c.likedBy)?c.likedBy.length:0).join(',')}`)}" ondblclick="window._shavloDblLike && window._shavloDblLike(this, event)" class="relative social-post-card px-2.5 sm:px-4 py-3.5">
                       ${r.repostedFromAuthor ? `<div class="flex items-center gap-1.5 text-[12px] font-bold text-[#687684] dark:text-[#71767B] mb-1.5"><svg class="w-3.5 h-3.5 text-[#00BA7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Reposted from ${escapeHtml(r.repostedFromAuthor)}</span></div>` : ''}
                       <div class="flex items-stretch gap-2.5">
-                        <div class="flex flex-col items-center shrink-0">
+                        <div class="w-[46px] flex flex-col items-center shrink-0">
                           ${(() => {
                             const dirU = (r.authorId && net && net.directory) ? net.directory[r.authorId] : null;
                             const avUrl = (dirU && dirU.avatarUrl) || r.avatarUrl || '';
@@ -16359,8 +16689,24 @@
                               ${!isFollowingAuthor ? `<span class="absolute -right-0.5 -bottom-0.5 w-[17px] h-[17px] rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] border-2 border-[#FFFFFF] dark:border-[#000000] flex items-center justify-center text-[11px] font-extrabold leading-none">+</span>` : ''}
                             </button>`;
                           })()}
-                          
-                          ${(() => {
+                          ${hasMedia ? (() => {
+                            const repostCountRail = Math.max(Number(r.reposts || 0), Array.isArray(r.repostedBy) ? r.repostedBy.length : 0);
+                            const isRepostedRail = Boolean(r.repostedByMe || (Array.isArray(r.repostedBy) && r.repostedBy.includes(activeVaultId)));
+                            return `<div data-c1a-rail class="flex-1 flex flex-col items-center justify-center gap-4 py-2 text-[#000000] dark:text-[#FFFFFF]">
+                              <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" title="Like" class="flex flex-col items-center gap-1 ${r.likedByMe ? 'text-rose-500' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
+                                <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.8 7 4.8c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.5 3.2 4.2 6.7-1.7 4.3-9.2 9-9.2 9Z"/></svg>
+                                <span class="text-[11.5px] font-bold tabular-nums leading-none">${Number(r.likes || 0)}</span>
+                              </button>
+                              <button type="button" data-action="toggle-social-reply" data-id="${escapeHtml(r.id)}" title="Reply" class="flex flex-col items-center gap-1 ${isReplyOpen ? 'text-[#1D9BF0]' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
+                                <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L4 20.5l1.2-4.2A8.5 8.5 0 1 1 21 12Z"/></svg>
+                                <span class="text-[11.5px] font-bold tabular-nums leading-none">${comments.length}</span>
+                              </button>
+                              <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" title="${isRepostedRail ? 'Undo repost' : 'Repost to your feed'}" class="flex flex-col items-center gap-1 ${isRepostedRail ? 'text-[#00BA7C]' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
+                                <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V7a2 2 0 0 1 2-2h16"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v4a2 2 0 0 1-2 2H3"/></svg>
+                                <span class="text-[11.5px] font-bold tabular-nums leading-none">${repostCountRail}</span>
+                              </button>
+                            </div>`;
+                          })() : (() => {
                             if (comments.length === 0 && Number(r.likes || 0) < 2) return '';
                             const faceCount = Math.min(3, Math.max(2, comments.length || 2));
                             const seenAv = [];
@@ -16373,7 +16719,7 @@
                               seenAv.push({ uAv, uNm });
                             }
                             while (seenAv.length < faceCount) seenAv.push({ uAv: '', uNm: '' });
-                            return `<span class="mt-1.5 flex items-center justify-center shrink-0" aria-hidden="true">${seenAv.map((fa, fi) => `<span class="${fi > 0 ? '-ml-1.5 ' : ''}w-[17px] h-[17px] rounded-full overflow-hidden ring-[1.5px] ring-[#FFFFFF] dark:ring-[#000000] bg-[#ECEEF1] dark:bg-[#16171B] inline-flex items-center justify-center">${fa.uAv ? `<img src="${escapeHtml(safeImgUrl(fa.uAv))}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />` : `<span class="w-full h-full block bg-[#ECEEF1] dark:bg-[#16171B]"></span>`}</span>`).join('')}</span>`;
+                            return `<span class="mt-1.5 flex items-center justify-center shrink-0" aria-hidden="true">${seenAv.map((fa, fi) => `<span class="${fi > 0 ? '-ml-1.5 ' : ''}w-[17px] h-[17px] rounded-full overflow-hidden ring-[1.5px] ring-[#FFFFFF] dark:ring-[#000000] bg-[#ECEEF1] dark:bg-[#16171B] inline-flex items-center justify-center">${fa.uAv ? `<img src="${escapeHtml(safeImgUrl(fa.uAv))}" alt="" loading="lazy" decoding="sync" class="w-full h-full object-cover" />` : `<span class="w-full h-full block bg-[#ECEEF1] dark:bg-[#16171B]"></span>`}</span>`).join('')}</span>`;
                           })()}
                         </div>
                         <div class="flex-1 min-w-0">
@@ -16458,7 +16804,7 @@
                               return `
                                 <div class="mt-2 grid grid-cols-2 gap-[2px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
                                   ${pList.map((pu, idx) => `
-                                    <img src="${escapeHtml(safeImgUrl(pu))}" alt="Photo ${idx + 1}" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pu))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="async" class="w-full aspect-[4/5] object-cover cursor-pointer" />
+                                    <img src="${escapeHtml(safeImgUrl(pu))}" alt="Photo ${idx + 1}" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pu))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full aspect-[4/5] object-cover cursor-pointer" />
                                   `).join('')}
                                 </div>
                               `;
@@ -16466,9 +16812,9 @@
                             if (pList.length === 3) {
                               return `
                                 <div class="mt-2 grid grid-cols-2 grid-rows-2 gap-[2px] h-[300px] sm:h-[340px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
-                                  <img src="${escapeHtml(safeImgUrl(pList[0]))}" alt="Photo 1" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[0]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="async" class="row-span-2 w-full h-full object-cover cursor-pointer" />
-                                  <img src="${escapeHtml(safeImgUrl(pList[1]))}" alt="Photo 2" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[1]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="async" class="w-full h-full object-cover cursor-pointer" />
-                                  <img src="${escapeHtml(safeImgUrl(pList[2]))}" alt="Photo 3" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[2]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="async" class="w-full h-full object-cover cursor-pointer" />
+                                  <img src="${escapeHtml(safeImgUrl(pList[0]))}" alt="Photo 1" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[0]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="row-span-2 w-full h-full object-cover cursor-pointer" />
+                                  <img src="${escapeHtml(safeImgUrl(pList[1]))}" alt="Photo 2" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[1]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full h-full object-cover cursor-pointer" />
+                                  <img src="${escapeHtml(safeImgUrl(pList[2]))}" alt="Photo 3" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[2]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full h-full object-cover cursor-pointer" />
                                 </div>
                               `;
                             }
@@ -16476,7 +16822,7 @@
                               <div class="mt-2 grid grid-cols-2 gap-[2px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
                                 ${pList.map((pu, idx) => `
                                   <div class="relative aspect-[4/3] overflow-hidden">
-                                    <img src="${escapeHtml(safeImgUrl(pu))}" alt="Photo ${idx + 1}" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pu))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="async" class="w-full h-full object-cover cursor-pointer" />
+                                    <img src="${escapeHtml(safeImgUrl(pu))}" alt="Photo ${idx + 1}" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pu))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full h-full object-cover cursor-pointer" />
                                     ${(idx === 3 && totalP > 4) ? `<span class="pointer-events-none absolute inset-0 bg-black/55 text-white text-[18px] font-extrabold flex items-center justify-center">+${totalP - 4}</span>` : ''}
                                   </div>
                                 `).join('')}
@@ -16485,7 +16831,7 @@
                           })()}
                         ` : r.photoUrl ? `
                           <div class="mt-2 rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black/[0.03] dark:bg-black">
-                            <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" fetchpriority="${postIdx < 4 ? 'high' : 'auto'}" decoding="async" class="w-full h-auto max-h-[580px] object-cover cursor-pointer block bg-black/[0.04] dark:bg-white/[0.06]" />
+                            <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" fetchpriority="${postIdx < 4 ? 'high' : 'auto'}" decoding="sync" class="w-full h-auto max-h-[580px] object-cover cursor-pointer block bg-black/[0.04] dark:bg-white/[0.06]" />
                           </div>
                         ` : ''}
                         ${(r.poll && Array.isArray(r.poll.options) && r.poll.options.length >= 2) ? (() => {
@@ -16520,7 +16866,7 @@
                             <button type="button" data-action="use-social-sound" data-id="${escapeHtml(r.id)}" class="h-7 px-2.5 rounded-full bg-[#1D9BF0]/12 text-[#1D9BF0] text-[11.5px] font-bold hover:opacity-80 active:scale-95 transition">Use sound</button>
                           </div>
                         ` : ''}
-                        ${(() => {
+                        ${hasMedia ? '' : (() => {
                           const repostCount = Math.max(Number(r.reposts || 0), Array.isArray(r.repostedBy) ? r.repostedBy.length : 0);
                           const isRepostedByMe = Boolean(r.repostedByMe || (Array.isArray(r.repostedBy) && r.repostedBy.includes(activeVaultId)));
                           const rawViews = Math.max(Number(r.views || 0), (Number(r.likes || 0) * 14) + (comments.length * 9) + (repostCount * 18) + 1);
@@ -16813,22 +17159,7 @@
 
             <main id="profile-scroll-main" style="padding-top:calc(max(0.85rem, env(safe-area-inset-top)) + 48px); padding-bottom:max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));" class="flex-1 min-h-0 overflow-y-auto thin-scroll relative">
               <div class="w-full max-w-2xl mx-auto">
-                <!-- Profile Photo / Video Banner -->
-                ${coverSrc ? (() => {
-                  const _isVidBanner = /\.(mp4|mov|webm|m4v)(\?|$)/i.test(coverSrc) || /^data:video\//i.test(coverSrc);
-                  return `<div class="relative w-full h-[148px] sm:h-[180px] bg-[#ECEEF1] dark:bg-[#16171B] overflow-hidden">
-                    ${_isVidBanner
-                      ? `<video src="${escapeHtml(coverSrc)}" autoplay muted loop playsinline webkit-playsinline class="w-full h-full object-cover"></video>`
-                      : `<img src="${escapeHtml(coverSrc)}" alt="Profile banner" loading="eager" decoding="async" class="w-full h-full object-cover" />`}
-                    ${isSelf ? `<label for="ig-cover-upload-input" class="absolute bottom-2.5 right-3 h-7 px-3 rounded-full bg-black/55 backdrop-blur-md text-white text-[11.5px] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-black/70 active:scale-95 transition">${icon('camera', 'w-3.5 h-3.5')}<span>Banner</span></label><input id="ig-cover-upload-input" type="file" accept="image/*,video/*" class="sr-only" />` : ''}
-                  </div>`;
-                })() : (isSelf ? `<div class="px-4 sm:px-5 pt-2">
-                  <label for="ig-cover-upload-input" class="flex items-center justify-center gap-2 h-11 w-full rounded-2xl bg-[#F4F5F7] dark:bg-[#16181C] text-[12.5px] font-semibold text-[#687684] dark:text-[#71767B] hover:text-[#000000] dark:hover:text-white cursor-pointer active:scale-[0.99] transition">
-                    ${icon('camera', 'w-4 h-4')}
-                    <span>Add photo or video banner</span>
-                  </label>
-                  <input id="ig-cover-upload-input" type="file" accept="image/*,video/*" class="sr-only" />
-                </div>` : '')}
+
 
                 <!-- Left-Aligned 96px Avatar + Name & Bio -->
                 <div class="px-4 sm:px-5 pb-3">
@@ -16978,7 +17309,7 @@
                                     <svg class="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                                   </span>
                                 ` : imgSrc ? `
-                                  <img src="${escapeHtml(imgSrc)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover pointer-events-none group-hover:scale-[1.03] transition-transform duration-300" />
+                                  <img src="${escapeHtml(imgSrc)}" alt="" loading="lazy" decoding="sync" class="w-full h-full object-cover pointer-events-none group-hover:scale-[1.03] transition-transform duration-300" />
                                   ${hasMulti ? `
                                     <span class="pointer-events-none absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center shadow-sm">
                                       <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
@@ -19710,7 +20041,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                               <span class="pointer-events-none absolute top-2 right-2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] flex items-center justify-center">▶</span>
                             </div>
                           ` : r.photoUrl ? `
-                            <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" loading="lazy" decoding="async" class="w-full h-48 rounded-xl object-cover cursor-pointer border border-black/[0.06] dark:border-white/[0.1]" />
+                            <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" loading="lazy" decoding="sync" class="w-full h-48 rounded-xl object-cover cursor-pointer border border-black/[0.06] dark:border-white/[0.1]" />
                           ` : ''}
                         </article>
                       `;
@@ -20934,11 +21265,16 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           if (window._feedVidMutObs) { try { window._feedVidMutObs.disconnect(); } catch (_) {} }
           if (typeof MutationObserver !== 'undefined') {
             const mutTarget = feed.querySelector('#social-feed-list') || feed;
+            let _moTimer = 0;
             const mo = new MutationObserver(() => {
-              observeAll();
-              requestAnimationFrame(playVisible);
+              if (_moTimer) return;
+              _moTimer = setTimeout(() => {
+                _moTimer = 0;
+                observeAll();
+                if (typeof playVisible === 'function') requestAnimationFrame(playVisible);
+              }, 180);
             });
-            mo.observe(mutTarget, { childList: true, subtree: true });
+            mo.observe(mutTarget, { childList: true });
             window._feedVidMutObs = mo;
           }
         }
@@ -21420,7 +21756,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                           <div class="relative aspect-[3/4] rounded-[14px] overflow-hidden bg-[#111114]">
                             <button type="button" data-action="${manageMode ? 'saved-remove-item' : 'saved-open-item'}" data-id="${escapeHtml(item.id)}" data-has-vid="${isVid ? '1' : '0'}" class="w-full h-full block text-left active:scale-[0.98] transition">
                               ${item.imageUrl
-                                ? `<img src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" />`
+                                ? `<img src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" decoding="sync" class="w-full h-full object-cover" />`
                                 : (isVid
                                   ? `<video src="${escapeHtml(item.videoUrl)}" muted playsinline preload="metadata" class="w-full h-full object-cover pointer-events-none"></video>`
                                   : `<div class="w-full h-full p-2.5 flex items-end bg-gradient-to-br from-zinc-800 to-zinc-950 text-white text-[11.5px] font-semibold leading-snug line-clamp-4">${escapeHtml(item.caption || item.authorName || 'Saved post')}</div>`)}
@@ -22567,6 +22903,66 @@ function renderConnectionsPage() {
               </div>
             </div>
           `;
+          if (!window._svSheetKey) {
+            window._svSheetSyncDots = function (len) {
+              const dots = document.querySelectorAll('#sv-sheet-dots span');
+              dots.forEach((d, idx) => {
+                d.className = idx < len
+                  ? 'w-3 h-3 rounded-full bg-[#000000] dark:bg-[#FFFFFF] border-2 border-[#000000] dark:border-[#FFFFFF] scale-110 transition-all duration-150'
+                  : 'w-3 h-3 rounded-full border-2 border-[#687684] dark:border-[#71767B] transition-all duration-150';
+              });
+            };
+            window._svSheetKey = function (k) {
+              const form = document.getElementById('secret-pin-form');
+              if (!form) return;
+              const inp = form.querySelector('input[name="code"]');
+              if (!inp) return;
+              const errBox = document.getElementById('secret-pin-error');
+              if (errBox && !errBox.classList.contains('hidden')) {
+                errBox.classList.add('hidden');
+                errBox.textContent = '';
+                ui.secretPinError = '';
+              }
+              let val = String(inp.value || '').replace(/\D/g, '');
+              if (k === 'Clear') {
+                val = '';
+              } else if (k === '⌫') {
+                val = val.slice(0, -1);
+              } else if (/^\d$/.test(String(k)) && val.length < 4) {
+                val += String(k);
+              }
+              inp.value = val;
+              window._svSheetSyncDots(val.length);
+              if (val.length === 4) {
+                setTimeout(() => {
+                  if (form.isConnected && String(inp.value || '').length === 4) {
+                    if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                    else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                  }
+                }, 80);
+              }
+            };
+            if (!window._svSheetKeydownBound) {
+              window._svSheetKeydownBound = true;
+              document.addEventListener('keydown', function (ev) {
+                if (!ui || ui.modal !== 'secretPin') return;
+                const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea') return;
+                if (/^[0-9]$/.test(ev.key)) {
+                  ev.preventDefault();
+                  window._svSheetKey(ev.key);
+                } else if (ev.key === 'Backspace') {
+                  ev.preventDefault();
+                  window._svSheetKey('⌫');
+                } else if (ev.key === 'Escape') {
+                  ev.preventDefault();
+                  ui.modal = null;
+                  ui.secretPinError = '';
+                  renderModal();
+                }
+              });
+            }
+          }
           return;
         } else if (ui.modal === 'forgotPinPhrase') {
           inner = `
@@ -26007,7 +26403,7 @@ function renderConnectionsPage() {
           syncModalToKeyboard();
           if (document.activeElement) bringFocusedInputIntoView(document.activeElement);
         });
-        window.visualViewport.addEventListener('scroll', syncModalToKeyboard);
+        window.visualViewport.addEventListener('scroll', syncModalToKeyboard, { passive: true });
       }
       window._toggleMsgFilterMenu = function (ev) {
         if (ev) {
@@ -26031,8 +26427,8 @@ function renderConnectionsPage() {
           bar.id = 'spaces-profile-grab-bar';
           bar.title = 'Tap or swipe left for Profile · Drag up/down to move';
           bar.setAttribute('aria-label', 'Profile edge handle');
-          bar.style.cssText = 'position:fixed;right:6px;bottom:104px;width:28px;height:58px;z-index:9990;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;user-select:none;';
-          bar.innerHTML = '<span class="grab-pill" style="display:block;width:6px;height:42px;border-radius:9999px;background:#000000;box-shadow:0 2px 10px rgba(0,0,0,0.28);animation:shavloEdgeBreathe 2.4s ease-in-out infinite;"></span>';
+          bar.style.cssText = 'position:fixed;right:0px;bottom:104px;width:26px;height:56px;z-index:9990;display:flex;align-items:center;justify-content:flex-end;touch-action:none;cursor:grab;user-select:none;';
+          bar.innerHTML = '<span class="grab-pill" style="display:block;width:6px;height:44px;border-radius:9999px 0 0 9999px;background:#000000;box-shadow:none;animation:none;opacity:1;transform:none;"></span>';
           document.body.appendChild(bar);
         }
         const pill = bar.querySelector('.grab-pill');
@@ -26040,18 +26436,13 @@ function renderConnectionsPage() {
           const isDark = document.documentElement.classList.contains('dark');
           pill.style.background = isDark ? '#FFFFFF' : '#000000';
           pill.style.border = 'none';
-          pill.style.boxShadow = isDark ? '0 0 12px rgba(255,255,255,0.30)' : '0 2px 10px rgba(0,0,0,0.28)';
-          let barMode = (state && state.security && state.security.profileBarMode) || '';
-          if (!barMode) { try { barMode = localStorage.getItem('shavlo_profile_bar_mode') || 'breathing'; } catch (_) { barMode = 'breathing'; } }
-          if (barMode === 'stable') {
-            pill.style.animation = 'none';
-            pill.style.opacity = '0.92';
-            pill.style.transform = 'none';
-          } else {
-            pill.style.animation = 'shavloEdgeBreathe 2.4s ease-in-out infinite';
-            pill.style.opacity = '';
-            pill.style.transform = '';
-          }
+          pill.style.boxShadow = 'none';
+          pill.style.width = '6px';
+          pill.style.height = '44px';
+          pill.style.borderRadius = '9999px 0 0 9999px';
+          pill.style.animation = 'none';
+          pill.style.opacity = '1';
+          pill.style.transform = 'none';
         }
         if (!bar.dataset.dragging) {
           let savedY = null;
@@ -26317,63 +26708,60 @@ function renderConnectionsPage() {
         const list = (typeof window._getPipReelsList === 'function') ? window._getPipReelsList() : [];
         const r = list.find(x => String(x.id) === String(reelId)) || list[0] || { id: reelId, authorName: 'Creator', authorId: '' };
         const handle = (typeof formatUserHandle === 'function') ? formatUserHandle(r.authorName || 'creator', r.authorId || r.id) : ('@' + (r.authorName || 'creator'));
-        const savedMap = (typeof state !== 'undefined' && state && state.savedSocialIds) ? state.savedSocialIds : {};
-        const isSaved = Boolean(savedMap[r.id]);
+        const myVaultId = (typeof state !== 'undefined' && state && state.userProfile && state.userProfile.vaultId) ? String(state.userProfile.vaultId) : '';
+        const isOwnReel = Boolean(r.authorId && myVaultId && String(r.authorId) === myVaultId && !String(r.id || '').startsWith('st_reel_'));
         const spd = Number(window._scrollPlaybackRate || 1);
 
         const bg = document.createElement('div');
         bg.id = 'shavlo-scroll-shelf-bg';
-        bg.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,0.46);opacity:0;transition:opacity 200ms ease;';
+        bg.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,0.48);opacity:0;transition:opacity 200ms ease;';
         bg.onclick = window.closeScrollReelShelf;
 
         const sh = document.createElement('div');
         sh.id = 'shavlo-scroll-shelf';
-        sh.style.cssText = 'position:fixed;left:10px;right:10px;bottom:max(10px, env(safe-area-inset-bottom));z-index:9991;max-width:420px;margin:0 auto;border-radius:28px;background:#FFFFFF;color:#000000;box-shadow:0 22px 52px rgba(0,0,0,0.48);padding:10px 14px 16px;display:flex;flex-direction:column;gap:10px;transform:translateY(115%);transition:transform 280ms cubic-bezier(0.22,1,0.36,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;';
+        sh.style.cssText = 'position:fixed;left:10px;right:10px;bottom:max(10px, env(safe-area-inset-bottom));z-index:9991;max-width:420px;margin:0 auto;border-radius:26px;background:rgba(24,24,28,0.84);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.10);color:#FFFFFF;box-shadow:0 22px 52px rgba(0,0,0,0.58);padding:12px 14px 16px;display:flex;flex-direction:column;gap:8px;transform:translateY(115%);transition:transform 280ms cubic-bezier(0.22,1,0.36,1);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",sans-serif;';
         sh.innerHTML = `
-          <div style="width:36px;height:4px;border-radius:999px;background:rgba(0,0,0,0.16);align-self:center;margin-bottom:2px;"></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px;">
-            <span class="title-display" style="font-size:14px;font-weight:700;letter-spacing:-0.02em;">Reel options</span>
-            <span style="font-size:11.5px;color:#687684;">${escapeHtml(handle)}</span>
+          <div style="width:36px;height:4px;border-radius:999px;background:rgba(255,255,255,0.24);align-self:center;margin-bottom:4px;"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px 4px;">
+            <span class="title-display" style="font-size:15.5px;font-weight:700;letter-spacing:-0.02em;color:#FFFFFF;">Reel options</span>
+            <span style="font-size:12.5px;font-weight:500;color:rgba(255,255,255,0.56);">${escapeHtml(handle)}</span>
           </div>
-          <div style="border-radius:20px;background:#F4F5F7;overflow:hidden;">
-            <button type="button" id="shavlo-shelf-pip" style="width:100%;border:none;background:transparent;color:#000;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;cursor:pointer;text-align:left;">
+          <div style="border-radius:16px;background:rgba(255,255,255,0.07);overflow:hidden;">
+            <button type="button" id="shavlo-shelf-pip" style="width:100%;border:none;background:transparent;color:#FFFFFF;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
               <span style="display:flex;align-items:center;gap:12px;">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor" stroke="none"/></svg>
                 <span>PiP</span>
               </span>
-              <span style="font-size:12px;font-weight:600;color:#687684;">Floating</span>
+              <span style="font-size:12.5px;font-weight:500;color:rgba(255,255,255,0.55);">Floating</span>
             </button>
-            <button type="button" id="shavlo-shelf-save" style="width:100%;border:none;border-top:1px solid rgba(0,0,0,0.06);background:transparent;color:#000;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;cursor:pointer;text-align:left;">
+            <button type="button" id="shavlo-shelf-share" style="width:100%;border:none;border-top:1px solid rgba(255,255,255,0.07);background:transparent;color:#FFFFFF;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
               <span style="display:flex;align-items:center;gap:12px;">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                <span id="shavlo-shelf-save-txt">${isSaved ? 'Saved' : 'Save'}</span>
-              </span>
-              <span id="shavlo-shelf-save-mark" style="font-size:12px;font-weight:700;color:#00BA7C;">${isSaved ? '✓' : ''}</span>
-            </button>
-          </div>
-          <div style="border-radius:20px;background:#F4F5F7;overflow:hidden;">
-            <button type="button" id="shavlo-shelf-share" style="width:100%;border:none;background:transparent;color:#000;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;cursor:pointer;text-align:left;">
-              <span style="display:flex;align-items:center;gap:12px;">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
                 <span>Share</span>
               </span>
             </button>
-            <button type="button" id="shavlo-shelf-fs" style="width:100%;border:none;border-top:1px solid rgba(0,0,0,0.06);background:transparent;color:#000;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;cursor:pointer;text-align:left;">
+            <button type="button" id="shavlo-shelf-fs" style="width:100%;border:none;border-top:1px solid rgba(255,255,255,0.07);background:transparent;color:#FFFFFF;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
               <span style="display:flex;align-items:center;gap:12px;">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                 <span>Full screen</span>
               </span>
             </button>
           </div>
-          <div style="border-radius:20px;background:#F4F5F7;overflow:hidden;">
-            <button type="button" id="shavlo-shelf-speed" style="width:100%;border:none;background:transparent;color:#000;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:500;cursor:pointer;text-align:left;">
+          <div style="border-radius:16px;background:rgba(255,255,255,0.07);overflow:hidden;">
+            <button type="button" id="shavlo-shelf-speed" style="width:100%;border:none;background:transparent;color:#FFFFFF;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;cursor:pointer;text-align:left;">
               <span style="display:flex;align-items:center;gap:12px;">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5" fill="currentColor" stroke="none"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5" fill="currentColor" stroke="none"/></svg>
                 <span>Playback speed</span>
               </span>
-              <span id="shavlo-shelf-speed-val" style="font-size:12px;font-weight:600;color:#687684;">${spd}×</span>
+              <span id="shavlo-shelf-speed-val" style="font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,0.60);">${spd}×</span>
             </button>
           </div>
+          ${isOwnReel ? `
+            <button type="button" id="shavlo-shelf-delete" style="width:100%;height:44px;border:none;border-radius:16px;background:rgba(251,113,133,0.16);color:#FDA4AF;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;cursor:pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              <span>Delete reel</span>
+            </button>
+          ` : ''}
         `;
         document.body.appendChild(bg);
         document.body.appendChild(sh);
@@ -26386,15 +26774,20 @@ function renderConnectionsPage() {
           window.closeScrollReelShelf();
           if (window.activateReelPip) window.activateReelPip(r.id, e);
         };
-        document.getElementById('shavlo-shelf-save').onclick = () => {
-          const btn = document.querySelector(`#scroll-tab-root [data-action="toggle-save-post"][data-id="${CSS.escape(String(r.id))}"]`);
-          if (btn) btn.click();
-          const nowSaved = Boolean(state && state.savedSocialIds && state.savedSocialIds[r.id]);
-          const txtEl = document.getElementById('shavlo-shelf-save-txt');
-          const mkEl = document.getElementById('shavlo-shelf-save-mark');
-          if (txtEl) txtEl.textContent = nowSaved ? 'Saved' : 'Save';
-          if (mkEl) mkEl.textContent = nowSaved ? '✓' : '';
-        };
+        const delBtn = document.getElementById('shavlo-shelf-delete');
+        if (delBtn) {
+          delBtn.onclick = () => {
+            window.closeScrollReelShelf();
+            const proxy = document.createElement('button');
+            proxy.type = 'button';
+            proxy.setAttribute('data-action', 'delete-social-post');
+            proxy.setAttribute('data-id', String(r.id));
+            proxy.style.display = 'none';
+            document.body.appendChild(proxy);
+            proxy.click();
+            proxy.remove();
+          };
+        }
         document.getElementById('shavlo-shelf-share').onclick = () => {
           window.closeScrollReelShelf();
           const btn = document.querySelector(`#scroll-tab-root [data-action="share-reel"][data-id="${CSS.escape(String(r.id))}"]`);
@@ -26661,7 +27054,7 @@ function renderConnectionsPage() {
 
         function resolvePeerFromTarget(target) {
           if (!target || !target.closest) return null;
-          const card = target.closest('[data-action="select-chat"], [data-action="open-user-profile"], [data-action="view-story"], [data-action="view-status"], [data-action="open-story"], [data-peer-id]');
+          const card = target.closest('[data-action="select-chat"], [data-action="open-user-profile"], [data-peer-id]');
           if (!card) return null;
           // Require tap-and-hold near the avatar or on an avatar element
           const isAv = Boolean(target.closest('img, .shavlo-liquid-avatar, [data-avatar-wrap]')) || card.hasAttribute('data-peer-id');
@@ -28463,6 +28856,21 @@ function renderConnectionsPage() {
       }
       async function _invokeTotpEdge(payload) {
         try {
+          const cfg = (typeof getSupaCfg === 'function') ? getSupaCfg() : null;
+          if (cfg && cfg.url) {
+            const token = (typeof getSupaAuthToken === 'function' ? getSupaAuthToken() : '') || cfg.anonKey || '';
+            const res = await fetch(`${cfg.url}/functions/v1/totp-verify`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': cfg.anonKey || '',
+                'Authorization': `Bearer ${token}`
+              },
+              body: JSON.stringify(payload || {})
+            });
+            const data = await res.json().catch(() => null);
+            if (res.ok && data && typeof data === 'object') return data;
+          }
           const sc = _getSupaClientSafe();
           if (sc && sc.functions && typeof sc.functions.invoke === 'function') {
             const { data, error } = await sc.functions.invoke('totp-verify', { body: payload });
@@ -28948,6 +29356,8 @@ function renderConnectionsPage() {
           if (typeof patchChatsScrollInPlace === 'function' && window.innerWidth >= 768) patchChatsScrollInPlace();
         } else if (state.activeNav === 'messages' && document.getElementById('chats-scroll') && (window.innerWidth < 768 ? state.mobileView !== 'chat' : !_curChat) && typeof patchChatsScrollInPlace === 'function' && patchChatsScrollInPlace()) {
           // Patched Spaces list in place without rebuilding DOM or flickering avatars
+        } else if ((state.activeNav === 'calls' || state.activeNav === 'you') && !ui.modal && !ui.activeCall && typeof patchActiveTabContainerInPlace === 'function' && patchActiveTabContainerInPlace()) {
+          // Patched shavlo feed / My Profile in place without wiping DOM or reloading images/videos
         } else if (existingStage && app.querySelector('aside')) {
           existingStage.innerHTML = mainView;
         } else {
@@ -29459,6 +29869,28 @@ function renderConnectionsPage() {
           return;
         }
         if (action === 'passkey-signin') { signInWithShavloPasskey(); return; }
+        if (action === 'open-legal') {
+          const isPrivacy = btn.dataset.doc === 'privacy';
+          const prev = document.getElementById('shavlo-legal-sheet');
+          if (prev) prev.remove();
+          const ov = document.createElement('div');
+          ov.id = 'shavlo-legal-sheet';
+          ov.className = 'fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-4 bg-black/65 backdrop-blur-sm';
+          ov.innerHTML = `
+            <div class="w-full max-w-[390px] rounded-[24px] p-5 text-white" style="background:rgba(11,16,32,0.96);border:1px solid rgba(56,189,248,0.22);box-shadow:0 24px 60px rgba(0,0,0,0.6);">
+              <div class="text-[18px] font-extrabold tracking-[-0.02em] mb-2">${isPrivacy ? 'Privacy Policy' : 'Terms of Service'}</div>
+              <p class="text-[13.5px] leading-relaxed text-white/75 mb-4">${isPrivacy
+                ? 'shavlo requires no phone number or email. Your account identity is tied to your 8-word recovery phrase and optional Face ID Passkey. Messages, profile data, and media sync only through your configured private Supabase backend.'
+                : 'By creating or accessing a shavlo vault, you are solely responsible for safeguarding your 8-word recovery phrase. Lost recovery keys cannot be reset by shavlo. Use the app lawfully and respect other members.'}</p>
+              <button type="button" data-close-legal class="ws1-primary-btn w-full h-[46px] rounded-full text-[14.5px] font-bold active:scale-[0.98] transition">Done</button>
+            </div>
+          `;
+          ov.addEventListener('click', (ev) => {
+            if (ev.target === ov || ev.target.closest('[data-close-legal]')) ov.remove();
+          });
+          document.body.appendChild(ov);
+          return;
+        }
         if (action === 'enable-passkey') { enableShavloPasskey(); return; }
         if (action === 'remove-passkey') { removeShavloPasskey(); return; }
         if (action === 'totp-enroll') { shavloTotpEnroll(); return; }
@@ -30048,15 +30480,20 @@ function renderConnectionsPage() {
             showToast(`Marked ₹${amt} UPI split as paid ✓`);
           }
         } else if (action === 'select-chat') {
-          if (suppressNextChatClick) { suppressNextChatClick = false; return; }
-          if (ui.swipedChatId) { ui.swipedChatId = null; render(); return; }
-          const cid = btn.dataset.id || btn.getAttribute('data-chat-item') || '';
-          if (!cid) return;
+          const rawCid = btn.dataset.id || btn.getAttribute('data-chat-item') || '';
+          if (!rawCid) return;
+          if (suppressNextChatClick) { suppressNextChatClick = false; }
+          if (ui.swipedChatId && ui.swipedChatId === rawCid) { ui.swipedChatId = null; render(); return; }
+          if (ui.swipedChatId) { ui.swipedChatId = null; }
+          const _allMerged = (typeof getMergedChats === 'function') ? getMergedChats() : [];
+          const c = _allMerged.find(x => x && (x.id === rawCid || x.peerId === rawCid || x.vaultId === rawCid)) || null;
+          const cid = (c && c.id) ? c.id : rawCid;
           if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
           window._dualTapChat = null;
           try { if (ui.sketchActive) stopLiveSketch(); } catch (_) {}
           ui.mistPickerOpen = false; ui.mistNext = false; ui.mist24h = false;
           ui.msgFilterMenuOpen = false; ui.chatCallShelfOpen = false; ui.activeMsgMenuId = null;
+          ui.modal = null;
           if (state.security && state.security.secretChatIds && state.security.secretChatIds[cid]) {
             ui.pendingUnlockChatId = cid;
             ui.secretPinError = '';
@@ -30064,10 +30501,10 @@ function renderConnectionsPage() {
             renderModal();
             return;
           }
+          state.activeNav = 'messages';
           state.selectedChatId = cid;
           state.mobileView = 'chat';
           try { pinChatBottom(cid); } catch (_) {}
-          const c = (typeof getMergedChats === 'function') ? getMergedChats().find(x => x.id === cid) : null;
           if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
           render();
           try { scrollToBottom(false); } catch (_) {}
@@ -38011,10 +38448,8 @@ function renderConnectionsPage() {
           const brandEl = document.getElementById('social-brand-title');
           if (brandEl) {
             brandEl.style.transition = 'none';
-            const ls = (-0.02 + (pullDist / 82) * 0.16).toFixed(3);
             const bsc = (1 + (pullDist / 82) * 0.06).toFixed(3);
-            brandEl.style.letterSpacing = ls + 'em';
-            brandEl.style.transform = `scale(${bsc})`;
+            brandEl.style.transform = `scale3d(${bsc}, ${bsc}, 1) translateZ(0)`;
             brandEl.classList.toggle('shavlo-shimmering', pullDist >= 22);
           }
           if (!armed && pullDist >= 52) {
