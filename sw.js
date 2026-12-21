@@ -1,7 +1,44 @@
 // shavlo Service Worker — Offline Shell Cache + Rich Web Push + Quick Reply + Background Sync
-const CACHE_NAME = 'shavlo-shell-v1121';
+const CACHE_NAME = 'shavlo-shell-v1134';
 const MEDIA_CACHE = 'shavlo-media-cache-v1';
+const MAX_MEDIA_ITEMS = 50;
+const MEDIA_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const SHELL_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+
+async function trimMediaCache(cache) {
+  try {
+    const keys = await cache.keys();
+    const now = Date.now();
+    const kept = [];
+    for (const req of keys) {
+      const res = await cache.match(req);
+      const cachedAt = res ? Number(res.headers.get('sw-cached-at') || 0) : 0;
+      if (cachedAt && now - cachedAt > MEDIA_TTL_MS) {
+        await cache.delete(req);
+      } else {
+        kept.push({ req, cachedAt });
+      }
+    }
+    if (kept.length > MAX_MEDIA_ITEMS) {
+      kept.sort((a, b) => a.cachedAt - b.cachedAt);
+      const dropCount = kept.length - MAX_MEDIA_ITEMS;
+      for (let i = 0; i < dropCount; i++) {
+        await cache.delete(kept[i].req);
+      }
+    }
+  } catch (_) {}
+}
+
+async function storeWithTtl(cache, req, res) {
+  try {
+    const headers = new Headers(res.headers);
+    headers.set('sw-cached-at', String(Date.now()));
+    const body = await res.clone().arrayBuffer();
+    const stamped = new Response(body, { status: res.status, statusText: res.statusText, headers });
+    await cache.put(req, stamped);
+    await trimMediaCache(cache);
+  } catch (_) {}
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -14,7 +51,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== MEDIA_CACHE).map((k) => caches.delete(k)))
-    )
+    ).then(() => caches.open(MEDIA_CACHE).then((mc) => trimMediaCache(mc)).catch(() => {}))
   );
   self.clients.claim();
 });
@@ -25,15 +62,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (((url.hostname.endsWith('.supabase.co') && url.pathname.includes('/storage/v1/object/public/shavlo-media/')) || (url.hostname === 'res.cloudinary.com' && url.pathname.includes('/image/'))) && !/\.(mp4|mov|webm|m4v)(\?|$)/i.test(url.pathname)) {
     event.respondWith(
-      caches.open(MEDIA_CACHE).then((cache) =>
-        cache.match(req, { ignoreSearch: true }).then((cached) => {
-          if (cached) return cached;
-          return fetch(req).then((res) => {
-            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-            return res;
-          }).catch(() => Response.error());
-        })
-      )
+      caches.open(MEDIA_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) {
+          const cachedAt = Number(cached.headers.get('sw-cached-at') || 0);
+          if (!cachedAt || Date.now() - cachedAt < MEDIA_TTL_MS) {
+            return cached;
+          }
+          await cache.delete(req).catch(() => {});
+        }
+        try {
+          const res = await fetch(req);
+          if (res && res.ok && res.status === 200) {
+            storeWithTtl(cache, req, res);
+          }
+          return res;
+        } catch (_) {
+          return cached || Response.error();
+        }
+      })
     );
     return;
   }
