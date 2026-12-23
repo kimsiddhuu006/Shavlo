@@ -202,20 +202,23 @@
       position: relative;
       overflow: hidden !important;
       border: 0 !important;
+      border-radius: 18px;
       outline: none !important;
       box-shadow: none !important;
-      isolation: isolate;
-      -webkit-mask-image: -webkit-radial-gradient(white, black);
-      clip-path: inset(0 round 1rem);
+      background: #000;
       transform: translateZ(0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
     }
     .shavlo-video-frame > video {
       display: block;
-      border-radius: 0 !important;
+      border-radius: 18px;
       border: 0 !important;
       outline: none !important;
-      transform: translate3d(0, 0, 0) scale(var(--shavlo-vid-scale, 1.018));
-      transform-origin: center center;
+      background: #000;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      transform: translateZ(0);
     }
     .glass-pill {
       background: rgba(255, 255, 255, 0.72);
@@ -508,6 +511,56 @@
       opacity: 0 !important;
       transform: scale(0.85);
       pointer-events: none !important;
+    }
+    /* v1195 Sample 3: Liquid Glass Spring Pop (Brand Wordmark + Dock Pill Glide) */
+    @keyframes shavloS3Pop {
+      0% { transform: scale(1); }
+      30% { transform: scale(0.84) rotate(-2deg); }
+      65% { transform: scale(1.09) rotate(1deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+    .shavlo-s3-pop {
+      animation: shavloS3Pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #social-brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #shavlo-brand-ping {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #007AFF;
+      transform: scale(0);
+      transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+    #social-brand-title.s3-ping #shavlo-brand-ping {
+      transform: scale(1);
+    }
+    #mobile-dock-nav #dock-s3-pill {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 5);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.09);
+      pointer-events: none;
+      z-index: 1;
+      transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 220ms ease;
+    }
+    .dark #mobile-dock-nav #dock-s3-pill,
+    #mobile-dock-nav.dock-insta-dark #dock-s3-pill {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    #mobile-dock-nav button[data-dock-btn][data-dock-active="1"] [data-dock-ico] {
+      transform: scale(1.1);
+      transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #mobile-dock-nav button[data-dock-btn] [data-dock-ico] {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .dock-glossy-fill {
       background: rgba(255, 255, 255, 0.88);
@@ -3401,9 +3454,9 @@
               } else if (existing && existing.querySelector('video[data-feed-inline-video]') && nCh.querySelector('video[data-feed-inline-video]')) {
                 const oldV = existing.querySelector('video[data-feed-inline-video]');
                 const newV = nCh.querySelector('video[data-feed-inline-video]');
-                const oldSrc = oldV.getAttribute('src') || oldV.getAttribute('data-src') || '';
-                const newSrc = newV.getAttribute('src') || newV.getAttribute('data-src') || '';
-                if (oldSrc && oldSrc === newSrc) {
+                const oldRaw = (oldV.dataset && oldV.dataset.rawVid) || oldV.getAttribute('src') || oldV.getAttribute('data-src') || '';
+                const newRaw = (newV.dataset && newV.dataset.rawVid) || newV.getAttribute('src') || newV.getAttribute('data-src') || '';
+                if (oldRaw && oldRaw === newRaw) {
                   // Preserve live playing video node & loader state when only counters/flags changed
                   const oldFrame = oldV.parentElement;
                   const newFrame = newV.parentElement;
@@ -3440,7 +3493,18 @@
             });
             if (changed) {
               const top = curEl.scrollTop;
-              curList.replaceChildren(frag);
+              const desiredNodes = Array.from(frag.childNodes);
+              const desiredSet = new Set(desiredNodes);
+              // Remove only nodes no longer in the feed so live playing <video> nodes are NEVER detached
+              Array.from(curList.childNodes).forEach(node => {
+                if (!desiredSet.has(node)) curList.removeChild(node);
+              });
+              desiredNodes.forEach((node, i) => {
+                const curAt = curList.childNodes[i];
+                if (curAt !== node) {
+                  curList.insertBefore(node, curAt || null);
+                }
+              });
               curEl.scrollTop = top;
               if (typeof initFeedInlineVideoObserver === 'function' && !ui.scrollReelsOpen) {
                 requestAnimationFrame(() => {
@@ -3601,7 +3665,7 @@
 
       function _runSafeBackgroundRenderNow() {
         if (ui && ui.recordingVoice) return;
-        if (ui && (ui.vaultLocked || ui.modal === 'secretPin' || ui.modal === 'forgotPinPhrase' || ui.modal === 'shavloVault')) return;
+        if (ui && (ui.vaultLocked || ui.modal === 'secretPin' || ui.modal === 'seedPin' || ui.modal === 'forgotPinPhrase' || ui.modal === 'shavloVault')) return;
         const ae = document.activeElement;
         if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
         if (document.body && document.body.classList.contains('shavlo-is-scrolling')) {
@@ -15492,10 +15556,11 @@
           <div id="mobile-dock-wrap" style="padding-bottom:max(6px, calc(env(safe-area-inset-bottom) * 0.55)); transition:transform 280ms cubic-bezier(0.22,1,0.36,1), opacity 240ms ease; will-change:transform, opacity;" class="md:hidden fixed inset-x-0 bottom-0 z-30 pt-4 flex justify-center px-4 pointer-events-none ${state.activeNav === 'scroll' ? 'dock-mist-scrim-dark' : 'dock-mist-scrim'}">
             <nav id="mobile-dock-nav" style="touch-action:none; transform:translate3d(0,0,0); -webkit-backface-visibility:hidden; backface-visibility:hidden; -webkit-backdrop-filter:blur(28px) saturate(175%); backdrop-filter:blur(28px) saturate(175%);" class="dock-glossy-fill ${state.activeNav === 'scroll' ? 'dock-insta-dark' : ''} pointer-events-auto relative w-full max-w-[356px] grid grid-cols-5 items-center px-1.5 h-[58px] rounded-full">
               <div id="dock-glass-lens" aria-hidden="true"></div>
+              <div id="dock-s3-pill" aria-hidden="true" style="transform:translate3d(${Math.max(0, items.findIndex(it => it.id === state.activeNav)) * 100}%,0,0);"></div>
               ${items.map(it => {
                 const active = state.activeNav === it.id;
                 const isScroll = state.activeNav === 'scroll';
-                const activeCls = isScroll ? 'dock-active-tab bg-white/[0.22] text-white' : 'dock-active-tab bg-black/[0.11] dark:bg-white/[0.22] text-[#000000] dark:text-white';
+                const activeCls = isScroll ? 'dock-active-tab text-white' : 'dock-active-tab text-[#000000] dark:text-white';
                 const idleCls = isScroll ? 'text-white/85 hover:bg-white/[0.08]' : 'text-[#000000]/80 dark:text-white/85 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]';
                 return `
                   <button type="button" data-action="${it.action || 'nav'}" data-nav="${it.id}" data-dock-btn="${it.id}" data-dock-active="${active ? '1' : '0'}" title="${it.label}" aria-label="${it.label}" class="relative z-10 flex items-center justify-center w-full h-[46px] rounded-full transition-[background-color,color] duration-200 ease-out ${active ? activeCls : idleCls}">
@@ -15530,6 +15595,16 @@
           document.body.classList.remove('scroll-fullscreen-active');
         }
         existingNav.classList.toggle('dock-insta-dark', state.activeNav === 'scroll');
+        const _s3Order = ['calls', 'rooms', 'scroll', 'updates', 'messages'];
+        const _s3Idx = _s3Order.indexOf(state.activeNav);
+        const _s3Pill = existingNav.querySelector('#dock-s3-pill');
+        if (_s3Pill && _s3Idx >= 0) {
+          _s3Pill.style.transform = `translate3d(${_s3Idx * 100}%,0,0)`;
+        }
+        if (window._lastS3Nav !== state.activeNav) {
+          window._lastS3Nav = state.activeNav;
+          if (typeof window._triggerShavloBrandPop === 'function') window._triggerShavloBrandPop();
+        }
         const dockWrap = document.getElementById('mobile-dock-wrap');
         if (dockWrap) {
           dockWrap.classList.toggle('dock-mist-scrim-dark', state.activeNav === 'scroll');
@@ -15557,7 +15632,7 @@
             }
           } else {
             const isScroll = state.activeNav === 'scroll';
-            const activeCls = isScroll ? 'dock-active-tab bg-white/[0.22] text-white' : 'dock-active-tab bg-black/[0.11] dark:bg-white/[0.22] text-[#000000] dark:text-white';
+            const activeCls = isScroll ? 'dock-active-tab text-white' : 'dock-active-tab text-[#000000] dark:text-white';
             const idleCls = isScroll ? 'text-white/85 hover:bg-white/[0.08]' : 'text-[#000000]/80 dark:text-white/85 hover:bg-black/[0.05] dark:hover:bg-white/[0.08]';
             const wantCls = `relative z-10 flex items-center justify-center w-full h-[46px] rounded-full transition-all duration-200 ${active ? activeCls : idleCls}`;
             if (btn.className !== wantCls) btn.className = wantCls;
@@ -15869,15 +15944,19 @@
         if (!raw) return false;
         const step = Number(el.dataset.retryStep || '0');
         let next = '';
-        if (step < 1 && raw.includes('#')) {
-          next = raw.split('#')[0];
+        const origRaw = String((el.dataset && el.dataset.rawVid) || '').trim();
+        if (step < 1 && origRaw && origRaw !== raw) {
+          next = origRaw.split('#')[0];
           el.dataset.retryStep = '1';
-        } else if (step < 2 && /\/video\/upload\/[^/]*[,_][^/]*\//.test(raw)) {
+        } else if (step < 2 && raw.includes('#')) {
+          next = raw.split('#')[0];
+          el.dataset.retryStep = '2';
+        } else if (step < 3 && /\/video\/upload\/[^/]*[,_][^/]*\//.test(raw)) {
           next = raw.split('#')[0].replace(/\/video\/upload\/(?:[^/]+\/)*(?=v\d+\/)/, '/video/upload/');
           if (next === raw.split('#')[0]) {
             next = raw.split('#')[0].replace('/video/upload/f_auto,q_auto/', '/video/upload/');
           }
-          el.dataset.retryStep = '2';
+          el.dataset.retryStep = '3';
         }
         if (next && next !== raw) {
           el.src = next;
@@ -15918,6 +15997,19 @@
         }
         return false;
       };
+      window.fastVideoPosterUrl = function(u) {
+        let s = String(u || '').trim();
+        if (!s || s.startsWith('blob:') || s.startsWith('data:')) return '';
+        if (s.includes('res.cloudinary.com') && s.includes('/video/upload/')) {
+          let base = s.split('#')[0].split('?')[0];
+          base = base.replace(/\/video\/upload\/(?:[^/]+\/)*(?=v\d+\/)/, '/video/upload/');
+          base = base.replace('/video/upload/', '/video/upload/so_0,f_jpg,q_auto,w_720/');
+          base = base.replace(/\.(mp4|mov|m4v|webm|3gp|3gpp|ogv)$/i, '.jpg');
+          if (!/\.jpg$/i.test(base)) base += '.jpg';
+          return base;
+        }
+        return '';
+      };
       window.fastVideoUrl = function(u, forThumb) {
         let s = String(u || '').trim();
         if (!s) return '';
@@ -15925,7 +16017,24 @@
           s = s.replace('/video/upload/f_auto,q_auto/', '/video/upload/');
         }
         if (s.startsWith('blob:') || s.startsWith('data:') || s.includes('#')) return s;
+        if (!forThumb && s.includes('res.cloudinary.com') && s.includes('/video/upload/') && /\/video\/upload\/v\d+\//.test(s)) {
+          let clean = s.split('#')[0];
+          clean = clean.replace('/video/upload/', '/video/upload/f_mp4,vc_h264,q_auto/');
+          clean = clean.replace(/\.(mov|m4v|3gp|3gpp|webm|ogv)(\?.*)?$/i, '.mp4$2');
+          return clean;
+        }
         return (forThumb && /^https?:/i.test(s)) ? (s + '#t=0.001') : s;
+      };
+      window._triggerShavloBrandPop = function() {
+        const el = document.getElementById('social-brand-title');
+        if (!el) return;
+        el.classList.remove('shavlo-s3-pop');
+        void el.offsetWidth;
+        el.classList.add('shavlo-s3-pop', 's3-ping');
+        clearTimeout(window._shavloS3PingTimer);
+        window._shavloS3PingTimer = setTimeout(() => {
+          try { el.classList.remove('s3-ping'); } catch (_) {}
+        }, 900);
       };
       window._hideVidLoader = function(v) {
         if (!v) return;
@@ -16729,7 +16838,7 @@
             <div id="social-top-mist" aria-hidden="true"></div>
             <header id="social-top-header" style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2 flex items-center justify-between gap-3">
-                <h1 id="social-brand-title" data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[24px] font-extrabold tracking-[-0.03em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">shavlo</h1>
+                <h1 id="social-brand-title" data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[24px] font-extrabold tracking-[-0.03em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">shavlo<span id="shavlo-brand-ping" aria-hidden="true"></span></h1>
                 ${(() => {
                   const nCnt = ((typeof getNetwork === 'function' ? (getNetwork().requests || []) : []).filter(r => r && r.toId === activeVaultId)).length + (Array.isArray(state && state.notifications) ? state.notifications.filter(n => n && !n.is_read).length : 0);
                   const hasNotif = nCnt > 0;
@@ -16874,24 +16983,7 @@
                               ${!isFollowingAuthor ? `<span class="absolute -right-0.5 -bottom-0.5 w-[17px] h-[17px] rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] border-2 border-[#FFFFFF] dark:border-[#000000] flex items-center justify-center text-[11px] font-extrabold leading-none">+</span>` : ''}
                             </button>`;
                           })()}
-                          ${hasMedia ? (() => {
-                            const repostCountRail = Math.max(Number(r.reposts || 0), Array.isArray(r.repostedBy) ? r.repostedBy.length : 0);
-                            const isRepostedRail = Boolean(r.repostedByMe || (Array.isArray(r.repostedBy) && r.repostedBy.includes(activeVaultId)));
-                            return `<div data-c1a-rail class="flex-1 flex flex-col items-center justify-center gap-4 py-2 text-[#000000] dark:text-[#FFFFFF]">
-                              <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" title="Like" class="flex flex-col items-center gap-1 ${r.likedByMe ? 'text-rose-500' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
-                                <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.8 7 4.8c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.5 3.2 4.2 6.7-1.7 4.3-9.2 9-9.2 9Z"/></svg>
-                                <span class="text-[11.5px] font-bold tabular-nums leading-none">${Number(r.likes || 0)}</span>
-                              </button>
-                              <button type="button" data-action="toggle-social-reply" data-id="${escapeHtml(r.id)}" title="Reply" class="flex flex-col items-center gap-1 ${isReplyOpen ? 'text-[#1D9BF0]' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
-                                <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L4 20.5l1.2-4.2A8.5 8.5 0 1 1 21 12Z"/></svg>
-                                <span class="text-[11.5px] font-bold tabular-nums leading-none">${comments.length}</span>
-                              </button>
-                              <button type="button" data-action="repost-social-post" data-id="${escapeHtml(r.id)}" title="${isRepostedRail ? 'Undo repost' : 'Repost to your feed'}" class="flex flex-col items-center gap-1 ${isRepostedRail ? 'text-[#00BA7C]' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
-                                <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V7a2 2 0 0 1 2-2h16"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v4a2 2 0 0 1-2 2H3"/></svg>
-                                <span class="text-[11.5px] font-bold tabular-nums leading-none">${repostCountRail}</span>
-                              </button>
-                            </div>`;
-                          })() : (() => {
+                          ${!hasMedia ? (() => {
                             if (comments.length === 0 && Number(r.likes || 0) < 2) return '';
                             const faceCount = Math.min(3, Math.max(2, comments.length || 2));
                             const seenAv = [];
@@ -16905,7 +16997,7 @@
                             }
                             while (seenAv.length < faceCount) seenAv.push({ uAv: '', uNm: '' });
                             return `<span class="mt-1.5 flex items-center justify-center shrink-0" aria-hidden="true">${seenAv.map((fa, fi) => `<span class="${fi > 0 ? '-ml-1.5 ' : ''}w-[17px] h-[17px] rounded-full overflow-hidden ring-[1.5px] ring-[#FFFFFF] dark:ring-[#000000] bg-[#ECEEF1] dark:bg-[#16171B] inline-flex items-center justify-center">${fa.uAv ? `<img src="${escapeHtml(safeImgUrl(fa.uAv))}" alt="" loading="lazy" decoding="sync" class="w-full h-full object-cover" />` : `<span class="w-full h-full block bg-[#ECEEF1] dark:bg-[#16171B]"></span>`}</span>`).join('')}</span>`;
-                          })()}
+                          })() : ''}
                         </div>
                         <div class="flex-1 min-w-0">
                         <div class="flex items-center justify-between gap-1.5 leading-none">
@@ -16972,10 +17064,11 @@
                           </div>
                         </div>
                         <div class="w-full min-w-0">
-                        ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
+                        ${(!hasMedia && r.caption) ? `<p class="mt-0.5 text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
+                        ${hasMedia ? `<div class="mt-2 flex items-stretch gap-2.5"><div class="flex-1 min-w-0">` : ''}
                         ${r.videoUrl ? `
-                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="mt-2 shavlo-video-frame relative rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black shadow-[0_8px_24px_-8px_rgba(0,0,0,0.22)] cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 12 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || r.authorId === activeVaultId || (Date.now() - Number(r.createdAt || 0) < 900000)) ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay`} muted defaultMuted loop playsinline webkit-playsinline style="transform:translateZ(0); backface-visibility:hidden; will-change:transform;" onloadedmetadata="window._hideVidLoader(this);if(this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onloadeddata="window._hideVidLoader(this);" oncanplay="window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="window._hideVidLoader(this);" ontimeupdate="window._hideVidLoader(this);" onerror="if(window.shavloMediaFallback&&window.shavloMediaFallback(this))return;window._hideVidLoader(this);" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
+                          <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="shavlo-video-frame relative rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black shadow-[0_8px_24px_-8px_rgba(0,0,0,0.22)] cursor-pointer group min-h-[200px]">
+                            <video data-feed-inline-video data-raw-vid="${escapeHtml(r.videoUrl)}" ${fastVideoPosterUrl(r.videoUrl) ? `poster="${escapeHtml(fastVideoPosterUrl(r.videoUrl))}"` : ''} controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 12 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || r.authorId === activeVaultId || (Date.now() - Number(r.createdAt || 0) < 900000)) ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="metadata" autoplay`} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused&&!this._playPending){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onloadeddata="window._hideVidLoader(this);" oncanplay="window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused&&!this._playPending){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="window._hideVidLoader(this);const ph=this.parentElement&&this.parentElement.querySelector('[data-vid-play-hint]');if(ph)ph.remove();" ontimeupdate="window._hideVidLoader(this);const ph=this.parentElement&&this.parentElement.querySelector('[data-vid-play-hint]');if(ph)ph.remove();" onwaiting="this.dataset.stalledAt=String(Date.now());" onerror="if(window.shavloMediaFallback&&window.shavloMediaFallback(this))return;window._hideVidLoader(this);" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-transparent">
                               <span class="w-7 h-7 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -16987,7 +17080,7 @@
                             const totalP = r.photoUrls.length;
                             if (pList.length === 2) {
                               return `
-                                <div class="mt-2 grid grid-cols-2 gap-[2px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
+                                <div class="grid grid-cols-2 gap-[2px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
                                   ${pList.map((pu, idx) => `
                                     <img src="${escapeHtml(safeImgUrl(pu))}" alt="Photo ${idx + 1}" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pu))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full aspect-[4/5] object-cover cursor-pointer" />
                                   `).join('')}
@@ -16996,7 +17089,7 @@
                             }
                             if (pList.length === 3) {
                               return `
-                                <div class="mt-2 grid grid-cols-2 grid-rows-2 gap-[2px] h-[300px] sm:h-[340px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
+                                <div class="grid grid-cols-2 grid-rows-2 gap-[2px] h-[300px] sm:h-[340px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
                                   <img src="${escapeHtml(safeImgUrl(pList[0]))}" alt="Photo 1" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[0]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="row-span-2 w-full h-full object-cover cursor-pointer" />
                                   <img src="${escapeHtml(safeImgUrl(pList[1]))}" alt="Photo 2" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[1]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full h-full object-cover cursor-pointer" />
                                   <img src="${escapeHtml(safeImgUrl(pList[2]))}" alt="Photo 3" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pList[2]))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full h-full object-cover cursor-pointer" />
@@ -17004,7 +17097,7 @@
                               `;
                             }
                             return `
-                              <div class="mt-2 grid grid-cols-2 gap-[2px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
+                              <div class="grid grid-cols-2 gap-[2px] rounded-[24px] overflow-hidden shadow-[0_8px_24px_-8px_rgba(0,0,0,0.18)] bg-black/[0.04] dark:bg-black">
                                 ${pList.map((pu, idx) => `
                                   <div class="relative aspect-[4/3] overflow-hidden">
                                     <img src="${escapeHtml(safeImgUrl(pu))}" alt="Photo ${idx + 1}" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(pu))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" decoding="sync" class="w-full h-full object-cover cursor-pointer" />
@@ -17015,10 +17108,33 @@
                             `;
                           })()}
                         ` : r.photoUrl ? `
-                          <div class="mt-2 rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black/[0.03] dark:bg-black">
+                          <div class="rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black/[0.03] dark:bg-black">
                             <img src="${escapeHtml(safeImgUrl(r.photoUrl))}" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" alt="" data-action="open-social-photo" data-id="${escapeHtml(r.id)}" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" loading="${postIdx < 6 ? 'eager' : 'lazy'}" fetchpriority="${postIdx < 4 ? 'high' : 'auto'}" decoding="sync" class="w-full h-auto max-h-[580px] object-cover cursor-pointer block bg-black/[0.04] dark:bg-white/[0.06]" />
                           </div>
                         ` : ''}
+                        ${hasMedia ? (() => {
+                          const shareCountRail = Math.max(Number(r.shares || 0), Number(r.reposts || 0), Array.isArray(r.repostedBy) ? r.repostedBy.length : 0);
+                          return `</div>
+                          <div data-right-mirror-rail class="w-9 shrink-0 flex flex-col items-center justify-center gap-3.5 py-1 text-[#000000] dark:text-[#FFFFFF]">
+                            <button type="button" data-action="like-reel" data-id="${escapeHtml(r.id)}" title="Like" class="flex flex-col items-center gap-1 ${r.likedByMe ? 'text-rose-500' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
+                              <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="${r.likedByMe ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.7-9.2-9C1.5 8 3.6 4.8 7 4.8c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.5 3.2 4.2 6.7-1.7 4.3-9.2 9-9.2 9Z"/></svg>
+                              <span class="text-[11px] font-bold tabular-nums leading-none">${Number(r.likes || 0)}</span>
+                            </button>
+                            <button type="button" data-action="toggle-social-reply" data-id="${escapeHtml(r.id)}" title="Comment" class="flex flex-col items-center gap-1 ${isReplyOpen ? 'text-[#1D9BF0]' : 'text-[#000000] dark:text-[#FFFFFF]'} active:scale-90 transition">
+                              <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.5 7.5L4 20.5l1.2-4.2A8.5 8.5 0 1 1 21 12Z"/></svg>
+                              <span class="text-[11px] font-bold tabular-nums leading-none">${comments.length}</span>
+                            </button>
+                            <button type="button" data-action="share-reel" data-id="${escapeHtml(r.id)}" data-caption="${escapeHtml(r.caption || 'Check out this post on shavlo')}" title="Share" class="flex flex-col items-center gap-1 text-[#000000] dark:text-[#FFFFFF] hover:text-[#1D9BF0] active:scale-90 transition">
+                              <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                              ${shareCountRail > 0 ? `<span class="text-[11px] font-bold tabular-nums leading-none">${shareCountRail}</span>` : ''}
+                            </button>
+                            <button type="button" data-action="toggle-save-post" data-id="${escapeHtml(r.id)}" title="${isSaved ? 'Saved' : 'Save'}" class="flex flex-col items-center gap-1 ${isSaved ? 'text-[#1D9BF0]' : 'text-[#000000] dark:text-[#FFFFFF]'} hover:text-[#1D9BF0] active:scale-90 transition">
+                              <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                        ${r.caption ? `<p class="mt-2 text-[14.5px] font-normal leading-[20px] tracking-[-0.01em] text-[#111827] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}`;
+                        })() : ''}
                         ${(r.poll && Array.isArray(r.poll.options) && r.poll.options.length >= 2) ? (() => {
                           const votesObj = (r.poll.votes && typeof r.poll.votes === 'object') ? r.poll.votes : {};
                           const totalVotes = Object.keys(votesObj).length;
@@ -21378,19 +21494,48 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           }
         }
         const forceMutedPlay = (v) => {
-          if (!v) return;
+          if (!v || !v.isConnected) return;
           v.defaultMuted = true;
           v.muted = true;
           v.playsInline = true;
+          v.loop = true;
           v.setAttribute('muted', '');
           v.setAttribute('playsinline', '');
           v.setAttribute('webkit-playsinline', '');
           v.dataset.wantPlay = '1';
           if (v.readyState >= 1 && typeof window._hideVidLoader === 'function') window._hideVidLoader(v);
-          if (v.paused) {
-            const p = v.play();
+          if (!v.getAttribute('src') && v.dataset && v.dataset.src) {
+            hydrateLazyVideo(v, true);
+          }
+          if (v.paused && !v._playPending) {
+            v._playPending = true;
+            let p;
+            try { p = v.play(); } catch (_) { v._playPending = false; return; }
             if (p && typeof p.then === 'function') {
-              p.then(() => { if (typeof window._hideVidLoader === 'function') window._hideVidLoader(v); }).catch(() => {});
+              p.then(() => {
+                v._playPending = false;
+                if (v.dataset.wantPlay !== '1') { try { v.pause(); } catch (_) {} return; }
+                if (typeof window._hideVidLoader === 'function') window._hideVidLoader(v);
+                const ph = v.parentElement && v.parentElement.querySelector('[data-vid-play-hint]');
+                if (ph) ph.remove();
+              }).catch((err) => {
+                v._playPending = false;
+                // Ignore AbortError caused by rapid scroll/pause — never flash a play badge
+                if (err && err.name === 'AbortError') return;
+                if (typeof window._hideVidLoader === 'function') window._hideVidLoader(v);
+                if (v.dataset.wantPlay === '1' && v.readyState >= 2) {
+                  const par = v.parentElement;
+                  if (par && !par.querySelector('[data-vid-play-hint]') && !par.querySelector('[data-vid-err]')) {
+                    const ph = document.createElement('span');
+                    ph.setAttribute('data-vid-play-hint', '1');
+                    ph.className = 'pointer-events-none absolute inset-0 flex items-center justify-center';
+                    ph.innerHTML = '<span class="w-12 h-12 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center text-[18px] pl-0.5 shadow-lg">▶</span>';
+                    par.appendChild(ph);
+                  }
+                }
+              });
+            } else {
+              v._playPending = false;
             }
           }
         };
@@ -21399,20 +21544,27 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           v.dataset.wantPlay = '0';
           if (!v.paused) { try { v.pause(); } catch (_) {} }
         };
+        const isVidInView = (v, feedRect) => {
+          const r = v.getBoundingClientRect();
+          if (r.height <= 0) return { vis: false, near: false };
+          const overlap = Math.min(r.bottom, feedRect.bottom) - Math.max(r.top, feedRect.top);
+          const ratio = overlap / Math.max(1, r.height);
+          const vis = overlap > 24 && ratio >= 0.15;
+          const near = r.bottom > feedRect.top - 650 && r.top < feedRect.bottom + 650;
+          return { vis, near };
+        };
         const playVisible = () => {
+          if (document.hidden) return;
           const curVids = Array.from(feed.querySelectorAll('video[data-feed-inline-video]'));
           if (!curVids.length) return;
           const feedRect = feed.getBoundingClientRect();
           curVids.forEach(v => {
-            const r = v.getBoundingClientRect();
-            if (v.readyState >= 1) {
-              const l = v.parentElement && v.parentElement.querySelector('[data-vid-loader]');
-              if (l) l.style.display = 'none';
-            }
-            if (r.height > 0 && r.bottom > feedRect.top + 8 && r.top < feedRect.bottom - 8) {
+            if (v.readyState >= 1 && typeof window._hideVidLoader === 'function') window._hideVidLoader(v);
+            const { vis, near } = isVidInView(v, feedRect);
+            if (vis) {
               hydrateLazyVideo(v, true);
               forceMutedPlay(v);
-            } else if (r.height > 0 && r.bottom > feedRect.top - 420 && r.top < feedRect.bottom + 420) {
+            } else if (near) {
               hydrateLazyVideo(v, false);
               stopVid(v);
             } else {
@@ -21420,11 +21572,14 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             }
           });
         };
+        window._shavloPlayVisibleFeedVideos = playVisible;
         playVisible();
         requestAnimationFrame(playVisible);
         if (!feed._feedVidUnlock) {
           feed._feedVidUnlock = true;
           feed.addEventListener('touchstart', playVisible, { passive: true });
+          feed.addEventListener('pointerdown', playVisible, { passive: true });
+          feed.addEventListener('click', () => { setTimeout(playVisible, 60); }, { passive: true });
           feed.addEventListener('scroll', () => {
             if (feed._vidScrollRaf) return;
             feed._vidScrollRaf = requestAnimationFrame(() => {
@@ -21432,6 +21587,14 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
               playVisible();
             });
           }, { passive: true });
+        }
+        if (!window._shavloFeedVisBound) {
+          window._shavloFeedVisBound = true;
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && typeof window._shavloPlayVisibleFeedVideos === 'function') {
+              setTimeout(window._shavloPlayVisibleFeedVideos, 80);
+            }
+          });
         }
         if (typeof IntersectionObserver !== 'undefined') {
           const hObs = new IntersectionObserver((entries) => {
@@ -21442,18 +21605,18 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           const obs = new IntersectionObserver((entries) => {
             entries.forEach(en => {
               const v = en.target;
-              if (en.isIntersecting && en.intersectionRatio >= 0.12) {
+              if (en.isIntersecting && en.intersectionRatio >= 0.15) {
                 hydrateLazyVideo(v, true);
                 forceMutedPlay(v);
-              } else {
+              } else if (en.intersectionRatio < 0.05) {
                 stopVid(v);
               }
             });
-          }, { root: feed, threshold: [0, 0.12, 0.5] });
+          }, { root: feed, threshold: [0, 0.05, 0.15, 0.5] });
           const observeAll = () => {
             feed.querySelectorAll('video[data-feed-inline-video]').forEach(v => {
-              if (v._shavloObsBound) return;
-              v._shavloObsBound = true;
+              if (v._shavloObsInst === obs) return;
+              v._shavloObsInst = obs;
               hObs.observe(v);
               obs.observe(v);
             });
@@ -23067,6 +23230,105 @@ function renderConnectionsPage() {
         const allChats = getMergedChats();
         let inner = '';
 
+        if (ui.modal === 'seedPin') {
+          ensureSecurityDefaults();
+          const subText = ui.pendingSeedAction === 'copy' ? 'To copy your seed phrase' : 'To reveal your seed phrase';
+          root.innerHTML = `
+            <div id="seed-pin-backdrop" data-action="close-modal-backdrop" class="fixed inset-0 z-[70] bg-black/[0.16] dark:bg-black/60 backdrop-blur-md flex items-end justify-center">
+              <div id="seed-pin-sheet" style="padding-bottom:max(1.5rem, env(safe-area-inset-bottom)); box-shadow:0 -16px 48px -18px rgba(15,23,42,0.22);" class="w-full max-w-md rounded-t-[34px] bg-[#FFFFFF] dark:bg-[#0B0B0D] text-[#0B0D12] dark:text-[#FFFFFF] px-6 pt-2.5 flex flex-col items-center gap-3.5 animate-slide-up">
+                <div class="w-10 h-1 rounded-full bg-[#E2E6EE] dark:bg-white/[0.16] mb-0.5"></div>
+                <div class="w-10 h-10 rounded-[14px] bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] dark:from-[#261E0B] dark:to-[#29200A] text-[#92400E] dark:text-amber-300 flex items-center justify-center">
+                  <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M21 2l-9.6 9.6M15.5 7.5l3 3"/></svg>
+                </div>
+                <div class="text-center">
+                  <h3 class="title-display text-[17.5px] font-extrabold tracking-[-0.025em]">Enter App PIN</h3>
+                  <p class="text-[12px] text-[#6B7280] dark:text-[#71767B] mt-0.5">${subText}</p>
+                </div>
+                <div id="seed-pin-error" class="${ui.seedPinError ? '' : 'hidden '}px-3.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[12px] font-semibold">${escapeHtml(ui.seedPinError || '')}</div>
+                <div id="seed-pin-dots" class="flex items-center gap-3.5 my-1">
+                  <span class="w-3 h-3 rounded-full bg-[#E5E7EB] dark:bg-white/[0.18] transition-all duration-150"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#E5E7EB] dark:bg-white/[0.18] transition-all duration-150"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#E5E7EB] dark:bg-white/[0.18] transition-all duration-150"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#E5E7EB] dark:bg-white/[0.18] transition-all duration-150"></span>
+                </div>
+                <div id="seed-pin-pad" class="grid grid-cols-3 gap-x-4 gap-y-3 mt-1 select-none">
+                  ${['1','2','3','4','5','6','7','8','9'].map(d => `<button type="button" data-k="${d}" class="w-[72px] h-[54px] rounded-full bg-[#F5F7FA] dark:bg-[#16181C] text-[20px] font-bold flex items-center justify-center active:scale-[0.92] active:bg-[#E8ECF2] dark:active:bg-[#23262D] transition">${d}</button>`).join('')}
+                  <button type="button" data-k="cancel" class="w-[72px] h-[54px] rounded-full text-[13px] font-semibold text-[#6B7280] dark:text-[#8E929B] flex items-center justify-center active:scale-[0.94] transition">Cancel</button>
+                  <button type="button" data-k="0" class="w-[72px] h-[54px] rounded-full bg-[#F5F7FA] dark:bg-[#16181C] text-[20px] font-bold flex items-center justify-center active:scale-[0.92] active:bg-[#E8ECF2] dark:active:bg-[#23262D] transition">0</button>
+                  <button type="button" data-k="del" aria-label="Delete" class="w-[72px] h-[54px] rounded-full text-[17px] font-semibold text-[#6B7280] dark:text-[#8E929B] flex items-center justify-center active:scale-[0.94] transition">⌫</button>
+                </div>
+              </div>
+            </div>
+          `;
+          let enteredPin = '';
+          const syncDots = () => {
+            const dots = root.querySelectorAll('#seed-pin-dots span');
+            dots.forEach((dot, i) => {
+              const on = i < enteredPin.length;
+              dot.className = on
+                ? 'w-3 h-3 rounded-full bg-[#0B0D12] dark:bg-[#FFFFFF] scale-110 transition-all duration-150'
+                : 'w-3 h-3 rounded-full bg-[#E5E7EB] dark:bg-white/[0.18] transition-all duration-150';
+            });
+          };
+          const pad = document.getElementById('seed-pin-pad');
+          if (pad) {
+            pad.addEventListener('click', (ev) => {
+              const b = ev.target.closest('button[data-k]');
+              if (!b) return;
+              const k = b.dataset.k;
+              if (k === 'cancel') {
+                ui.pendingSeedAction = null;
+                ui.seedPinError = '';
+                ui.modal = null;
+                renderModal();
+                return;
+              }
+              if (k === 'del') {
+                enteredPin = enteredPin.slice(0, -1);
+                syncDots();
+                return;
+              }
+              if (enteredPin.length >= 4) return;
+              enteredPin += k;
+              triggerHaptic(8);
+              syncDots();
+              const errEl = document.getElementById('seed-pin-error');
+              if (errEl && enteredPin.length === 1) errEl.classList.add('hidden');
+              if (enteredPin.length === 4) {
+                const attempt = enteredPin;
+                setTimeout(() => {
+                  if (!ui || ui.modal !== 'seedPin') return;
+                  if (verifyPinHash(attempt, state.security.masterPinHash)) {
+                    const act = ui.pendingSeedAction || 'show';
+                    ui.pendingSeedAction = null;
+                    ui.seedPinError = '';
+                    ui.modal = null;
+                    ui.settingsSeedOpen = true;
+                    triggerHaptic(16);
+                    renderModal();
+                    if (!patchActiveTabContainerInPlace()) render();
+                    if (act === 'copy') {
+                      const words = (state && state.userProfile && Array.isArray(state.userProfile.seedWords)) ? state.userProfile.seedWords : [];
+                      if (words.length) copyText(words.join(' '), 'Seed phrase copied');
+                    } else {
+                      showToast('Seed phrase unlocked');
+                    }
+                  } else {
+                    triggerHaptic(24);
+                    enteredPin = '';
+                    syncDots();
+                    ui.seedPinError = 'Incorrect 4-digit App PIN';
+                    if (errEl) {
+                      errEl.textContent = ui.seedPinError;
+                      errEl.classList.remove('hidden');
+                    }
+                  }
+                }, 140);
+              }
+            });
+          }
+          return;
+        }
         if (ui.modal === 'secretPin') {
           const existingPinForm = document.getElementById('secret-pin-form');
           if (existingPinForm && isSameOpenModal) {
@@ -24874,6 +25136,12 @@ function renderConnectionsPage() {
                 <div class="flex-1 min-h-0 overflow-y-auto thin-scroll py-2 space-y-1">
                   <div class="shavlo-s2-label">Explore</div>
                   <nav class="space-y-0.5">
+                    <button type="button" data-action="drawer-nav" data-nav="account" class="shavlo-s2-row ${state.activeNav === 'account' ? 'is-active' : ''}">
+                      <span class="flex items-center gap-3">
+                        <svg class="w-[19px] h-[19px] shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span>Account</span>
+                      </span>
+                    </button>
                     <button type="button" data-action="open-modal" data-modal="callsHistory" class="shavlo-s2-row ${state.activeNav === 'calls' ? 'is-active' : ''}">
                       <span class="flex items-center gap-3">
                         <svg class="w-[19px] h-[19px] shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -24899,12 +25167,6 @@ function renderConnectionsPage() {
                         <span>Saved</span>
                       </span>
                       ${(state && state.savedSocialIds && Object.keys(state.savedSocialIds).length > 0) ? `<span class="px-2 py-0.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B] text-[10.5px] font-bold tabular-nums">${Object.keys(state.savedSocialIds).length}</span>` : ''}
-                    </button>
-                    <button type="button" data-action="drawer-nav" data-nav="connections" class="shavlo-s2-row ${state.activeNav === 'connections' ? 'is-active' : ''}">
-                      <span class="flex items-center gap-3">
-                        <svg class="w-[19px] h-[19px] shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        <span>Connections</span>
-                      </span>
                     </button>
                     <button type="button" data-action="open-modal" data-modal="gamesHub" class="shavlo-s2-row">
                       <span class="flex items-center gap-3">
@@ -24951,18 +25213,6 @@ function renderConnectionsPage() {
                         <span>Shavlo AI</span>
                       </span>
                       <span class="px-2 py-0.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B] text-[10.5px] font-bold">${ui && ui.shavloAiAutopilot ? 'Auto' : 'AI'}</span>
-                    </button>
-                    <button type="button" data-action="drawer-nav" data-nav="account" class="shavlo-s2-row ${state.activeNav === 'account' ? 'is-active' : ''}">
-                      <span class="flex items-center gap-3">
-                        <svg class="w-[19px] h-[19px] shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span>Account</span>
-                      </span>
-                    </button>
-                    <button type="button" data-action="drawer-nav" data-nav="security" class="shavlo-s2-row ${state.activeNav === 'security' ? 'is-active' : ''}">
-                      <span class="flex items-center gap-3">
-                        <svg class="w-[19px] h-[19px] shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                        <span>Login &amp; Security</span>
-                      </span>
                     </button>
                     <button type="button" data-action="menu-go-settings" class="shavlo-s2-row ${state.activeNav === 'settings' ? 'is-active' : ''}">
                       <span class="flex items-center gap-3">
@@ -28995,47 +29245,48 @@ function renderConnectionsPage() {
         const totpOn = Boolean(_getTotpState().enabled);
 
         return `
-          <div class="w-full h-full flex flex-col bg-[#F4F5F7] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] overflow-hidden">
-            <header class="shrink-0 sticky top-0 z-20 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08]">
-              <button type="button" data-action="nav" data-nav="${escapeHtml(backNav)}" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition" aria-label="Back">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <div class="w-full h-full flex flex-col bg-gradient-to-b from-[#FFFFFF] to-[#F9FAFC] dark:from-[#000000] dark:to-[#000000] text-[#0B0D12] dark:text-[#FFFFFF] overflow-hidden">
+            <header class="shrink-0 sticky top-0 z-20 px-4 sm:px-5 pt-4 pb-3 flex items-center justify-between gap-2 bg-[#FFFFFF]/80 dark:bg-[#000000]/85 backdrop-blur-xl">
+              <button type="button" data-action="nav" data-nav="${escapeHtml(backNav)}" class="w-[34px] h-[34px] rounded-full bg-[#F4F6F9] dark:bg-[#16181C] text-[#111827] dark:text-[#FFFFFF] flex items-center justify-center hover:opacity-85 active:scale-[0.93] transition" aria-label="Back">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
-              <h1 class="title-display text-[17px] font-bold tracking-[-0.02em] truncate">Account</h1>
-              <div class="w-9 h-9 shrink-0"></div>
+              <h1 class="title-display text-[16.5px] font-bold tracking-[-0.02em] truncate">Account</h1>
+              <div class="w-[34px] h-[34px] shrink-0"></div>
             </header>
 
-            <main data-scroll-host="account" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 pb-12">
-              <div class="max-w-xl mx-auto space-y-5">
-                <section class="p-4 sm:p-5 rounded-3xl bg-[#FFFFFF] dark:bg-[#0B0B0D] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <main data-scroll-host="account" class="flex-1 flex flex-col overflow-y-auto overscroll-contain px-5 sm:px-6 pt-2.5 pb-7">
+              <div class="w-full max-w-xl mx-auto flex flex-col gap-[26px]">
+                <section class="p-[18px] rounded-[26px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_12px_32px_-18px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-none dark:border dark:border-white/[0.08] flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3.5 min-w-0">
-                    ${renderAvatar(myName, prof.avatarUrl || '', 'w-14 h-14 text-[18px] shrink-0')}
+                    ${renderAvatar(myName, prof.avatarUrl || '', 'w-[58px] h-[58px] text-[20px] shrink-0 ring-4 ring-[#F1F5F9] dark:ring-white/[0.06]')}
                     <div class="min-w-0">
-                      <div class="title-display text-[16.5px] font-bold tracking-[-0.02em] truncate">${escapeHtml(myName)}</div>
-                      <div class="text-[13px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${escapeHtml(myHandle)}${prof.upiId ? ' · ' + escapeHtml(prof.upiId) : ''}</div>
+                      <div class="title-display text-[17.5px] font-bold tracking-[-0.025em] truncate">${escapeHtml(myName)}</div>
+                      <div class="text-[12.5px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">${escapeHtml(myHandle)}${prof.upiId ? ' · ' + escapeHtml(prof.upiId) : ''}</div>
                     </div>
                   </div>
-                  <button type="button" data-action="nav" data-nav="you" class="px-4 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[12.5px] font-semibold text-[#000000] dark:text-[#FFFFFF] hover:opacity-85 active:scale-95 shrink-0 transition">Profile</button>
+                  <button type="button" data-action="nav" data-nav="you" class="px-4 py-2 rounded-full bg-[#F3F5F8] dark:bg-[#16181C] text-[12.5px] font-semibold text-[#111827] dark:text-[#FFFFFF] hover:opacity-85 active:scale-95 shrink-0 transition">Profile</button>
                 </section>
 
-                <section class="space-y-2">
-                  <div class="px-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#687684] dark:text-[#71767B]">Security</div>
-                  <button type="button" data-action="nav" data-nav="security" class="w-full p-4 sm:p-5 rounded-3xl bg-[#FFFFFF] dark:bg-[#0B0B0D] border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 text-left hover:bg-[#F9FAFB] dark:hover:bg-[#111216] active:scale-[0.99] transition">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <span class="w-10 h-10 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">
-                        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <section>
+                  <div class="px-1.5 mb-2 text-[11px] font-bold uppercase tracking-[0.07em] text-[#8E95A2] dark:text-[#71767B]">Security</div>
+                  <button type="button" data-action="nav" data-nav="security" class="w-full px-[18px] py-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_10px_28px_-18px_rgba(15,23,42,0.11)] dark:shadow-none dark:border dark:border-white/[0.08] flex items-center justify-between gap-3 text-left hover:shadow-[0_14px_34px_-18px_rgba(15,23,42,0.16)] active:scale-[0.99] transition">
+                    <div class="flex items-center gap-[13px] min-w-0">
+                      <span class="w-[42px] h-[42px] rounded-[15px] bg-gradient-to-br from-[#EEF2FF] to-[#F0FDF4] dark:from-[#16181C] dark:to-[#111A16] flex items-center justify-center text-[#0F172A] dark:text-[#FFFFFF] shrink-0">
+                        <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                       </span>
                       <div class="min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-[7px]">
                           <span class="title-display text-[15.5px] font-bold tracking-[-0.015em] truncate">Login &amp; Security</span>
-                          ${totpOn ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10.5px] font-bold">2FA On</span>' : ''}
+                          ${totpOn ? '<span class="inline-flex items-center gap-[5px] px-2 py-[3px] rounded-full bg-emerald-500/[0.12] text-[#059669] dark:text-emerald-400 text-[10.5px] font-bold shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>2FA On</span>' : ''}
                         </div>
-                        <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">Google 2FA, Passkey, Seed Phrase, App Lock &amp; Secret Vault</div>
+                        <div class="text-[12.5px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">Authenticator, Passkey, Seed &amp; Vault</div>
                       </div>
                     </div>
-                    <svg class="w-4 h-4 text-[#687684] dark:text-[#71767B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    <svg class="w-4 h-4 text-[#A1A9B8] dark:text-[#71767B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
                   </button>
                 </section>
               </div>
+              <div class="mt-auto text-center text-[11.5px] text-[#8E95A2] dark:text-[#555A64] pt-4 pb-1.5">End-to-end protected · shavlo</div>
             </main>
           </div>
         `;
@@ -29049,7 +29300,7 @@ function renderConnectionsPage() {
         }
         const activeVaultId = (state && state.vaultId) || '';
         const savedPk = (typeof getSavedShavloPasskey === 'function') ? getSavedShavloPasskey(activeVaultId) : null;
-        const backNav = (ui && ui._shelfOriginNav && ui._shelfOriginNav !== 'security') ? ui._shelfOriginNav : 'account';
+        const backNav = 'account';
         const seedOpen = Boolean(ui && ui.settingsSeedOpen);
         const vaultOpen = Boolean(ui && ui.secretVaultUnlocked);
         const confirmDel = Boolean(ui && ui.confirmDeleteAccount);
@@ -29058,191 +29309,190 @@ function renderConnectionsPage() {
         if (showTotpBox) {
           setTimeout(() => { if (typeof window._shavloTotpStartTick === 'function') window._shavloTotpStartTick(); }, 30);
         }
+        const hiddenCount = new Set([...Object.keys((state.security && state.security.secretChatIds) || {}), ...Object.keys((state.security && state.security.hiddenChatIds) || {})]).size;
 
         return `
-          <div class="w-full h-full flex flex-col bg-[#F4F5F7] dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] overflow-hidden">
-            <header class="shrink-0 sticky top-0 z-20 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 bg-[#FFFFFF]/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08]">
-              <button type="button" data-action="nav" data-nav="${escapeHtml(backNav)}" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-95 transition" aria-label="Back">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <div class="w-full h-full flex flex-col bg-[#F5F7FA] dark:bg-[#000000] text-[#0B0D12] dark:text-[#FFFFFF] overflow-hidden">
+            <header class="shrink-0 sticky top-0 z-20 px-4 sm:px-5 pt-4 pb-3 flex items-center justify-between gap-2 bg-[#FFFFFF]/80 dark:bg-[#000000]/85 backdrop-blur-xl">
+              <button type="button" data-action="nav" data-nav="${escapeHtml(backNav)}" class="w-[34px] h-[34px] rounded-full bg-[#FFFFFF] dark:bg-[#16181C] shadow-[0_4px_12px_rgba(15,23,42,0.06)] dark:shadow-none text-[#111827] dark:text-[#FFFFFF] flex items-center justify-center hover:opacity-85 active:scale-[0.93] transition" aria-label="Back">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
               </button>
-              <h1 class="title-display text-[17px] font-bold tracking-[-0.02em] truncate">Login &amp; Security</h1>
-              <div class="w-9 h-9 shrink-0"></div>
+              <h1 class="title-display text-[16.5px] font-bold tracking-[-0.02em] truncate">Login &amp; Security</h1>
+              <div class="w-[34px] h-[34px] shrink-0"></div>
             </header>
 
-            <main data-scroll-host="security" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 pb-12">
-              <div class="max-w-xl mx-auto space-y-5">
+            <main data-scroll-host="security" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pt-2.5 pb-12">
+              <div class="max-w-xl mx-auto flex flex-col gap-3">
 
-                <!-- Two-Factor Authentication (Split Ticket Minimal) -->
-                <section class="space-y-2">
-                  <div class="px-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#687684] dark:text-[#71767B]">Authenticator</div>
-                  <div class="rounded-[26px] bg-[#FFFFFF] dark:bg-[#0E0E11] border border-black/[0.08] dark:border-white/[0.10] overflow-hidden shadow-[0_6px_22px_-12px_rgba(0,0,0,0.08)]">
-                    ${showTotpBox ? `
-                      <div class="px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5">
-                        <div class="flex items-center justify-between gap-2 mb-2.5">
-                          <span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold tracking-wide uppercase ${totp.enabled ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#F2F3F5] dark:bg-[#17171C] text-[#687684] dark:text-[#8E929B]'}">${totp.enabled ? 'Live' : 'Setup'}</span>
-                          <div class="flex items-center gap-2">
-                            <span id="shavlo-totp-sec" class="text-[12px] font-extrabold tabular-nums text-[#687684] dark:text-[#8E929B]">30s</span>
-                            ${!totp.enabled ? `<button type="button" data-action="totp-enroll" class="px-2.5 py-1 rounded-full bg-[#F2F3F5] dark:bg-[#17171C] text-[11px] font-bold text-[#000000] dark:text-[#FFFFFF] hover:opacity-80 active:scale-95 transition">New Key</button>` : ''}
-                          </div>
-                        </div>
-                        <button type="button" onclick="const el=document.getElementById('shavlo-totp-live-code'); const raw=(el && el.dataset.rawCode) || ''; if(raw && navigator.clipboard){ navigator.clipboard.writeText(raw).catch(()=>{}); if(typeof showToast==='function') showToast('Code copied'); }" class="w-full text-left flex items-center justify-between gap-2 group active:opacity-75 transition">
-                          <div id="shavlo-totp-live-code" class="font-mono text-[32px] sm:text-[34px] font-black tracking-[-0.02em] leading-none tabular-nums text-[#000000] dark:text-[#FFFFFF]">---<span class="opacity-30 font-normal mx-1.5">·</span>---</div>
-                          <span class="text-[11px] font-bold text-[#687684] dark:text-[#8E929B] group-hover:text-[#000000] dark:group-hover:text-[#FFFFFF] transition">Copy</span>
-                        </button>
-                        <div class="h-[4px] rounded-full bg-[#EBEDF1] dark:bg-[#222229] overflow-hidden mt-3">
-                          <div id="shavlo-totp-bar" class="h-full rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] transition-[width] duration-500 ease-linear" style="width:100%"></div>
+                <!-- 1. Authenticator (Separate Soft Bento Card) -->
+                <section class="rounded-[24px] bg-[#FFFFFF] dark:bg-[#0E0E11] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] overflow-hidden">
+                  ${showTotpBox ? `
+                    <div class="px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5">
+                      <div class="flex items-center justify-between gap-2 mb-2.5">
+                        <span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold tracking-wide uppercase ${totp.enabled ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#F2F3F5] dark:bg-[#17171C] text-[#687684] dark:text-[#8E929B]'}">${totp.enabled ? 'Live' : 'Setup'}</span>
+                        <div class="flex items-center gap-2">
+                          <span id="shavlo-totp-sec" class="text-[12px] font-extrabold tabular-nums text-[#687684] dark:text-[#8E929B]">30s</span>
+                          ${!totp.enabled ? `<button type="button" data-action="totp-enroll" class="px-2.5 py-1 rounded-full bg-[#F2F3F5] dark:bg-[#17171C] text-[11px] font-bold text-[#000000] dark:text-[#FFFFFF] hover:opacity-80 active:scale-95 transition">New Key</button>` : ''}
                         </div>
                       </div>
-
-                      <div class="relative h-4 flex items-center" aria-hidden="true">
-                        <div class="w-full border-t-[1.5px] border-dashed border-black/[0.08] dark:border-white/[0.12]"></div>
-                        <span class="absolute -left-2 w-4 h-4 rounded-full bg-[#F4F5F7] dark:bg-[#000000] border border-black/[0.08] dark:border-white/[0.10]"></span>
-                        <span class="absolute -right-2 w-4 h-4 rounded-full bg-[#F4F5F7] dark:bg-[#000000] border border-black/[0.08] dark:border-white/[0.10]"></span>
+                      <button type="button" onclick="const el=document.getElementById('shavlo-totp-live-code'); const raw=(el && el.dataset.rawCode) || ''; if(raw && navigator.clipboard){ navigator.clipboard.writeText(raw).catch(()=>{}); if(typeof showToast==='function') showToast('Code copied'); }" class="w-full text-left flex items-center justify-between gap-2 group active:opacity-75 transition">
+                        <div id="shavlo-totp-live-code" class="font-mono text-[32px] sm:text-[34px] font-black tracking-[-0.02em] leading-none tabular-nums text-[#000000] dark:text-[#FFFFFF]">---<span class="opacity-30 font-normal mx-1.5">·</span>---</div>
+                        <span class="text-[11px] font-bold text-[#687684] dark:text-[#8E929B] group-hover:text-[#000000] dark:group-hover:text-[#FFFFFF] transition">Copy</span>
+                      </button>
+                      <div class="h-[4px] rounded-full bg-[#EBEDF1] dark:bg-[#222229] overflow-hidden mt-3">
+                        <div id="shavlo-totp-bar" class="h-full rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] transition-[width] duration-500 ease-linear" style="width:100%"></div>
                       </div>
-
-                      <div class="px-4 sm:px-5 pt-2 pb-4 sm:pb-5 space-y-3.5">
-                        ${!totp.enabled ? `
-                          <div class="flex items-center gap-3.5">
-                            ${(totp.otpauthUri && typeof generateUpiQrDataUrl === 'function') ? `<img src="${generateUpiQrDataUrl(totp.otpauthUri)}" alt="Authenticator QR" class="w-[82px] h-[82px] rounded-[14px] bg-white p-1.5 shrink-0 border border-black/[0.06] shadow-[0_4px_12px_rgba(0,0,0,0.05)]" />` : ''}
-                            <div class="min-w-0 flex-1">
-                              <div class="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#687684] dark:text-[#8E929B] mb-1">Setup Key</div>
-                              <code class="block text-[12px] font-mono font-extrabold break-all leading-[1.35] text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(totp.secretB32)}</code>
-                              <button type="button" data-action="totp-copy-secret" class="mt-2 px-3 py-1 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] text-[11px] font-bold text-[#000000] dark:text-[#FFFFFF] hover:opacity-80 active:scale-95 transition">Copy Key</button>
-                            </div>
-                          </div>
-
-                          <form id="shavlo-totp-verify-form" class="flex items-center gap-2" onsubmit="event.preventDefault(); const inp = document.getElementById('shavlo-totp-code-input'); if (inp) shavloTotpVerify(inp.value);">
-                            <input id="shavlo-totp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" oninput="const v=this.value.replace(/\D/g,''); if(v.length!==this.value.length) this.value=v; if(v.length===6) shavloTotpVerify(v);" class="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] border border-black/[0.08] dark:border-white/[0.10] text-[14px] font-extrabold tracking-[0.2em] tabular-nums outline-none focus:border-[#0A0A0C] dark:focus:border-[#FFFFFF] text-[#000000] dark:text-[#FFFFFF]" />
-                            <button type="submit" class="h-10 px-5 rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0A0A0C] text-[12.5px] font-bold shrink-0 active:scale-95 transition">Verify</button>
-                          </form>
-                          ${ui && ui.totpError ? `<div class="text-[12px] font-semibold text-rose-600 dark:text-rose-400 px-1">${escapeHtml(ui.totpError)}</div>` : ''}
-                        ` : `
-                          <button type="button" data-action="totp-disable" class="w-full h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[12.5px] font-bold hover:opacity-85 active:scale-95 transition">Turn Off</button>
-                        `}
-
-                        ${Array.isArray(totp.backupCodes) && totp.backupCodes.length ? `
-                          <div>
-                            <div class="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#687684] dark:text-[#8E929B] mb-2">Backup Codes</div>
-                            <div class="grid grid-cols-2 gap-1.5">
-                              ${totp.backupCodes.map(c => `<div class="px-2.5 py-1.5 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] font-mono text-[11px] font-bold text-center tabular-nums text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(c)}</div>`).join('')}
-                            </div>
-                          </div>
-                        ` : ''}
-                      </div>
-                    ` : `
-                      <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <span class="title-display text-[15px] font-bold tracking-[-0.015em] truncate">Google Authenticator</span>
-                          <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#F2F3F5] dark:bg-[#17171C] text-[#687684] dark:text-[#8E929B]">Off</span>
-                        </div>
-                        <button type="button" data-action="totp-enroll" class="px-4 py-1.5 rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0A0A0C] text-[12.5px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">Set Up</button>
-                      </div>
-                    `}
-                  </div>
-                </section>
-
-                <!-- Access & Keys -->
-                <section class="space-y-2">
-                  <div class="px-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#687684] dark:text-[#71767B]">Access &amp; Keys</div>
-                  <div class="rounded-3xl bg-[#FFFFFF] dark:bg-[#0B0B0D] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
-                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">
-                          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        </span>
-                        <div class="min-w-0">
-                          <div class="flex items-center gap-2">
-                            <span class="title-display text-[15px] font-bold tracking-[-0.015em] truncate">Passkey / Face ID</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${savedPk ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#F2F3F5] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'}">${savedPk ? 'Active' : 'Off'}</span>
-                          </div>
-                          <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${savedPk ? 'Sign in instantly with biometrics on this device' : 'Add fast biometric sign-in for this account'}</div>
-                        </div>
-                      </div>
-                      ${savedPk
-                        ? `<button type="button" data-action="remove-passkey" class="px-3.5 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[12.5px] font-semibold text-rose-600 dark:text-rose-400 hover:opacity-85 active:scale-95 shrink-0 transition">Remove</button>`
-                        : `<button type="button" data-action="enable-passkey" class="px-4 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[12.5px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">Enable</button>`
-                      }
                     </div>
 
-                    <div class="p-4 sm:p-5 space-y-3">
-                      <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3 min-w-0">
-                          <span class="w-9 h-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">
-                            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                          </span>
-                          <div class="min-w-0">
-                            <div class="title-display text-[15px] font-bold tracking-[-0.015em] leading-tight">Recovery Seed Phrase</div>
-                            <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">Your 8-word master login &amp; backup key</div>
-                          </div>
-                        </div>
-                        <button type="button" data-action="toggle-settings-seed" class="px-4 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[12.5px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">${seedOpen ? 'Hide' : 'Show'}</button>
-                      </div>
-                      ${words.length ? `
-                        <div style="${seedOpen ? '' : 'filter:blur(6px);user-select:none;pointer-events:none;'}" class="grid grid-cols-2 gap-2 transition-[filter] duration-200">
-                          ${words.map((w, idx) => `
-                            <div class="px-3 py-2 rounded-xl bg-[#F2F3F5] dark:bg-[#16181C] flex items-center gap-2 text-[13px] font-semibold">
-                              <span class="text-[10.5px] font-bold text-[#687684] dark:text-[#71767B] tabular-nums min-w-[14px]">${idx + 1}</span>
-                              <span class="truncate">${escapeHtml(w)}</span>
-                            </div>
-                          `).join('')}
-                        </div>
-                        <div class="flex justify-end">
-                          <button type="button" data-action="copy-settings-seed" class="px-3.5 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] text-[12px] font-bold hover:opacity-85 active:scale-95 transition">Copy Phrase</button>
-                        </div>
-                      ` : `<div class="rounded-2xl bg-[#F2F3F5] dark:bg-[#16181C] px-3.5 py-2.5 text-[12.5px] text-[#687684] dark:text-[#71767B]">Seed phrase is not cached in this session.</div>`}
+                    <div class="relative h-4 flex items-center" aria-hidden="true">
+                      <div class="w-full border-t-[1.5px] border-dashed border-black/[0.08] dark:border-white/[0.12]"></div>
+                      <span class="absolute -left-2 w-4 h-4 rounded-full bg-[#F5F7FA] dark:bg-[#000000]"></span>
+                      <span class="absolute -right-2 w-4 h-4 rounded-full bg-[#F5F7FA] dark:bg-[#000000]"></span>
                     </div>
 
-                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
+                    <div class="px-4 sm:px-5 pt-2 pb-4 sm:pb-5 space-y-3.5">
+                      ${!totp.enabled ? `
+                        <div class="flex items-center gap-3.5">
+                          ${(totp.otpauthUri && typeof generateUpiQrDataUrl === 'function') ? `<img src="${generateUpiQrDataUrl(totp.otpauthUri)}" alt="Authenticator QR" class="w-[82px] h-[82px] rounded-[14px] bg-white p-1.5 shrink-0 border border-black/[0.06] shadow-[0_4px_12px_rgba(0,0,0,0.05)]" />` : ''}
+                          <div class="min-w-0 flex-1">
+                            <div class="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#687684] dark:text-[#8E929B] mb-1">Setup Key</div>
+                            <code class="block text-[12px] font-mono font-extrabold break-all leading-[1.35] text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(totp.secretB32)}</code>
+                            <button type="button" data-action="totp-copy-secret" class="mt-2 px-3 py-1 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] text-[11px] font-bold text-[#000000] dark:text-[#FFFFFF] hover:opacity-80 active:scale-95 transition">Copy Key</button>
+                          </div>
+                        </div>
+
+                        <form id="shavlo-totp-verify-form" class="flex items-center gap-2" onsubmit="event.preventDefault(); const inp = document.getElementById('shavlo-totp-code-input'); if (inp) shavloTotpVerify(inp.value);">
+                          <input id="shavlo-totp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" oninput="const v=this.value.replace(/\D/g,''); if(v.length!==this.value.length) this.value=v; if(v.length===6) shavloTotpVerify(v);" class="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] border border-black/[0.08] dark:border-white/[0.10] text-[14px] font-extrabold tracking-[0.2em] tabular-nums outline-none focus:border-[#0A0A0C] dark:focus:border-[#FFFFFF] text-[#000000] dark:text-[#FFFFFF]" />
+                          <button type="submit" class="h-10 px-5 rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0A0A0C] text-[12.5px] font-bold shrink-0 active:scale-95 transition">Verify</button>
+                        </form>
+                        ${ui && ui.totpError ? `<div class="text-[12px] font-semibold text-rose-600 dark:text-rose-400 px-1">${escapeHtml(ui.totpError)}</div>` : ''}
+                      ` : `
+                        <button type="button" data-action="totp-disable" class="w-full h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[12.5px] font-bold hover:opacity-85 active:scale-95 transition">Turn Off</button>
+                      `}
+
+                      ${Array.isArray(totp.backupCodes) && totp.backupCodes.length ? `
+                        <div>
+                          <div class="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#687684] dark:text-[#8E929B] mb-2">Backup Codes</div>
+                          <div class="grid grid-cols-2 gap-1.5">
+                            ${totp.backupCodes.map(c => `<div class="px-2.5 py-1.5 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] font-mono text-[11px] font-bold text-center tabular-nums text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(c)}</div>`).join('')}
+                          </div>
+                        </div>
+                      ` : ''}
+                    </div>
+                  ` : `
+                    <div class="p-4 flex items-center justify-between gap-3">
                       <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">
+                        <span class="w-[38px] h-[38px] rounded-[13px] bg-gradient-to-br from-[#ECFDF5] to-[#F0FDF4] dark:from-[#111E18] dark:to-[#13221B] text-[#065F46] dark:text-emerald-400 flex items-center justify-center shrink-0">
                           <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         </span>
                         <div class="min-w-0">
-                          <div class="title-display text-[15px] font-bold tracking-[-0.015em] leading-tight">App Lock</div>
-                          <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">Require passcode or Face ID immediately</div>
+                          <div class="flex items-center gap-2">
+                            <span class="title-display text-[14.5px] font-bold tracking-[-0.015em] truncate">Authenticator</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#F1F3F6] dark:bg-[#17171C] text-[#6B7280] dark:text-[#8E929B]">Off</span>
+                          </div>
+                          <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">Google 2FA protection</div>
                         </div>
                       </div>
-                      <button type="button" data-action="trigger-app-lock" class="px-4 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] text-[12.5px] font-semibold hover:opacity-85 active:scale-95 shrink-0 transition">Lock Now</button>
+                      <button type="button" data-action="totp-enroll" class="px-3.5 py-2 rounded-full bg-[#0B0D12] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0B0D12] text-[12px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">Set Up</button>
                     </div>
+                  `}
+                </section>
 
-                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-center text-[#000000] dark:text-[#FFFFFF] shrink-0">${icon('lock', 'w-[18px] h-[18px]')}</span>
-                        <div class="min-w-0">
-                          <div class="title-display text-[15px] font-bold tracking-[-0.015em] leading-tight">Secret Vault</div>
-                          <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${(() => {
-                          const _hids = new Set([...Object.keys((state.security && state.security.secretChatIds) || {}), ...Object.keys((state.security && state.security.hiddenChatIds) || {})]);
-                          return _hids.size > 0 ? `${_hids.size} hidden profile${_hids.size === 1 ? '' : 's'} · Private media &amp; seed` : '4-digit passcode for hidden profiles &amp; seed';
-                        })()}</div>
-                        </div>
-                      </div>
-                      ${vaultOpen
-                        ? `<div class="flex items-center gap-2 shrink-0"><button type="button" data-action="open-secret-vault-window" class="px-3.5 py-1.5 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[12.5px] font-semibold transition">Open</button><button type="button" data-action="lock-secret-vault" class="px-3.5 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[12.5px] font-semibold text-[#687684] dark:text-[#71767B] transition">Lock</button></div>`
-                        : `<button type="button" data-action="open-secret-vault" class="px-4 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] text-[12.5px] font-semibold hover:opacity-85 active:scale-95 shrink-0 transition">Unlock</button>`
-                      }
+                <!-- 2 & 3. Passkey + App Lock (Bento Pair) -->
+                <section class="grid grid-cols-2 gap-2.5">
+                  <div class="p-3.5 sm:p-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] flex flex-col justify-between gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="w-[34px] h-[34px] rounded-[12px] bg-gradient-to-br from-[#EEF2FF] to-[#E0F2FE] dark:from-[#131929] dark:to-[#0F1E2B] text-[#1E3A8A] dark:text-sky-300 flex items-center justify-center shrink-0">
+                        <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${savedPk ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#F1F3F6] dark:bg-[#16181C] text-[#6B7280] dark:text-[#71767B]'}">${savedPk ? 'On' : 'Off'}</span>
                     </div>
+                    <div class="min-w-0">
+                      <div class="title-display text-[14px] font-bold tracking-[-0.015em] truncate">Passkey</div>
+                      <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">Face ID sign-in</div>
+                    </div>
+                    ${savedPk
+                      ? `<button type="button" data-action="remove-passkey" class="w-full py-2 rounded-full bg-[#FEF2F2] dark:bg-rose-950/40 text-[12px] font-bold text-rose-600 dark:text-rose-400 hover:opacity-85 active:scale-95 transition">Remove</button>`
+                      : `<button type="button" data-action="enable-passkey" class="w-full py-2 rounded-full bg-[#0B0D12] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0B0D12] text-[12px] font-bold hover:opacity-90 active:scale-95 transition">Enable</button>`
+                    }
+                  </div>
+
+                  <div class="p-3.5 sm:p-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] flex flex-col justify-between gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="w-[34px] h-[34px] rounded-[12px] bg-[#F3F5F8] dark:bg-[#16181C] text-[#111827] dark:text-[#FFFFFF] flex items-center justify-center shrink-0">
+                        <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                      </span>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="title-display text-[14px] font-bold tracking-[-0.015em] truncate">App Lock</div>
+                      <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">Require passcode</div>
+                    </div>
+                    <button type="button" data-action="trigger-app-lock" class="w-full py-2 rounded-full bg-[#F3F5F8] dark:bg-[#16181C] text-[#111827] dark:text-[#FFFFFF] text-[12px] font-semibold hover:opacity-85 active:scale-95 transition">Lock Now</button>
                   </div>
                 </section>
 
-                <!-- Session -->
-                <section class="space-y-2">
-                  <div class="px-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#687684] dark:text-[#71767B]">Session</div>
-                  <div class="rounded-3xl bg-[#FFFFFF] dark:bg-[#0B0B0D] border border-black/[0.06] dark:border-white/[0.08] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden">
-                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
+                <!-- 4. Recovery Seed Phrase (PIN-gated) -->
+                <section class="p-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="w-[38px] h-[38px] rounded-[13px] bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] dark:from-[#261E0B] dark:to-[#29200A] text-[#92400E] dark:text-amber-300 flex items-center justify-center shrink-0">
+                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                      </span>
                       <div class="min-w-0">
-                        <div class="title-display text-[15px] font-bold tracking-[-0.015em]">Sign Out</div>
-                        <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] mt-0.5">Lock this session and return to login</div>
+                        <div class="flex items-center gap-1.5">
+                          <span class="title-display text-[14.5px] font-bold tracking-[-0.015em] truncate">Recovery Seed Phrase</span>
+                        </div>
+                        <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">${seedOpen ? 'Tap Hide to blur again' : 'Requires App PIN to view'}</div>
                       </div>
-                      <button type="button" data-action="logout" class="px-4 py-2 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[#000000] dark:text-[#FFFFFF] text-[12.5px] font-semibold hover:opacity-85 active:scale-95 shrink-0 transition">Sign Out</button>
                     </div>
-                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
-                      <div class="min-w-0">
-                        <div class="title-display text-[15px] font-bold tracking-[-0.015em] text-rose-600 dark:text-rose-400">Delete Account</div>
-                        <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] mt-0.5">Permanently erase your profile, 2FA, passkeys &amp; vault</div>
-                      </div>
-                      <button type="button" data-action="delete-account" class="px-4 py-2 rounded-full ${confirmDel ? 'bg-rose-600 text-white' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300'} text-[12.5px] font-semibold active:scale-95 shrink-0 transition">${confirmDel ? 'Confirm Delete' : 'Delete'}</button>
+                    <button type="button" data-action="toggle-settings-seed" class="px-3.5 py-2 rounded-full bg-[#0B0D12] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0B0D12] text-[12px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">${seedOpen ? 'Hide' : 'Show'}</button>
+                  </div>
+                  ${words.length ? `
+                    <div style="${seedOpen ? '' : 'filter:blur(6px);user-select:none;pointer-events:none;'}" class="grid grid-cols-2 gap-1.5 transition-[filter] duration-200">
+                      ${words.map((w, idx) => `
+                        <div class="px-2.5 py-1.5 rounded-[10px] bg-[#F5F7FA] dark:bg-[#16181C] flex items-center gap-2 text-[12.5px] font-semibold">
+                          <span class="text-[10.5px] font-bold text-[#94A3B8] dark:text-[#71767B] tabular-nums min-w-[14px]">${idx + 1}</span>
+                          <span class="truncate">${escapeHtml(w)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                    <div class="flex justify-end">
+                      <button type="button" data-action="copy-settings-seed" class="px-3.5 py-1.5 rounded-full bg-[#F3F5F8] dark:bg-[#16181C] text-[#111827] dark:text-[#FFFFFF] text-[12px] font-semibold hover:opacity-85 active:scale-95 transition">Copy Phrase</button>
+                    </div>
+                  ` : `<div class="rounded-2xl bg-[#F5F7FA] dark:bg-[#16181C] px-3.5 py-2.5 text-[12.5px] text-[#6B7280] dark:text-[#71767B]">Seed phrase is not cached in this session.</div>`}
+                </section>
+
+                <!-- 5. Secret Vault (Separate Card) -->
+                <section class="p-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-[38px] h-[38px] rounded-[13px] bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] dark:from-[#1E1633] dark:to-[#1B142C] text-[#5B21B6] dark:text-violet-300 flex items-center justify-center shrink-0">${icon('lock', 'w-[18px] h-[18px]')}</span>
+                    <div class="min-w-0">
+                      <div class="title-display text-[14.5px] font-bold tracking-[-0.015em] leading-tight">Secret Vault</div>
+                      <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] truncate mt-0.5">${hiddenCount > 0 ? `${hiddenCount} hidden profile${hiddenCount === 1 ? '' : 's'} · Private media` : '4-digit passcode for hidden vault'}</div>
                     </div>
                   </div>
+                  ${vaultOpen
+                    ? `<div class="flex items-center gap-1.5 shrink-0"><button type="button" data-action="open-secret-vault-window" class="px-3.5 py-2 rounded-full bg-[#0B0D12] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0B0D12] text-[12px] font-bold transition">Open</button><button type="button" data-action="lock-secret-vault" class="px-3 py-2 rounded-full bg-[#F3F5F8] dark:bg-[#16181C] text-[12px] font-semibold text-[#6B7280] dark:text-[#71767B] transition">Lock</button></div>`
+                    : `<button type="button" data-action="open-secret-vault" class="px-3.5 py-2 rounded-full bg-[#F3F5F8] dark:bg-[#16181C] text-[#111827] dark:text-[#FFFFFF] text-[12px] font-semibold hover:opacity-85 active:scale-95 shrink-0 transition">Unlock</button>`
+                  }
+                </section>
+
+                <!-- 6. Sign Out (Separate Card) -->
+                <section class="p-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="title-display text-[14.5px] font-bold tracking-[-0.015em]">Sign Out</div>
+                    <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] mt-0.5">Lock session &amp; return to login</div>
+                  </div>
+                  <button type="button" data-action="logout" class="px-3.5 py-2 rounded-full bg-[#FEF2F2] dark:bg-rose-950/40 text-[#DC2626] dark:text-rose-300 text-[12px] font-semibold hover:opacity-85 active:scale-95 shrink-0 transition">Sign Out</button>
+                </section>
+
+                <!-- 7. Delete Account (Separate Card) -->
+                <section class="p-4 rounded-[24px] bg-[#FFFFFF] dark:bg-[#0B0B0D] shadow-[0_8px_22px_-18px_rgba(15,23,42,0.13)] dark:shadow-none dark:border dark:border-white/[0.08] flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="title-display text-[14.5px] font-bold tracking-[-0.015em] text-rose-600 dark:text-rose-400">Delete Account</div>
+                    <div class="text-[12px] text-[#6B7280] dark:text-[#71767B] mt-0.5">Permanently erase profile, 2FA &amp; vault</div>
+                  </div>
+                  <button type="button" data-action="delete-account" class="px-3.5 py-2 rounded-full ${confirmDel ? 'bg-rose-600 text-white' : 'bg-[#FEF2F2] dark:bg-rose-950/40 text-rose-600 dark:text-rose-300'} text-[12px] font-semibold active:scale-95 shrink-0 transition">${confirmDel ? 'Confirm Delete' : 'Delete'}</button>
                 </section>
               </div>
             </main>
@@ -30299,7 +30549,23 @@ function renderConnectionsPage() {
           return;
         }
         if (action === 'nav') {
-          if (ui._returnToShelfNav && btn.closest && !btn.closest('#mobile-dock-nav') && !btn.closest('#mobile-dock-root')) {
+          const _targetNav = btn.dataset.nav || '';
+          const _isBackBtn = btn.getAttribute('aria-label') === 'Back' || btn.dataset.shelfBack === '1';
+          if (ui._returnToShelfNav && _targetNav === 'security') {
+            state.activeNav = 'security';
+            saveUiNavState();
+            persistCurrentVault();
+            render();
+            return;
+          }
+          if (ui._returnToShelfNav && _isBackBtn && state.activeNav === 'security') {
+            state.activeNav = 'account';
+            saveUiNavState();
+            persistCurrentVault();
+            render();
+            return;
+          }
+          if (ui._returnToShelfNav && _isBackBtn && btn.closest && !btn.closest('#mobile-dock-nav') && !btn.closest('#mobile-dock-root')) {
             ui._returnToShelfNav = false;
             state.activeNav = ui._shelfOriginNav || 'calls';
             ui._shelfOriginNav = null;
@@ -30310,7 +30576,7 @@ function renderConnectionsPage() {
             renderModal();
             return;
           }
-          ui._returnToShelfNav = false;
+          if (_targetNav !== 'security') ui._returnToShelfNav = false;
           if (typeof window._setDockShrunk === 'function') window._setDockShrunk(false);
           if (suppressNextDockClick) { suppressNextDockClick = false; return; }
           const _ord = ['calls', 'updates', 'groups', 'messages', 'rooms', 'you'];
@@ -32823,11 +33089,25 @@ function renderConnectionsPage() {
           render();
         } else if (action === 'toggle-settings-seed') {
           clearInterval(window._settingsSeedTimer);
-          ui.settingsSeedOpen = !ui.settingsSeedOpen;
-          if (!patchActiveTabContainerInPlace()) render();
-                } else if (action === 'copy-settings-seed') {
-          const words = (state && state.userProfile && Array.isArray(state.userProfile.seedWords)) ? state.userProfile.seedWords : [];
-          if (words.length) copyText(words.join(' '), 'Seed phrase copied');
+          if (ui.settingsSeedOpen) {
+            ui.settingsSeedOpen = false;
+            if (!patchActiveTabContainerInPlace()) render();
+          } else {
+            ui.seedPinError = '';
+            ui.pendingSeedAction = 'show';
+            ui.modal = 'seedPin';
+            renderModal();
+          }
+        } else if (action === 'copy-settings-seed') {
+          if (ui.settingsSeedOpen) {
+            const words = (state && state.userProfile && Array.isArray(state.userProfile.seedWords)) ? state.userProfile.seedWords : [];
+            if (words.length) copyText(words.join(' '), 'Seed phrase copied');
+          } else {
+            ui.seedPinError = '';
+            ui.pendingSeedAction = 'copy';
+            ui.modal = 'seedPin';
+            renderModal();
+          }
         } else if (action === 'open-secret-vault') {
           ui.pendingUnlockChatId = null;
           ui.secretPinError = '';
@@ -35283,6 +35563,29 @@ function renderConnectionsPage() {
               setErr('Could not verify phrase key');
             }
           })();
+        } else if (e.target.id === 'seed-pin-form') {
+          e.preventDefault();
+          ensureSecurityDefaults();
+          const pin = String(new FormData(e.target).get('pin') || '').replace(/\D/g, '');
+          if (pin.length === 4 && verifyPinHash(pin, state.security.masterPinHash)) {
+            const act = ui.pendingSeedAction || 'show';
+            ui.pendingSeedAction = null;
+            ui.seedPinError = '';
+            ui.modal = null;
+            ui.settingsSeedOpen = true;
+            triggerHaptic(14);
+            renderModal();
+            if (!patchActiveTabContainerInPlace()) render();
+            if (act === 'copy') {
+              const words = (state && state.userProfile && Array.isArray(state.userProfile.seedWords)) ? state.userProfile.seedWords : [];
+              if (words.length) copyText(words.join(' '), 'Seed phrase copied');
+            } else {
+              showToast('Seed phrase unlocked');
+            }
+          } else {
+            ui.seedPinError = 'Incorrect 4-digit App PIN';
+            renderModal();
+          }
         } else if (e.target.id === 'unlock-pin-form') {
           e.preventDefault();
           ensureSecurityDefaults();
