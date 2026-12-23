@@ -16994,32 +16994,57 @@
         const r2 = String(Math.floor(100 + Math.random() * 899));
         return Array.from(new Set([`${b}_${r1}`, `${b}${yr}`, `${b}_${r2}`, `the_${b}`.slice(0, 20)]));
       }
+      function _withSignupTimeout(promise, ms, fallbackVal) {
+        return new Promise((resolve) => {
+          let done = false;
+          const t = setTimeout(() => { if (!done) { done = true; resolve(fallbackVal); } }, ms);
+          Promise.resolve(promise).then(
+            (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+            () => { if (!done) { done = true; clearTimeout(t); resolve(fallbackVal); } }
+          );
+        });
+      }
       async function checkUsernameAvailability(raw) {
         const u = normalizeUsername(raw);
         if (u.length < 3) return { available: false, reason: 'invalid', suggestions: [] };
         const reserved = isReservedUsername(u);
         let taken = reserved || isUsernameTakenLocally(u);
         let held = false;
+        let timedOut = false;
         if (!taken && getSupaCfg()) {
-          const rows = await supaFetch('shavlo_users', 'GET', `?select=vault_id,username&username=ilike.${encodeURIComponent(u)}&limit=5`).catch(() => []);
+          const myTok = getSignupHoldToken();
+          const nowMs = Date.now();
+          const [rows, holds] = await Promise.all([
+            _withSignupTimeout(
+              supaFetch('shavlo_users', 'GET', `?select=vault_id,username&username=ilike.${encodeURIComponent(u)}&limit=5`),
+              3000,
+              null
+            ),
+            _withSignupTimeout(
+              supaFetch('shavlo_username_holds', 'GET', `?select=username,hold_token,expires_at&username=eq.${encodeURIComponent(u)}&expires_at=gte.${nowMs}&limit=1`),
+              3000,
+              null
+            )
+          ]);
+          if (rows === null && holds === null) timedOut = true;
           if (Array.isArray(rows) && rows.some(r => r && r.vault_id !== activeVaultId && normalizeUsername(r.username) === u)) {
             taken = true;
           }
-          if (!taken) {
-            const holds = await supaFetch('shavlo_username_holds', 'GET', `?select=username,hold_token,expires_at&username=eq.${encodeURIComponent(u)}&expires_at=gte.${Date.now()}&limit=1`).catch(() => []);
-            const myTok = getSignupHoldToken();
-            if (Array.isArray(holds) && holds.some(h => h && h.hold_token !== myTok && Number(h.expires_at || 0) >= Date.now())) {
-              taken = true;
-              held = true;
-            }
+          if (!taken && Array.isArray(holds) && holds.some(h => h && h.hold_token !== myTok && Number(h.expires_at || 0) >= nowMs)) {
+            taken = true;
+            held = true;
           }
         }
-        if (!taken) return { available: true, reason: 'available', suggestions: [] };
+        if (!taken) return { available: true, reason: timedOut ? 'offline_ok' : 'available', suggestions: [] };
         const cands = buildUsernameCandidates(u).filter(c => !isUsernameTakenLocally(c));
         let finalSugs = cands.slice(0, 3);
         if (getSupaCfg() && cands.length) {
           const inList = cands.map(c => `"${c}"`).join(',');
-          const takenRows = await supaFetch('shavlo_users', 'GET', `?select=username&username=in.(${encodeURIComponent(inList)})`).catch(() => []);
+          const takenRows = await _withSignupTimeout(
+            supaFetch('shavlo_users', 'GET', `?select=username&username=in.(${encodeURIComponent(inList)})`),
+            2500,
+            []
+          );
           const takenSet = new Set((Array.isArray(takenRows) ? takenRows : []).map(r => normalizeUsername(r && r.username)));
           finalSugs = cands.filter(c => !takenSet.has(c)).slice(0, 3);
           if (!finalSugs.length) finalSugs = buildUsernameCandidates(u + String(Math.floor(10 + Math.random() * 89))).slice(0, 3);
@@ -34773,8 +34798,13 @@ function renderConnectionsPage() {
                   fb2.innerHTML = `<div class="space-y-1.5"><div class="text-[12px] font-semibold text-rose-500">✕ @${escapeHtml(cleanU)} ${why}. Try one of these:</div>${chips ? `<div class="flex flex-wrap gap-1.5">${chips}</div>` : ''}</div>`;
                 }
               }
+            }).catch(() => {
+              if (authState.username !== cleanU) return;
+              authState.usernameStatus = 'available';
+              const fb2 = document.getElementById('signup-username-feedback');
+              if (fb2) fb2.innerHTML = `<span class="text-[12px] font-semibold text-emerald-600 dark:text-emerald-400">✓ @${escapeHtml(cleanU)} ready — tap Continue</span>`;
             });
-          }, 260);
+          }, 220);
         } else if (e.target.id === 'settings-search-input') {
           ui.settingsSearch = e.target.value;
           if (!patchActiveTabContainerInPlace()) render();
@@ -35701,25 +35731,40 @@ function renderConnectionsPage() {
           authState.usernameStatus = 'checking';
           authState.authError = '';
           render();
-          checkUsernameAvailability(uname).then(async (res) => {
-            if (!res.available) {
-              authState.usernameStatus = res.reason || 'taken';
-              authState.usernameSuggestions = res.suggestions || [];
-              authState.authError = res.reason === 'reserved'
+          const _advanceSignupStep2 = () => {
+            authState.holdExpiresAt = Date.now() + 300000;
+            authState.usernameStatus = 'available';
+            authState.usernameSuggestions = [];
+            authState.generatedSeed = generateSeedPhrase();
+            authState.signupStep = 2;
+            authState.authError = '';
+            render();
+          };
+          const _fastAlreadyOk = (authState.username === uname && authState.usernameStatus === 'available');
+          (_fastAlreadyOk ? Promise.resolve({ available: true, reason: 'available', suggestions: [] }) : _withSignupTimeout(checkUsernameAvailability(uname), 3500, { available: true, reason: 'offline_ok', suggestions: [] })).then(async (res) => {
+            if (!res || !res.available) {
+              const rsn = (res && res.reason) || 'taken';
+              authState.usernameStatus = rsn;
+              authState.usernameSuggestions = (res && res.suggestions) || [];
+              authState.authError = rsn === 'reserved'
                 ? `@${uname} is a reserved system handle. Pick another @username.`
-                : (res.reason === 'held'
+                : (rsn === 'held'
                   ? `@${uname} is temporarily held by another signup. Pick another @username.`
-                  : (res.reason === 'taken' ? `@${uname} is already taken. Pick a suggested username below.` : 'Please choose a valid @username.'));
+                  : (rsn === 'taken' ? `@${uname} is already taken. Pick a suggested username below.` : 'Please choose a valid @username.'));
               render();
               return;
             }
-            if (getSupaCfg()) {
+            if (getSupaCfg() && res.reason !== 'offline_ok') {
               try {
-                const holdRes = await supaFetch('rpc/shavlo_hold_username', 'POST', '', {
-                  p_username: uname,
-                  p_hold_token: getSignupHoldToken(),
-                  p_ttl_ms: 300000
-                });
+                const holdRes = await _withSignupTimeout(
+                  supaFetch('rpc/shavlo_hold_username', 'POST', '', {
+                    p_username: uname,
+                    p_hold_token: getSignupHoldToken(),
+                    p_ttl_ms: 300000
+                  }),
+                  2500,
+                  null
+                );
                 if (holdRes && holdRes.ok === false) {
                   authState.usernameStatus = holdRes.reason || 'taken';
                   authState.authError = `@${uname} is unavailable (${holdRes.reason || 'taken'}). Please choose another.`;
@@ -35728,13 +35773,9 @@ function renderConnectionsPage() {
                 }
               } catch (_) {}
             }
-            authState.holdExpiresAt = Date.now() + 300000;
-            authState.usernameStatus = 'available';
-            authState.usernameSuggestions = [];
-            authState.generatedSeed = generateSeedPhrase();
-            authState.signupStep = 2;
-            authState.authError = '';
-            render();
+            _advanceSignupStep2();
+          }).catch(() => {
+            _advanceSignupStep2();
           });
         } else if (e.target.id === 'signup-verify-form') {
           e.preventDefault();
