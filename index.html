@@ -447,7 +447,6 @@
       backdrop-filter: blur(12px) saturate(150%);
       -webkit-backdrop-filter: blur(12px) saturate(150%);
     }
-    #social-top-header,
     .shavlo-social-misty-header {
       background: linear-gradient(to bottom, rgba(255, 255, 255, 0.36) 24%, rgba(255, 255, 255, 0.10) 56%, rgba(255, 255, 255, 0) 100%);
       backdrop-filter: blur(14px) saturate(190%);
@@ -456,11 +455,48 @@
       -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
       padding-bottom: 2px;
     }
-    .dark #social-top-header,
     .dark .shavlo-social-misty-header {
       background: linear-gradient(to bottom, rgba(0, 0, 0, 0.38) 24%, rgba(0, 0, 0, 0.10) 56%, rgba(0, 0, 0, 0) 100%);
       backdrop-filter: blur(14px) saturate(190%);
       -webkit-backdrop-filter: blur(14px) saturate(190%);
+    }
+    /* Sample B: Static frosted velvet mist veil (never stripped on scroll = zero flicker) */
+    #social-top-mist {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(max(0.95rem, env(safe-area-inset-top)) + 44px);
+      z-index: 19;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.32) 48%, rgba(255, 255, 255, 0) 100%);
+      backdrop-filter: blur(10px) saturate(145%);
+      -webkit-backdrop-filter: blur(10px) saturate(145%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.45) 70%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, rgba(0, 0, 0, 0.45) 70%, transparent 100%);
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+    }
+    .dark #social-top-mist {
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.32) 48%, rgba(0, 0, 0, 0) 100%);
+    }
+    /* Moving header row ONLY (no backdrop-filter or mask-image = 60fps, zero hang) */
+    #social-top-header {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      mask-image: none !important;
+      -webkit-mask-image: none !important;
+      transform: translate3d(0, 0, 0);
+      transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    body.dock-shrunk #social-top-header {
+      transform: translate3d(0, -26px, 0);
+      opacity: 0;
+      pointer-events: none;
     }
     body.dock-shrunk [data-social-tabs-hide] {
       max-height: 0 !important;
@@ -1245,8 +1281,7 @@
     body.shavlo-is-scrolling .backdrop-blur-xl,
     body.shavlo-is-scrolling .backdrop-blur-2xl,
     body.shavlo-is-scrolling .shavlo-misty-top,
-    body.shavlo-is-scrolling .shavlo-misty-bottom,
-    body.shavlo-is-scrolling #social-top-header {
+    body.shavlo-is-scrolling .shavlo-misty-bottom {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
     }
@@ -1783,7 +1818,7 @@
         if (cached) return cached;
         const fbCls = `${sizeCls} rounded-full shavlo-liquid-avatar flex items-center justify-center shrink-0`;
         const out = cleanUrl
-          ? `<img src="${cleanUrl}" data-av-src="${cleanUrl}" alt="" decoding="sync" fetchpriority="high" loading="eager" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onload="window._shavloAvOk && window._shavloAvOk(this)" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} block aspect-square rounded-full object-cover shrink-0 shavlo-liquid-avatar" />`
+          ? `<img src="${cleanUrl}" data-av-src="${cleanUrl}" alt="" decoding="async" fetchpriority="high" loading="eager" draggable="false" data-in="${escapeHtml(initial)}" data-fb="${escapeHtml(fbCls)}" onload="window._shavloAvOk && window._shavloAvOk(this)" onerror="window._shavloAvErr && window._shavloAvErr(this)" class="${sizeCls} block aspect-square rounded-full object-cover shrink-0 shavlo-liquid-avatar" />`
           : `<span class="${fbCls}">${_NOIR_MONOLITH_SVG}</span>`;
         if (_avatarHtmlCache.size > 300) _avatarHtmlCache.clear();
         _avatarHtmlCache.set(key, out);
@@ -3408,7 +3443,18 @@
               curList.replaceChildren(frag);
               curEl.scrollTop = top;
               if (typeof initFeedInlineVideoObserver === 'function' && !ui.scrollReelsOpen) {
-                requestAnimationFrame(() => { try { initFeedInlineVideoObserver(); } catch (_) {} });
+                requestAnimationFrame(() => {
+                  try {
+                    initFeedInlineVideoObserver();
+                    curList.querySelectorAll('video[data-feed-inline-video]').forEach(v => {
+                      const srcAttr = v.getAttribute('src') || '';
+                      if (srcAttr && v.readyState === 0 && v.networkState === 0) {
+                        v.preload = 'auto';
+                        try { v.load(); } catch (_) {}
+                      }
+                    });
+                  } catch (_) {}
+                });
               }
             }
             return true;
@@ -3481,7 +3527,7 @@
           container.querySelectorAll('img[data-av-src], img[src]').forEach(im => {
             const s = im.getAttribute('data-av-src') || im.getAttribute('src');
             const cached = s ? cacheMap.get(s) : null;
-            if (cached && im.parentNode && !im.complete) {
+            if (cached && im.parentNode && im !== cached) {
               try {
                 const clone = cached.cloneNode(false);
                 clone.className = im.className;
@@ -3519,9 +3565,17 @@
             });
             const curAv = listEl.querySelector(`[data-chat-av-wrap="${cid}"]`);
             const nextAv = nextList.querySelector(`[data-chat-av-wrap="${cid}"]`);
-            if (curAv && nextAv && (curAv.getAttribute('data-av-url') !== nextAv.getAttribute('data-av-url') || !curAv.firstElementChild)) {
-              curAv.setAttribute('data-av-url', nextAv.getAttribute('data-av-url') || '');
-              curAv.innerHTML = nextAv.innerHTML;
+            if (curAv && nextAv) {
+              const curUrl = (curAv.getAttribute('data-av-url') || '').trim();
+              const nextUrl = (nextAv.getAttribute('data-av-url') || '').trim();
+              const curImg = curAv.querySelector('img');
+              const needsAvSwap = (curUrl !== nextUrl) || !curAv.firstElementChild || (Boolean(nextUrl) && !curImg);
+              if (needsAvSwap) {
+                const avImgs = _snapshotLoadedImgs(curAv);
+                curAv.setAttribute('data-av-url', nextUrl);
+                curAv.innerHTML = nextAv.innerHTML;
+                _restoreLoadedImgs(curAv, avImgs);
+              }
             }
             const isRing = !!(ui.ringPingChats && ui.ringPingChats[cid] > Date.now());
             patchChatRowRingInPlace(cid, isRing);
@@ -3563,7 +3617,7 @@
       }
       function safeBackgroundRender() {
         clearTimeout(window._shavloBgRenderTimer);
-        window._shavloBgRenderTimer = setTimeout(_runSafeBackgroundRenderNow, 160);
+        window._shavloBgRenderTimer = setTimeout(_runSafeBackgroundRenderNow, 260);
       }
 
       // -1. Real User Monitoring (TTFB, LCP, Crashes, Network Type), Stateless JWT Check & Read-Through Cache
@@ -4200,16 +4254,18 @@
       function toCloudinaryOptimizedUrl(secureUrl, isMediaTransformable) {
         const u = String(secureUrl || '');
         if (!u || !isMediaTransformable) return u;
+        if (u.includes('/video/upload/')) return u.replace('/video/upload/f_auto,q_auto/', '/video/upload/');
         if (u.includes('/upload/f_auto,q_auto/')) return u;
-        return u.replace(/\/(image|video)\/upload\//, '/$1/upload/f_auto,q_auto/');
+        return u.replace(/\/image\/upload\//, '/image/upload/f_auto,q_auto/');
       }
       function uploadBlobToCloudinary(blob, safeFolder, onProgress, skipFolder) {
         return new Promise((resolve, reject) => {
           if (!CLOUDINARY_CFG || !CLOUDINARY_CFG.cloudName || !CLOUDINARY_CFG.uploadPreset) {
             return reject(new Error('Cloudinary not configured'));
           }
-          const isVid = Boolean(blob && blob.type && blob.type.startsWith('video/'));
-          const isImg = Boolean(blob && blob.type && blob.type.startsWith('image/'));
+          const _bName = String((blob && blob.name) || '').toLowerCase();
+          const isVid = Boolean((blob && blob.type && blob.type.startsWith('video/')) || /\.(mp4|mov|m4v|webm|3gp|3gpp)$/.test(_bName));
+          const isImg = Boolean((blob && blob.type && blob.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|heic|heif)$/.test(_bName));
           const rType = isVid ? 'video' : (isImg ? 'image' : 'auto');
           const fd = new FormData();
           fd.append('file', blob);
@@ -4282,6 +4338,9 @@
           if (!blob) return typeof dataUrlOrFile === 'string' ? dataUrlOrFile : '';
           const safeFolder = String(folder || 'chat').replace(/[^a-z0-9_-]/gi, '');
           let uploadMime = (blob.type || 'application/octet-stream').toLowerCase();
+          if ((!uploadMime || uploadMime === 'application/octet-stream') && ['mp4', 'mov', 'm4v', '3gp', '3gpp', 'webm'].includes(ext)) {
+            uploadMime = ext === 'webm' ? 'video/webm' : 'video/mp4';
+          }
           if (uploadMime === 'video/quicktime' || uploadMime === 'video/x-m4v' || uploadMime === 'video/3gpp' || (uploadMime.startsWith('video/') && uploadMime !== 'video/mp4' && uploadMime !== 'video/webm')) {
             uploadMime = 'video/mp4';
             ext = 'mp4';
@@ -5763,8 +5822,8 @@
             });
             const tailReels = fastFirst ? existingReels.filter(r => r && r.id && !mapped.some(m => m.id === r.id) && !localPending.some(lp => lp.id === r.id)) : [];
             const nextReels = [...localPending, ...mapped, ...tailReels];
-            const prevFp = existingReels.map(p => p ? `${p.id}:${p.likes||0}:${p.likedByMe?1:0}:${Array.isArray(p.comments)?p.comments.length:0}:${p.caption||''}` : '').join('|');
-            const nextFp = nextReels.map(p => p ? `${p.id}:${p.likes||0}:${p.likedByMe?1:0}:${Array.isArray(p.comments)?p.comments.length:0}:${p.caption||''}` : '').join('|');
+            const prevFp = existingReels.map(p => p ? `${p.id}:${p.likes||0}:${p.likedByMe?1:0}:${Array.isArray(p.comments)?p.comments.length:0}:${p.caption||''}:${p.videoUrl||''}:${p._uploading?1:0}:${p.photoUrl||''}:${Array.isArray(p.photoUrls)?p.photoUrls.length:0}` : '').join('|');
+            const nextFp = nextReels.map(p => p ? `${p.id}:${p.likes||0}:${p.likedByMe?1:0}:${Array.isArray(p.comments)?p.comments.length:0}:${p.caption||''}:${p.videoUrl||''}:${p._uploading?1:0}:${p.photoUrl||''}:${Array.isArray(p.photoUrls)?p.photoUrls.length:0}` : '').join('|');
             net.reels = nextReels;
             saveNetwork(net, 'social_sync_db');
             if (prevFp !== nextFp && state && state.activeNav === 'calls' && !ui.modal) {
@@ -6567,60 +6626,63 @@
                   if (change && change.new && change.new.vault_id) {
                     const u = change.new;
                     const net = getNetwork();
-                    net.directory[u.vault_id] = {
+                    const prevDir = net.directory[u.vault_id] || null;
+                    const nextDir = {
                       vaultId: u.vault_id,
-                      friendCode: u.friend_code,
-                      name: u.name,
-                      upiId: u.upi_id || '',
-                      username: u.username ? normalizeUsername(u.username) : ((net.directory[u.vault_id] && net.directory[u.vault_id].username) || ''),
-                  avatarText: u.avatar_text || getInitial(u.name),
-                      avatarUrl: u.avatar_url || ((net.directory[u.vault_id] && net.directory[u.vault_id].avatarUrl) || ''),
-                      coverUrl: u.cover_url !== undefined ? (u.cover_url || '') : ((net.directory[u.vault_id] && net.directory[u.vault_id].coverUrl) || ''),
-                      bio: u.bio !== undefined ? (u.bio || '') : ((net.directory[u.vault_id] && net.directory[u.vault_id].bio) || ''),
-              pubKey: u.pub_key || null,
+                      friendCode: u.friend_code || (prevDir && prevDir.friendCode) || '',
+                      name: u.name || (prevDir && prevDir.name) || '',
+                      upiId: u.upi_id || (prevDir && prevDir.upiId) || '',
+                      username: u.username ? normalizeUsername(u.username) : ((prevDir && prevDir.username) || ''),
+                      avatarText: u.avatar_text || getInitial(u.name || (prevDir && prevDir.name) || ''),
+                      avatarUrl: u.avatar_url || ((prevDir && prevDir.avatarUrl) || ''),
+                      coverUrl: u.cover_url !== undefined ? (u.cover_url || '') : ((prevDir && prevDir.coverUrl) || ''),
+                      bio: u.bio !== undefined ? (u.bio || '') : ((prevDir && prevDir.bio) || ''),
+                      pubKey: u.pub_key || (prevDir && prevDir.pubKey) || null,
                       lastSeen: u.updated_at || Date.now()
                     };
-                    let netChanged = false;
+                    net.directory[u.vault_id] = nextDir;
+                    const visualChanged = !prevDir ||
+                      prevDir.name !== nextDir.name ||
+                      prevDir.avatarUrl !== nextDir.avatarUrl ||
+                      prevDir.avatarText !== nextDir.avatarText ||
+                      prevDir.username !== nextDir.username ||
+                      prevDir.coverUrl !== nextDir.coverUrl ||
+                      prevDir.bio !== nextDir.bio ||
+                      prevDir.upiId !== nextDir.upiId ||
+                      prevDir.friendCode !== nextDir.friendCode;
+                    // Ignore silent heartbeat/last_seen pings so avatars & chats never flicker
+                    if (!visualChanged) return;
                     (Array.isArray(net.reels) ? net.reels : []).forEach(r => {
                       if (r && r.authorId === u.vault_id) {
-                        if (u.name) { r.authorName = u.name; r.avatarText = getInitial(u.name); }
-                        if (u.avatar_url !== undefined) r.avatarUrl = u.avatar_url || '';
-                        netChanged = true;
+                        if (nextDir.name) { r.authorName = nextDir.name; r.avatarText = nextDir.avatarText; }
+                        r.avatarUrl = nextDir.avatarUrl || '';
                       }
                     });
                     (Array.isArray(net.chats) ? net.chats : []).forEach(c => {
                       if (c && c.peerVaultId === u.vault_id) {
-                        if (u.name) c.name = u.name;
-                        if (u.avatar_url !== undefined) c.avatarUrl = u.avatar_url || '';
-                        netChanged = true;
+                        if (nextDir.name) c.name = nextDir.name;
+                        c.avatarUrl = nextDir.avatarUrl || '';
                       }
                     });
-                    if (netChanged) saveNetwork(net, 'user_rt_sync');
-                    if (u.vault_id === activeVaultId && Number(u.updated_at || 0) > Number(state.userProfile.avatarUpdatedAt || 0) + 1500) {
-                      if (u.avatar_url) state.userProfile.avatarUrl = u.avatar_url;
-                      if (u.cover_url !== undefined) state.userProfile.coverUrl = u.cover_url || '';
-                      if (u.bio !== undefined) state.userProfile.bio = u.bio || '';
-                      if (u.name && u.name.trim()) state.userProfile.name = u.name.trim();
-                      state.userProfile.avatarUpdatedAt = Number(u.updated_at || Date.now());
-                      persistCurrentVault();
+                    if (u.vault_id === activeVaultId && state && state.userProfile) {
+                      let ownChg = false;
+                      if (nextDir.name && nextDir.name !== 'Member' && state.userProfile.name !== nextDir.name) { state.userProfile.name = nextDir.name; ownChg = true; }
+                      if (nextDir.avatarUrl && state.userProfile.avatarUrl !== nextDir.avatarUrl) { state.userProfile.avatarUrl = nextDir.avatarUrl; ownChg = true; }
+                      if (u.cover_url !== undefined && state.userProfile.coverUrl !== nextDir.coverUrl) { state.userProfile.coverUrl = nextDir.coverUrl; ownChg = true; }
+                      if (u.bio !== undefined && state.userProfile.bio !== nextDir.bio) { state.userProfile.bio = nextDir.bio; ownChg = true; }
+                      if (nextDir.upiId && state.userProfile.upiId !== nextDir.upiId) { state.userProfile.upiId = nextDir.upiId; ownChg = true; }
+                      if (ownChg) {
+                        state.userProfile.avatarUpdatedAt = Number(u.updated_at || Date.now());
+                        persistCurrentVault();
+                      }
                     }
                     if (ui.modal === 'scannedUserProfile' && ui.scannedProfile && ui.scannedProfile.vaultId === u.vault_id) {
-                      ui.scannedProfile = net.directory[u.vault_id];
+                      ui.scannedProfile = nextDir;
                       renderModal();
                     } else if ((ui.modal === 'igProfile' || ui.modal === 'profileDrawer') && u.vault_id === activeVaultId) {
                       renderModal();
                     } else if (ui.modal === 'followList' && typeof openFollowListModal === 'function') {
                       openFollowListModal(ui.followListTargetId, ui.followListTab, true);
-                    }
-                    if (state && (state.activeNav === 'calls' || state.activeNav === 'messages') && !ui.modal) {
-                      if (!patchActiveTabContainerInPlace()) render();
-                    }
-                    if (u.vault_id === activeVaultId && state && state.userProfile) {
-                      let ownChg = false;
-                      if (u.name && u.name !== 'Member' && state.userProfile.name !== u.name) { state.userProfile.name = u.name; ownChg = true; }
-                      if (u.avatar_url && state.userProfile.avatarUrl !== u.avatar_url) { state.userProfile.avatarUrl = u.avatar_url; ownChg = true; }
-                      if (u.upi_id && state.userProfile.upiId !== u.upi_id) { state.userProfile.upiId = u.upi_id; ownChg = true; }
-                      if (ownChg) persistCurrentVault();
                     }
                     saveNetwork(net, 'realtime_user');
                     syncFromNetwork();
@@ -6801,7 +6863,7 @@
                     });
                     const idx = net.reels.findIndex(r => r && r.id === mapped.id);
                     const prevLocal = idx >= 0 ? net.reels[idx] : null;
-                    if (prevLocal && prevLocal.videoUrl && prevLocal.videoUrl.startsWith('blob:') && !mapped.videoUrl) {
+                    if (prevLocal && prevLocal.videoUrl && !mapped.videoUrl) {
                       mapped.videoUrl = prevLocal.videoUrl;
                     }
                     mapped.isReel = Boolean(mapped.isReel || row.is_reel || (mapped.videoUrl && !mapped.photoUrl));
@@ -7056,12 +7118,17 @@
                     const net = getNetwork();
                     net.readReceipts = net.readReceipts || {};
                     net.readReceipts[rr.room_id] = net.readReceipts[rr.room_id] || {};
-                    net.readReceipts[rr.room_id][rr.user_id] = Number(rr.last_read_at || 0);
                     net.deliveredReceipts = net.deliveredReceipts || {};
                     net.deliveredReceipts[rr.room_id] = net.deliveredReceipts[rr.room_id] || {};
-                    net.deliveredReceipts[rr.room_id][rr.user_id] = Math.max(net.deliveredReceipts[rr.room_id][rr.user_id] || 0, Number(rr.last_delivered_at || 0), Number(rr.last_read_at || 0));
+                    const prevRead = Number(net.readReceipts[rr.room_id][rr.user_id] || 0);
+                    const nextRead = Math.max(prevRead, Number(rr.last_read_at || 0));
+                    const prevDeliv = Number(net.deliveredReceipts[rr.room_id][rr.user_id] || 0);
+                    const nextDeliv = Math.max(prevDeliv, Number(rr.last_delivered_at || 0), nextRead);
+                    if (nextRead === prevRead && nextDeliv === prevDeliv) return;
+                    net.readReceipts[rr.room_id][rr.user_id] = nextRead;
+                    net.deliveredReceipts[rr.room_id][rr.user_id] = nextDeliv;
                     saveNetwork(net, 'realtime_rr');
-                    syncFromNetwork();
+                    safeBackgroundRender();
                     return;
                   }
                 } catch (_) {}
@@ -7766,8 +7833,14 @@
                   const exIdx = net.reels.findIndex(r => r && r.id === payload.id);
                   if (exIdx >= 0) {
                     const prev = net.reels[exIdx];
-                    if (prev.videoUrl === payload.videoUrl && prev.caption === payload.caption) return;
-                    net.reels[exIdx] = Object.assign({}, prev, payload);
+                    const merged = Object.assign({}, prev, payload);
+                    if (prev && prev.videoUrl && !payload.videoUrl) {
+                      merged.videoUrl = prev.videoUrl;
+                    }
+                    merged.showInFeed = true;
+                    merged.isReel = Boolean(merged.isReel || (merged.videoUrl && !merged.photoUrl));
+                    if (prev.videoUrl === merged.videoUrl && prev.caption === merged.caption && Boolean(prev._uploading) === Boolean(merged._uploading)) return;
+                    net.reels[exIdx] = merged;
                     saveNetwork(net, 'social_fast_rt');
                     if (ui.modal === 'scannedUserProfile' || ui.modal === 'igProfile' || ui.modal === 'socialExplore') renderModal();
                     else if (state && state.activeNav === 'calls' && !ui.modal) { if (!patchActiveTabContainerInPlace()) render(); }
@@ -9086,7 +9159,7 @@
               memberIds: g.memberIds,
               members: memberNames,
               verified: false,
-              pinned: isChatPinned({ id: roomId }),
+              pinned: isChatPinned({ id: g.id }),
               muted: false,
               disappearing: false,
               unread: 0,
@@ -15124,7 +15197,17 @@
 
       // Mobile Floating Liquid Glass Pill Dock (iOS 26 style)
       function isDockHidden() {
-        return Boolean(ui && ui.worldChatOpen) || Boolean(state && (state.activeNav === 'library' || state.activeNav === 'saved' || state.activeNav === 'settings' || state.activeNav === 'account' || state.activeNav === 'security' || state.activeNav === 'connections' || (state.activeNav === 'messages' && state.mobileView === 'chat')));
+        if (Boolean(ui && ui.worldChatOpen)) return true;
+        if (!state) return false;
+        if (state.activeNav === 'library' || state.activeNav === 'saved' || state.activeNav === 'settings' || state.activeNav === 'account' || state.activeNav === 'security' || state.activeNav === 'connections') return true;
+        if (state.activeNav === 'messages' && state.mobileView === 'chat') {
+          const _acm = document.getElementById('active-chat-main');
+          const _cs = document.getElementById('chats-scroll');
+          const _listVisible = Boolean(_cs && _cs.closest('section') && !_cs.closest('section').classList.contains('hidden'));
+          if (_listVisible && (!_acm || _acm.classList.contains('hidden'))) return false;
+          return true;
+        }
+        return false;
       }
       // Apple Safari-style Live Finger-Tracked Lower Shelf Scrub (Sample 4)
       (function initDockScrollShrink() {
@@ -15780,12 +15863,69 @@
       }
 
       const DEMO_MEDIA_FALLBACK = {};
-      window.shavloMediaFallback = function() {};
-      window.fastVideoUrl = function(u) {
-        const s = String(u || '').trim();
+      window.shavloMediaFallback = function(el) {
+        if (!el || el.tagName !== 'VIDEO') return false;
+        const raw = String(el.getAttribute('src') || el.currentSrc || el.src || '').trim();
+        if (!raw) return false;
+        const step = Number(el.dataset.retryStep || '0');
+        let next = '';
+        if (step < 1 && raw.includes('#')) {
+          next = raw.split('#')[0];
+          el.dataset.retryStep = '1';
+        } else if (step < 2 && /\/video\/upload\/[^/]*[,_][^/]*\//.test(raw)) {
+          next = raw.split('#')[0].replace(/\/video\/upload\/(?:[^/]+\/)*(?=v\d+\/)/, '/video/upload/');
+          if (next === raw.split('#')[0]) {
+            next = raw.split('#')[0].replace('/video/upload/f_auto,q_auto/', '/video/upload/');
+          }
+          el.dataset.retryStep = '2';
+        }
+        if (next && next !== raw) {
+          el.src = next;
+          el.preload = 'auto';
+          try { el.load(); } catch (_) {}
+          if (el.dataset.wantPlay === '1' || el.hasAttribute('autoplay')) {
+            el.muted = true;
+            el.defaultMuted = true;
+            try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+          }
+          return true;
+        }
+        if (typeof window._hideVidLoader === 'function') window._hideVidLoader(el);
+        const parent = el.parentElement;
+        if (parent && !parent.querySelector('[data-vid-err]')) {
+          const badge = document.createElement('button');
+          badge.type = 'button';
+          badge.setAttribute('data-vid-err', '1');
+          badge.className = 'absolute inset-0 z-10 flex items-center justify-center bg-black/55 text-white text-[12.5px] font-semibold gap-1.5 cursor-pointer';
+          badge.innerHTML = '<span>Tap to retry video</span>';
+          badge.onclick = function(ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            badge.remove();
+            const loader = parent.querySelector('[data-vid-loader]');
+            if (loader) loader.style.display = '';
+            delete el.dataset.retryStep;
+            const retryUrl = String(el.getAttribute('src') || el.src || '').split('#')[0];
+            if (retryUrl) {
+              const clean = retryUrl.replace('/video/upload/f_auto,q_auto/', '/video/upload/');
+              el.src = clean;
+              try { el.load(); } catch (_) {}
+              el.muted = true;
+              try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+            }
+          };
+          parent.appendChild(badge);
+        }
+        return false;
+      };
+      window.fastVideoUrl = function(u, forThumb) {
+        let s = String(u || '').trim();
         if (!s) return '';
+        if (s.includes('/video/upload/f_auto,q_auto/')) {
+          s = s.replace('/video/upload/f_auto,q_auto/', '/video/upload/');
+        }
         if (s.startsWith('blob:') || s.startsWith('data:') || s.includes('#')) return s;
-        return /^https?:/i.test(s) ? (s + '#t=0.001') : s;
+        return (forThumb && /^https?:/i.test(s)) ? (s + '#t=0.001') : s;
       };
       window._hideVidLoader = function(v) {
         if (!v) return;
@@ -16586,6 +16726,7 @@
               </section>
               <!-- RIGHT PANE: Home (shavlo Social Feed) -->
               <div class="w-1/2 relative flex-1 flex flex-col h-full min-h-0 bg-white dark:bg-[#000000] overflow-hidden">
+            <div id="social-top-mist" aria-hidden="true"></div>
             <header id="social-top-header" style="padding-top:max(0.95rem, env(safe-area-inset-top));" class="absolute top-0 inset-x-0 z-20">
               <div class="relative w-full max-w-2xl mx-auto px-4 sm:px-6 pb-2 flex items-center justify-between gap-3">
                 <h1 id="social-brand-title" data-action="open-modal" data-modal="profileDrawer" title="Open Menu" class="title-display origin-left text-[24px] font-extrabold tracking-[-0.03em] text-[#000000] dark:text-white cursor-pointer select-none active:scale-95 transition">shavlo</h1>
@@ -16719,7 +16860,7 @@
                   const seenSocialMap = (state && state.seenSocialIds && typeof state.seenSocialIds === 'object') ? state.seenSocialIds : {};
                   const isSeen = Boolean(seenSocialMap[r.id] || r.seenByMe || (Array.isArray(r.seenBy) && r.seenBy.includes(activeVaultId)));
                   return `
-                    <article data-post-id="${escapeHtml(r.id)}" data-has-media="${hasMedia ? '1' : '0'}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${isSeen?1:0}:${r.editedAt||0}:${r.caption||''}:${r.poll&&r.poll.votes?Object.entries(r.poll.votes).map(x=>x.join('=')).join(','):''}:${comments.map(c=>Array.isArray(c.likedBy)?c.likedBy.length:0).join(',')}`)}" ondblclick="window._shavloDblLike && window._shavloDblLike(this, event)" class="relative social-post-card px-2.5 sm:px-4 py-3.5">
+                    <article data-post-id="${escapeHtml(r.id)}" data-has-media="${hasMedia ? '1' : '0'}" data-post-fp="${escapeHtml(`${r.likes||0}:${r.likedByMe?1:0}:${r.reposts||0}:${r.repostedByMe?1:0}:${r.views||0}:${comments.length}:${isSaved?1:0}:${isReplyOpen?1:0}:${isSeen?1:0}:${r.editedAt||0}:${r.caption||''}:${r.videoUrl||''}:${r._uploading?1:0}:${r.photoUrl||''}:${Array.isArray(r.photoUrls)?r.photoUrls.length:0}:${r.poll&&r.poll.votes?Object.entries(r.poll.votes).map(x=>x.join('=')).join(','):''}:${comments.map(c=>Array.isArray(c.likedBy)?c.likedBy.length:0).join(',')}`)}" ondblclick="window._shavloDblLike && window._shavloDblLike(this, event)" class="relative social-post-card px-2.5 sm:px-4 py-3.5">
                       ${r.repostedFromAuthor ? `<div class="flex items-center gap-1.5 text-[12px] font-bold text-[#687684] dark:text-[#71767B] mb-1.5"><svg class="w-3.5 h-3.5 text-[#00BA7C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg><span>Reposted from ${escapeHtml(r.repostedFromAuthor)}</span></div>` : ''}
                       <div class="flex items-stretch gap-2.5">
                         <div class="w-[46px] flex flex-col items-center shrink-0">
@@ -16834,7 +16975,7 @@
                         ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                         ${r.videoUrl ? `
                           <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="mt-2 shavlo-video-frame relative rounded-[18px] overflow-hidden border border-black/[0.06] dark:border-white/[0.09] bg-black shadow-[0_8px_24px_-8px_rgba(0,0,0,0.22)] cursor-pointer group min-h-[200px]">
-                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 12 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || r.authorId === activeVaultId) ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay`} muted defaultMuted loop playsinline webkit-playsinline style="transform:translateZ(0); backface-visibility:hidden; will-change:transform;" onloadedmetadata="window._hideVidLoader(this);if(this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onloadeddata="window._hideVidLoader(this);" oncanplay="window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="window._hideVidLoader(this);" ontimeupdate="window._hideVidLoader(this);" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);window._hideVidLoader(this);" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
+                            <video data-feed-inline-video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 12 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || r.authorId === activeVaultId || (Date.now() - Number(r.createdAt || 0) < 900000)) ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay`} muted defaultMuted loop playsinline webkit-playsinline style="transform:translateZ(0); backface-visibility:hidden; will-change:transform;" onloadedmetadata="window._hideVidLoader(this);if(this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onloadeddata="window._hideVidLoader(this);" oncanplay="window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="window._hideVidLoader(this);" ontimeupdate="window._hideVidLoader(this);" onerror="if(window.shavloMediaFallback&&window.shavloMediaFallback(this))return;window._hideVidLoader(this);" class="w-full h-auto max-h-[520px] min-h-[220px] object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-transparent">
                               <span class="w-7 h-7 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -17344,11 +17485,11 @@
                             const imgSrc = safeImgUrl(r.photoUrl || (Array.isArray(r.photoUrls) && r.photoUrls[0]) || '');
                             const hasMulti = Array.isArray(r.photoUrls) && r.photoUrls.length > 1;
                             const isVid = Boolean(r.videoUrl);
-                            const vidSrc = isVid ? (escapeHtml(r.videoUrl) + (String(r.videoUrl).includes('#') ? '' : '#t=0.001')) : '';
+                            const vidSrc = isVid ? escapeHtml(fastVideoUrl(r.videoUrl, true)) : '';
                             return `
                               <div ${isVid ? `data-action="open-video-feed" data-id="${escapeHtml(r.id)}"` : (imgSrc ? `data-action="view-media" data-kind="photo" data-url="${escapeHtml(imgSrc)}"` : `data-action="open-video-feed" data-id="${escapeHtml(r.id)}"`)} class="relative ${tileAspect} rounded-[26px] sm:rounded-[28px] bg-[#F2F3F5] dark:bg-[#141519] border-0 ring-0 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.50)] overflow-hidden cursor-pointer group active:scale-[0.97] transition-all duration-200">
                                 ${isVid ? `
-                                  <video src="${vidSrc}" muted playsinline webkit-playsinline preload="metadata" disableRemotePlayback disablePictureInPicture class="w-full h-full object-cover bg-black pointer-events-none group-hover:scale-[1.03] transition-transform duration-300"></video>
+                                  <video src="${vidSrc}" muted playsinline webkit-playsinline preload="metadata" disableRemotePlayback disablePictureInPicture onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" class="w-full h-full object-cover bg-black pointer-events-none group-hover:scale-[1.03] transition-transform duration-300"></video>
                                   <span class="pointer-events-none absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center shadow-sm">
                                     <svg class="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                                   </span>
@@ -17389,7 +17530,7 @@
                           </div>
                           ${r.caption ? `<p class="mt-0.5 text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                           ${safeImgUrl(r.photoUrl) ? `<img src="${escapeHtml(safeImgUrl(r.photoUrl))}" alt="" data-action="view-media" data-kind="photo" data-url="${escapeHtml(safeImgUrl(r.photoUrl))}" class="mt-2 rounded-2xl w-full max-h-72 object-cover cursor-pointer border border-black/[0.08] dark:border-white/[0.12]" />` : ''}
-                          ${r.videoUrl ? `<div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black cursor-pointer"><video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}${String(r.videoUrl).includes('#') ? '' : '#t=0.001'}" autoplay preload="auto" muted loop playsinline webkit-playsinline class="w-full h-auto max-h-72 object-cover bg-black block pointer-events-none"></video><span class="pointer-events-none absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] flex items-center justify-center">▶</span></div>` : ''}
+                          ${r.videoUrl ? `<div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="mt-2 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black cursor-pointer"><video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(fastVideoUrl(r.videoUrl))}" autoplay preload="auto" muted defaultMuted loop playsinline webkit-playsinline onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" class="w-full h-auto max-h-72 object-cover bg-black block pointer-events-none"></video><span class="pointer-events-none absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] flex items-center justify-center">▶</span></div>` : ''}
                         </div>
                       </div>
                     </article>
@@ -18808,7 +18949,8 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 return list.map((m, idx) => {
                   const prev = idx > 0 ? list[idx - 1] : null;
                   const gapCls = (prev && prev.sender !== m.sender) ? 'mt-2.5' : '';
-                  const bHtml = renderBubble(chat, m);
+                  let bHtml = '';
+                  try { bHtml = renderBubble(chat, m); } catch (_) { bHtml = ''; }
                   return gapCls ? bHtml.replace('class="group relative', `class="${gapCls} group relative`) : bHtml;
                 }).join('') + (!ui.inChatSearchQuery ? renderInstagramSeenRow(chat, list) : '');
               })()}
@@ -19454,17 +19596,18 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             </div>
           `;
         } else if (msg.type === 'split') {
-          const paid = msg.participants.filter(p => p.paid).length;
+          const _splitParts = Array.isArray(msg.participants) ? msg.participants : [];
+          const paid = _splitParts.filter(p => p && p.paid).length;
           body = `
             <div class="w-60 sm:w-68 space-y-2">
               <div class="flex justify-between text-[11px] font-semibold uppercase tracking-wider opacity-75">
                 <span>Split Bill</span>
-                <span>${paid}/${msg.participants.length} paid</span>
+                <span>${paid}/${_splitParts.length} paid</span>
               </div>
               <div class="font-semibold text-[15px]">${escapeHtml(msg.title)}</div>
               <div class="text-[12.5px] opacity-80">Total ${formatRupees(msg.total)}${msg.splitMode && msg.splitMode !== 'equal' ? ` • ${msg.splitMode === 'percent' ? '% split' : 'Custom split'}` : ` • ${formatRupees(msg.perPerson)} each`}</div>
               <div class="space-y-1.5 pt-1">
-                ${msg.participants.map((p, idx) => {
+                ${_splitParts.map((p, idx) => {
                   const share = Number(p.amount || msg.perPerson || 0);
                   return `
                   <div class="flex items-center justify-between text-[12.5px] px-2.5 py-1.5 rounded-2xl ${isMe ? 'bg-black/[0.04] dark:bg-white/10' : 'bg-surface dark:bg-zinc-800'}">
@@ -19476,13 +19619,15 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
             </div>
           `;
         } else if (msg.type === 'poll') {
-          const totalVotes = msg.options.reduce((s, o) => s + o.votes.length, 0);
+          const _pollOpts = Array.isArray(msg.options) ? msg.options : [];
+          const totalVotes = _pollOpts.reduce((s, o) => s + (Array.isArray(o && o.votes) ? o.votes.length : 0), 0);
           body = `
             <div class="w-60 sm:w-68 space-y-2">
               <div class="font-semibold text-[14.5px]">${escapeHtml(msg.question)}</div>
-              ${msg.options.map(opt => {
-                const voted = opt.votes.includes('You');
-                const pct = totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0;
+              ${_pollOpts.map(opt => {
+                const _ov = Array.isArray(opt && opt.votes) ? opt.votes : [];
+                const voted = _ov.includes('You');
+                const pct = totalVotes > 0 ? Math.round((_ov.length / totalVotes) * 100) : 0;
                 return `
                   <button data-action="vote-poll" data-msgid="${msg.id}" data-optid="${opt.id}" class="w-full text-left relative overflow-hidden rounded-2xl border ${voted ? 'border-brand-500' : 'border-zinc-200 dark:border-zinc-700'} px-3 py-2 text-[13px]">
                     <div class="absolute inset-y-0 left-0 bg-brand-500/15" style="width:${pct}%"></div>
@@ -19571,7 +19716,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           body = `
             <div class="w-60 max-w-full space-y-1.5">
               <div class="text-[11px] font-semibold uppercase tracking-wider opacity-75">Store Order • ${msg.paid ? 'Paid' : 'Pending'}</div>
-              ${msg.items.map(it => `<div class="flex justify-between gap-3 text-[13px]"><span class="min-w-0">${it.qty} × ${escapeHtml(it.name)}</span><span class="shrink-0">${formatRupees(it.qty * it.price)}</span></div>`).join('')}
+              ${(Array.isArray(msg.items) ? msg.items : []).map(it => `<div class="flex justify-between gap-3 text-[13px]"><span class="min-w-0">${Number(it && it.qty || 0)} × ${escapeHtml((it && it.name) || 'Item')}</span><span class="shrink-0">${formatRupees(Number(it && it.qty || 0) * Number(it && it.price || 0))}</span></div>`).join('')}
               <div class="pt-1.5 border-t border-current/15 flex justify-between font-bold text-[14px]"><span>Total</span><span>${formatRupees(msg.total)}</span></div>
               ${!msg.paid ? `<button data-action="pay-order" data-msgid="${msg.id}" class="mt-2 w-full py-2 rounded-full bg-white text-ink text-[12.5px] font-semibold">Pay ${formatRupees(msg.total)}</button>` : ''}
             </div>
@@ -20082,7 +20227,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                           ${r.caption ? `<p class="text-[15px] font-normal leading-[20px] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] whitespace-pre-wrap break-words">${formatSocialCaption(r.caption)}</p>` : ''}
                           ${r.videoUrl ? `
                             <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" class="shavlo-video-frame relative rounded-xl overflow-hidden bg-black cursor-pointer">
-                              <video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(r.videoUrl)}${String(r.videoUrl).includes('#') ? '' : '#t=0.001'}" preload="metadata" muted loop playsinline webkit-playsinline class="w-full h-44 object-cover bg-black block pointer-events-none"></video>
+                              <video controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture src="${escapeHtml(fastVideoUrl(r.videoUrl, true))}" preload="metadata" muted defaultMuted loop playsinline webkit-playsinline onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" class="w-full h-44 object-cover bg-black block pointer-events-none"></video>
                               <span class="pointer-events-none absolute top-2 right-2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md text-white text-[10px] flex items-center justify-center">▶</span>
                             </div>
                           ` : r.photoUrl ? `
@@ -20947,6 +21092,9 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
 
       function playVideoWithAudioPref(v) {
         if (!v) return;
+        v.playsInline = true;
+        v.setAttribute('playsinline', '');
+        v.setAttribute('webkit-playsinline', '');
         const wantMuted = Boolean(window._shavloReelsMuted);
         v.muted = wantMuted;
         if (!wantMuted) {
@@ -20956,9 +21104,12 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
         const p = v.play();
         if (p && typeof p.catch === 'function') {
           p.catch(() => {
+            v.defaultMuted = true;
             v.muted = true;
+            v.setAttribute('muted', '');
             window._shavloReelsMuted = true;
-            v.play().catch(() => {});
+            const p2 = v.play();
+            if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
             if (typeof syncStTopMuteBtn === 'function') syncStTopMuteBtn();
           });
         }
@@ -21085,7 +21236,7 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 return `
                   <section data-st-slide="${sIdx}" data-post-id="${escapeHtml(r.id)}" class="relative w-full h-full snap-start snap-always bg-[#000000] flex flex-col overflow-hidden">
                     <div data-vid-stage data-action="scroll-stage-tap" data-id="${escapeHtml(r.id)}" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;" oncontextmenu="return false;" ontouchstart="onVidStagePressStart(this, event)" ontouchmove="onVidStagePressMove(this, event)" ontouchend="onVidStagePressEnd(this, event)" ontouchcancel="onVidStagePressEnd(this)" onmousedown="onVidStagePressStart(this, event)" onmouseup="onVidStagePressEnd(this)" onmouseleave="onVidStagePressEnd(this)" class="relative flex-1 min-h-0 w-full bg-[#000000] overflow-hidden cursor-pointer select-none">
-                      <video data-st-video ${useAutoLoad ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : (sIdx === 1 ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto"` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="metadata"`)} muted defaultMuted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translateZ(0); backface-visibility:hidden;" onloadedmetadata="const l=this.nextElementSibling;if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);const l=this.nextElementSibling;if(l)l.style.display='none';" onloadeddata="const l=this.nextElementSibling;if(l)l.style.display='none';" oncanplay="const l=this.nextElementSibling;if(l)l.style.display='none';" onplaying="const l=this.nextElementSibling;if(l)l.style.display='none';" ontimeupdate="const bar=this._stBar||(this._stBar=this.parentElement&&this.parentElement.nextElementSibling&&this.parentElement.nextElementSibling.querySelector('[data-st-bar]')); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
+                      <video data-st-video ${useAutoLoad ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : (sIdx === 1 ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto"` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="metadata"`)} muted defaultMuted loop playsinline webkit-playsinline disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; display:block; border:0; outline:none; transform:translateZ(0); backface-visibility:hidden;" onloadedmetadata="const l=this.nextElementSibling;if(l)l.style.display='none';" onerror="if(window.shavloMediaFallback&&window.shavloMediaFallback(this))return;const l=this.nextElementSibling;if(l)l.style.display='none';" onloadeddata="const l=this.nextElementSibling;if(l)l.style.display='none';" oncanplay="const l=this.nextElementSibling;if(l)l.style.display='none';" onplaying="const l=this.nextElementSibling;if(l)l.style.display='none';" ontimeupdate="const bar=this._stBar||(this._stBar=this.parentElement&&this.parentElement.nextElementSibling&&this.parentElement.nextElementSibling.querySelector('[data-st-bar]')); if(bar && this.duration){ bar.style.transform='scaleX('+(this.currentTime/this.duration)+')'; }" class="pointer-events-none"></video>
                       <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <span class="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin"></span>
                       </div>
@@ -21357,13 +21508,21 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
           ui.scrollJumpReelId = '';
           const targetSlide = slides.find(sl => (sl.getAttribute('data-post-id') || '') === jumpId);
           if (targetSlide) {
-            const prevBeh = scroller.style.scrollBehavior;
-            scroller.style.scrollBehavior = 'auto';
-            scroller.scrollTop = targetSlide.offsetTop;
-            scroller.style.scrollBehavior = prevBeh || '';
+            const snapToTarget = () => {
+              const prevBeh = scroller.style.scrollBehavior;
+              scroller.style.scrollBehavior = 'auto';
+              scroller.scrollTop = targetSlide.offsetTop;
+              scroller.style.scrollBehavior = prevBeh || '';
+            };
+            snapToTarget();
+            requestAnimationFrame(snapToTarget);
             const tv = targetSlide.querySelector('video');
             if (tv) {
               hydrateLazyVideo(tv, true);
+              tv.playsInline = true;
+              tv.setAttribute('playsinline', '');
+              tv.setAttribute('webkit-playsinline', '');
+              tv.dataset.wantPlay = '1';
               if (ui._videoStartTime > 0.15) {
                 const seekAt = ui._videoStartTime;
                 ui._videoStartTime = 0;
@@ -21374,6 +21533,15 @@ ${chat.isPeer && activeMessages.length >= 25 && !roomHasNoMoreOlder[chat.id] ? `
                 ui._videoStartTime = 0;
               }
               playVideoWithAudioPref(tv);
+              if (tv.readyState < 1) {
+                tv.addEventListener('canplay', () => {
+                  if (tv.dataset.wantPlay === '1' && tv.paused) {
+                    tv.muted = true;
+                    tv.defaultMuted = true;
+                    tv.play().catch(() => {});
+                  }
+                }, { once: true });
+              }
             }
           } else {
             ui._videoStartTime = 0;
@@ -24544,66 +24712,78 @@ function renderConnectionsPage() {
           const hasContent = Boolean((draft.caption || '').trim() || photosArr.length > 0 || draft.videoUrl);
           root.innerHTML = `
             <div style="font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;" class="fixed inset-0 z-50 bg-white dark:bg-[#000000] text-[#000000] dark:text-[#FFFFFF] flex flex-col overflow-hidden">
-              <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 px-4 sm:px-6 pb-2.5 flex items-center justify-between">
-                <button type="button" data-action="cancel-social-composer" class="text-[16px] font-normal text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 transition">Cancel</button>
-                <button type="submit" form="social-post-form" class="h-8 px-4 rounded-full bg-[#3F89F6] text-white text-[14.5px] font-bold ${hasContent ? 'opacity-100' : 'opacity-65'} active:scale-95 transition">${draft.isReelOnly ? 'Post Reel' : 'Post'}</button>
+              <header style="padding-top:max(0.85rem, env(safe-area-inset-top));" class="shrink-0 px-4 sm:px-6 pb-3 border-b border-black/[0.07] dark:border-white/[0.09] flex items-center justify-between gap-3">
+                <button type="button" data-action="cancel-social-composer" style="width:auto;height:auto;border-radius:0;background:transparent;box-shadow:none;padding:4px 2px;" class="shrink-0 text-[15.5px] font-medium text-[#000000] dark:text-[#FFFFFF] hover:opacity-70 transition whitespace-nowrap">Cancel</button>
+                <span class="text-[15.5px] font-extrabold tracking-[-0.02em] text-[#000000] dark:text-[#FFFFFF] truncate">${draft.isReelOnly ? 'New reel' : 'New post'}</span>
+                <button type="submit" form="social-post-form" class="shrink-0 h-8 px-4 rounded-full ${hasContent ? 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]' : 'bg-[#D9DADC] dark:bg-white/[0.16] text-white/90 dark:text-white/60'} text-[13.5px] font-bold active:scale-95 transition">${draft.isReelOnly ? 'Post Reel' : 'Post'}</button>
               </header>
 
               <form id="social-post-form" class="flex-1 min-h-0 flex flex-col">
-                <div class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 pt-2">
-                  <div class="w-full max-w-2xl mx-auto flex items-start gap-3">
-                    ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-10 h-10 text-[14px] shrink-0', 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]')}
-                    <div class="flex-1 min-w-0">
-                      <textarea name="caption" autofocus rows="4" maxlength="280" placeholder="What’s happening?" class="w-full pt-1.5 bg-transparent text-[18px] font-normal leading-[1.35] tracking-[-0.015em] text-[#000000] dark:text-[#FFFFFF] placeholder:text-[#687684]/75 dark:placeholder:text-[#71767B] focus:outline-none resize-none">${escapeHtml(draft.caption || '')}</textarea>
+                <div class="flex-1 min-h-0 overflow-y-auto thin-scroll px-4 sm:px-6 pt-3.5 pb-6">
+                  <div class="w-full max-w-2xl mx-auto flex items-stretch gap-3">
+                    <!-- Threads vertical spine -->
+                    <div class="w-[38px] shrink-0 flex flex-col items-center">
+                      ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-[38px] h-[38px] text-[14px] shrink-0', 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]')}
+                      <div class="w-[2px] flex-1 min-h-[44px] my-2 rounded-full bg-black/[0.10] dark:bg-white/[0.14]"></div>
+                      <div class="opacity-55 shrink-0">
+                        ${renderAvatar(getInitial(me.name || 'Y'), me.avatarUrl || '', 'w-5 h-5 text-[9px]', 'bg-black/[0.08] dark:bg-white/[0.12] text-[#687684] dark:text-white/70')}
+                      </div>
+                    </div>
+
+                    <!-- Content column -->
+                    <div class="flex-1 min-w-0 pb-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[15px] font-bold leading-tight text-[#000000] dark:text-[#FFFFFF] truncate">${escapeHtml(me.name || 'You')}</span>
+                        ${photosArr.length > 0 ? `<span class="text-[11.5px] font-bold text-[#71767B] dark:text-[#8E8E93] tabular-nums shrink-0">${photosArr.length} photo${photosArr.length > 1 ? 's' : ''}</span>` : ''}
+                      </div>
+                      <textarea name="caption" autofocus rows="4" maxlength="280" placeholder="What’s new?" class="w-full mt-1 bg-transparent text-[16px] font-normal leading-[1.42] tracking-[-0.01em] text-[#000000] dark:text-[#FFFFFF] placeholder:text-[#8E8E93] dark:placeholder:text-[#71767B] focus:outline-none resize-none">${escapeHtml(draft.caption || '')}</textarea>
+
                       ${draft.music && draft.music.title ? `
-                        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C6A76D]/15 text-[#9A7B3E] dark:text-[#E2C992] text-[12.5px] font-semibold">
-                          <span>🎵 ${escapeHtml(draft.music.title)}${draft.music.artist ? ' · ' + escapeHtml(draft.music.artist) : ''}</span>
-                          <button type="button" data-action="clear-social-music" class="hover:text-rose-500">✕</button>
+                        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F2F3F5] dark:bg-white/[0.10] text-[#000000] dark:text-[#FFFFFF] text-[12px] font-semibold">
+                          <span>♪ ${escapeHtml(draft.music.title)}${draft.music.artist ? ' · ' + escapeHtml(draft.music.artist) : ''}</span>
+                          <button type="button" data-action="clear-social-music" class="text-[#71767B] hover:text-rose-500">✕</button>
                         </div>
                       ` : ''}
+
                       ${draft.videoUrl ? `
-                        <div data-action="open-media-editor" data-kind="video" data-target="social" class="mt-3 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black aspect-[9/12] max-h-72 cursor-pointer group">
+                        <div data-action="open-media-editor" data-kind="video" data-target="social" class="mt-2.5 shavlo-video-frame relative rounded-2xl overflow-hidden bg-black aspect-[9/12] max-h-72 cursor-pointer group">
                           <video src="${escapeHtml(draft.videoUrl)}" autoplay muted loop playsinline webkit-playsinline preload="auto" disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" class="w-full h-full object-cover pointer-events-none"></video>
                           <span class="pointer-events-none absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[12px] font-bold">Edit video</span>
                           <span id="social-video-preupload-badge" class="pointer-events-none absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[11px] font-semibold tabular-nums">${draft._preuploadCdnUrl ? '✓ Ready' : (draft._preuploadProgress ? `Preparing ${Math.round(draft._preuploadProgress)}%` : 'Ready')}</span>
-                          <button type="button" data-action="clear-social-media" title="Remove video" aria-label="Remove video" class="z-20 absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/85 active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
+                          <button type="button" data-action="clear-social-media" title="Remove video" aria-label="Remove video" class="z-20 absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/85 active:scale-95 transition">${icon('close', 'w-3.5 h-3.5')}</button>
                         </div>
-                      ` : photosArr.length > 1 ? `
-                        <div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                      ` : photosArr.length > 0 ? `
+                        <div class="mt-2.5 flex gap-2 overflow-x-auto no-scrollbar pb-1">
                           ${photosArr.map((pu, idx) => `
-                            <div data-action="open-media-editor" data-kind="photo" data-target="social" data-idx="${idx}" class="relative w-44 h-52 rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black shrink-0 cursor-pointer group">
+                            <div data-action="open-media-editor" data-kind="photo" data-target="social" data-idx="${idx}" class="relative ${photosArr.length === 1 ? 'w-48 h-60' : 'w-36 h-48'} rounded-[14px] overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.04] dark:bg-white/[0.05] shrink-0 cursor-pointer group">
                               <img src="${escapeHtml(safeImgUrl(pu))}" alt="" class="w-full h-full object-cover pointer-events-none" />
-                              <span class="pointer-events-none absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[11px] font-bold">Edit</span>
-                              <button type="button" data-action="remove-social-photo-at" data-idx="${idx}" title="Remove photo" aria-label="Remove photo" class="z-20 absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center text-[12px]">✕</button>
+                              <span class="pointer-events-none absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10.5px] font-bold">Edit</span>
+                              <button type="button" data-action="remove-social-photo-at" data-idx="${idx}" title="Remove photo" aria-label="Remove photo" class="z-20 absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/68 text-white flex items-center justify-center text-[11px] font-bold active:scale-90 transition">✕</button>
                             </div>
                           `).join('')}
                         </div>
-                      ` : photosArr.length === 1 ? `
-                        <div data-action="open-media-editor" data-kind="photo" data-target="social" data-idx="0" class="mt-3 relative rounded-2xl overflow-hidden border border-black/[0.08] dark:border-white/[0.12] bg-black max-h-72 cursor-pointer group">
-                          <img src="${escapeHtml(safeImgUrl(photosArr[0]))}" alt="" class="w-full max-h-72 object-contain mx-auto pointer-events-none" />
-                          <span class="pointer-events-none absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md text-white text-[12px] font-bold">Edit</span>
-                          <button type="button" data-action="clear-social-media" title="Remove photo" aria-label="Remove photo" class="z-20 absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/85 active:scale-95 transition">${icon('close', 'w-4 h-4')}</button>
-                        </div>
                       ` : ''}
+
                       ${draft.pollOpen ? `
-                        <div class="mt-3 p-3 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] space-y-2">
+                        <div class="mt-3 p-3 rounded-2xl bg-black/[0.035] dark:bg-white/[0.06] space-y-2">
                           <div class="flex items-center justify-between">
-                            <span class="text-[12px] font-bold uppercase tracking-wider text-[#687684] dark:text-[#71767B]">Interactive Poll</span>
+                            <span class="text-[11.5px] font-bold uppercase tracking-wider text-[#71767B]">Poll</span>
                             <button type="button" data-action="toggle-social-poll-builder" class="text-[12px] font-bold text-rose-500">Remove</button>
                           </div>
-                          <input name="pollOpt1" type="text" maxlength="50" value="${escapeHtml((draft.pollOpts && draft.pollOpts[0]) || '')}" placeholder="Option 1" class="w-full h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 text-[13.5px] focus:outline-none" />
-                          <input name="pollOpt2" type="text" maxlength="50" value="${escapeHtml((draft.pollOpts && draft.pollOpts[1]) || '')}" placeholder="Option 2" class="w-full h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 text-[13.5px] focus:outline-none" />
-                          <input name="pollOpt3" type="text" maxlength="50" value="${escapeHtml((draft.pollOpts && draft.pollOpts[2]) || '')}" placeholder="Option 3 (optional)" class="w-full h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 text-[13.5px] focus:outline-none" />
+                          <input name="pollOpt1" type="text" maxlength="50" value="${escapeHtml((draft.pollOpts && draft.pollOpts[0]) || '')}" placeholder="Option 1" class="w-full h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] focus:outline-none" />
+                          <input name="pollOpt2" type="text" maxlength="50" value="${escapeHtml((draft.pollOpts && draft.pollOpts[1]) || '')}" placeholder="Option 2" class="w-full h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] focus:outline-none" />
+                          <input name="pollOpt3" type="text" maxlength="50" value="${escapeHtml((draft.pollOpts && draft.pollOpts[2]) || '')}" placeholder="Option 3 (optional)" class="w-full h-9 px-3 rounded-xl bg-white dark:bg-zinc-900 border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] focus:outline-none" />
                         </div>
                       ` : ''}
+
                       ${draft.musicPickerOpen ? `
-                        <div class="mt-3 p-3 rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] space-y-2">
-                          <div class="text-[12px] font-bold uppercase tracking-wider text-[#687684] dark:text-[#71767B]">Background Music</div>
+                        <div class="mt-3 p-3 rounded-2xl bg-black/[0.035] dark:bg-white/[0.06] space-y-2">
+                          <div class="text-[11.5px] font-bold uppercase tracking-wider text-[#71767B]">Music</div>
                           <div class="flex flex-wrap gap-2">
                             ${SOCIAL_MUSIC_PRESETS.map(pr => `
-                              <button type="button" data-action="pick-social-music-preset" data-id="${pr.id}" class="h-8 px-3 rounded-full text-[12.5px] font-semibold transition ${(draft.music && draft.music.presetId === pr.id) ? 'bg-[#C6A76D] text-[#000000]' : 'bg-white dark:bg-zinc-900 text-[#000000] dark:text-white'}">🎵 ${escapeHtml(pr.title)}</button>
+                              <button type="button" data-action="pick-social-music-preset" data-id="${pr.id}" class="h-8 px-3 rounded-full text-[12.5px] font-semibold transition ${(draft.music && draft.music.presetId === pr.id) ? 'bg-[#000000] dark:bg-[#FFFFFF] text-white dark:text-[#000000]' : 'bg-white dark:bg-zinc-900 text-[#000000] dark:text-white border border-black/[0.06] dark:border-white/[0.08]'}">♪ ${escapeHtml(pr.title)}</button>
                             `).join('')}
-                            <label class="h-8 px-3 rounded-full bg-[#3F89F6]/15 text-[#3F89F6] text-[12.5px] font-semibold inline-flex items-center cursor-pointer">
+                            <label class="h-8 px-3 rounded-full bg-black/[0.06] dark:bg-white/[0.12] text-[#000000] dark:text-[#FFFFFF] text-[12.5px] font-semibold inline-flex items-center cursor-pointer">
                               <span>Upload Audio</span>
                               <input id="social-music-input" type="file" accept="audio/*" class="sr-only" />
                             </label>
@@ -24617,29 +24797,21 @@ function renderConnectionsPage() {
                 <input id="social-photo-input" type="file" accept="image/*" multiple class="sr-only" />
                 <input id="social-media-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" class="sr-only" />
 
-                <div style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom));" class="shrink-0 bg-white dark:bg-[#000000]">
-                  <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-1.5 text-[#3F89F6] text-[13.5px] font-semibold">
-                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    <span>Everyone can reply · Multi-photo &amp; music ready</span>
-                  </div>
-                  <div class="border-t border-black/[0.08] dark:border-white/[0.1]">
-                    <div class="w-full max-w-2xl mx-auto px-4 sm:px-6 h-11 flex items-center justify-between">
-                      <div class="flex items-center gap-5 text-[#3F89F6]">
-                        <button type="button" data-action="pick-social-photo" title="Add Photos (Carousel)" class="p-1 hover:opacity-75 active:scale-90 transition">
-                          <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><path d="m21 15-5-5L5 21"/></svg>
-                        </button>
-                        <button type="button" data-action="pick-social-media" title="Add Video / Reel" class="p-1 hover:opacity-75 active:scale-90 transition">
-                          <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2.5"/><path d="m17 10 5-3v10l-5-3z"/></svg>
-                        </button>
-                        <button type="button" data-action="toggle-social-music-picker" title="Add Background Music" class="p-1 hover:opacity-75 active:scale-90 transition ${draft.music ? 'text-[#C6A76D]' : ''}">
-                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                        </button>
-                        <button type="button" data-action="toggle-social-poll-builder" title="Add Live Poll" class="p-1 hover:opacity-75 active:scale-90 transition ${draft.pollOpen ? 'text-[#1D9BF0]' : ''}">
-                          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="6" y="10" width="3" height="6" rx="1"/><rect x="11" y="5" width="3" height="11" rx="1"/><rect x="16" y="13" width="3" height="3" rx="1"/></svg>
-                        </button>
-                      </div>
-                      <span class="text-[12px] font-semibold text-[#687684] dark:text-[#71767B] tabular-nums">${photosArr.length > 0 ? photosArr.length + ' photo' + (photosArr.length > 1 ? 's' : '') : ''}</span>
-                    </div>
+                <!-- Sample 2: Floating 4-Column Pill Dock (single Photo button supports multi-select) -->
+                <div style="padding-bottom:max(1rem, env(safe-area-inset-bottom));" class="shrink-0 px-4 sm:px-6 pt-2">
+                  <div class="w-full max-w-sm mx-auto grid grid-cols-4 items-center h-[50px] rounded-full bg-white dark:bg-[#141518] border border-black/[0.06] dark:border-white/[0.10] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.16)] dark:shadow-[0_12px_28px_-10px_rgba(0,0,0,0.60)] text-[#111113] dark:text-[#FFFFFF]">
+                    <button type="button" data-action="pick-social-photo" title="Photo (select 1 or more)" aria-label="Photo" class="h-full flex items-center justify-center rounded-l-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-90 transition ${photosArr.length > 0 ? 'text-[#000000] dark:text-[#FFFFFF]' : 'text-[#52525B] dark:text-[#A1A1AA]'}">
+                      <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><path d="M21 15l-5-5L5 21"/></svg>
+                    </button>
+                    <button type="button" data-action="pick-social-media" title="Video" aria-label="Video" class="h-full flex items-center justify-center hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-90 transition ${draft.videoUrl ? 'text-[#000000] dark:text-[#FFFFFF]' : 'text-[#52525B] dark:text-[#A1A1AA]'}">
+                      <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10 6-3v10l-6-3"/></svg>
+                    </button>
+                    <button type="button" data-action="toggle-social-music-picker" title="Music" aria-label="Music" class="h-full flex items-center justify-center hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-90 transition ${draft.music ? 'text-[#000000] dark:text-[#FFFFFF]' : 'text-[#52525B] dark:text-[#A1A1AA]'}">
+                      <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                    </button>
+                    <button type="button" data-action="toggle-social-poll-builder" title="Poll" aria-label="Poll" class="h-full flex items-center justify-center rounded-r-full hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-90 transition ${draft.pollOpen ? 'text-[#000000] dark:text-[#FFFFFF]' : 'text-[#52525B] dark:text-[#A1A1AA]'}">
+                      <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+                    </button>
                   </div>
                 </div>
               </form>
@@ -28782,22 +28954,27 @@ function renderConnectionsPage() {
       window._shavloTotpTick = function() {
         const codeEl = document.getElementById('shavlo-totp-live-code');
         const secEl = document.getElementById('shavlo-totp-sec');
-        const ringEl = document.getElementById('shavlo-totp-ring');
-        if (!codeEl && !secEl && !ringEl) {
+        const barEl = document.getElementById('shavlo-totp-bar');
+        if (!codeEl && !secEl && !barEl) {
           if (window._shavloTotpTimer) { clearInterval(window._shavloTotpTimer); window._shavloTotpTimer = null; }
           return;
         }
         const nowSec = Math.floor(Date.now() / 1000);
         const rem = 30 - (nowSec % 30);
-        if (secEl) secEl.textContent = String(rem);
-        if (ringEl) {
-          ringEl.setAttribute('stroke-dashoffset', String(94.25 * (1 - rem / 30)));
-          ringEl.setAttribute('stroke', rem <= 5 ? '#E11D48' : '#1D9BF0');
+        if (secEl) secEl.textContent = String(rem) + 's';
+        if (barEl) {
+          barEl.style.width = ((rem / 30) * 100).toFixed(1) + '%';
+          barEl.style.backgroundColor = rem <= 5 ? '#D97706' : '';
         }
         const t = _getTotpState();
         if (codeEl && t.secretB32) {
           const code = _totpComputeCodeSync(t.secretB32, 0);
-          codeEl.textContent = code.length === 6 ? (code.slice(0, 3) + ' ' + code.slice(3)) : code;
+          if (code.length === 6) {
+            codeEl.innerHTML = escapeHtml(code.slice(0, 3)) + '<span class="opacity-30 font-normal mx-1.5">·</span>' + escapeHtml(code.slice(3));
+            codeEl.dataset.rawCode = code;
+          } else {
+            codeEl.textContent = code;
+          }
         }
       };
       window._shavloTotpStartTick = function() {
@@ -28895,75 +29072,72 @@ function renderConnectionsPage() {
             <main data-scroll-host="security" class="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 pb-12">
               <div class="max-w-xl mx-auto space-y-5">
 
-                <!-- Two-Factor Authentication (Google Authenticator) -->
+                <!-- Two-Factor Authentication (Split Ticket Minimal) -->
                 <section class="space-y-2">
-                  <div class="px-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#687684] dark:text-[#71767B]">Two-Factor Authentication</div>
-                  <div class="rounded-3xl bg-[#FFFFFF] dark:bg-[#0B0B0D] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden">
-                    <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-9 h-9 rounded-full bg-[#1D9BF0]/12 flex items-center justify-center text-[#1D9BF0] shrink-0">
-                          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                        </span>
-                        <div class="min-w-0">
+                  <div class="px-2 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#687684] dark:text-[#71767B]">Authenticator</div>
+                  <div class="rounded-[26px] bg-[#FFFFFF] dark:bg-[#0E0E11] border border-black/[0.08] dark:border-white/[0.10] overflow-hidden shadow-[0_6px_22px_-12px_rgba(0,0,0,0.08)]">
+                    ${showTotpBox ? `
+                      <div class="px-4 sm:px-5 pt-4 sm:pt-5 pb-3.5">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                          <span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold tracking-wide uppercase ${totp.enabled ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#F2F3F5] dark:bg-[#17171C] text-[#687684] dark:text-[#8E929B]'}">${totp.enabled ? 'Live' : 'Setup'}</span>
                           <div class="flex items-center gap-2">
-                            <span class="title-display text-[15px] font-bold tracking-[-0.015em] truncate">Google Authenticator</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${totp.enabled ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#F2F3F5] dark:bg-[#16181C] text-[#687684] dark:text-[#71767B]'}">${totp.enabled ? 'Live' : 'Off'}</span>
+                            <span id="shavlo-totp-sec" class="text-[12px] font-extrabold tabular-nums text-[#687684] dark:text-[#8E929B]">30s</span>
+                            ${!totp.enabled ? `<button type="button" data-action="totp-enroll" class="px-2.5 py-1 rounded-full bg-[#F2F3F5] dark:bg-[#17171C] text-[11px] font-bold text-[#000000] dark:text-[#FFFFFF] hover:opacity-80 active:scale-95 transition">New Key</button>` : ''}
                           </div>
-                          <div class="text-[12.5px] text-[#687684] dark:text-[#71767B] truncate mt-0.5">${totp.enabled ? 'Real-time 6-digit TOTP · Synced with backend' : 'Protect sign-in with rotating 6-digit codes'}</div>
+                        </div>
+                        <button type="button" onclick="const el=document.getElementById('shavlo-totp-live-code'); const raw=(el && el.dataset.rawCode) || ''; if(raw && navigator.clipboard){ navigator.clipboard.writeText(raw).catch(()=>{}); if(typeof showToast==='function') showToast('Code copied'); }" class="w-full text-left flex items-center justify-between gap-2 group active:opacity-75 transition">
+                          <div id="shavlo-totp-live-code" class="font-mono text-[32px] sm:text-[34px] font-black tracking-[-0.02em] leading-none tabular-nums text-[#000000] dark:text-[#FFFFFF]">---<span class="opacity-30 font-normal mx-1.5">·</span>---</div>
+                          <span class="text-[11px] font-bold text-[#687684] dark:text-[#8E929B] group-hover:text-[#000000] dark:group-hover:text-[#FFFFFF] transition">Copy</span>
+                        </button>
+                        <div class="h-[4px] rounded-full bg-[#EBEDF1] dark:bg-[#222229] overflow-hidden mt-3">
+                          <div id="shavlo-totp-bar" class="h-full rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] transition-[width] duration-500 ease-linear" style="width:100%"></div>
                         </div>
                       </div>
-                      ${totp.enabled
-                        ? `<button type="button" data-action="totp-disable" class="px-3.5 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[12.5px] font-semibold text-rose-600 dark:text-rose-400 hover:opacity-85 active:scale-95 shrink-0 transition">Turn Off</button>`
-                        : `<button type="button" data-action="totp-enroll" class="px-4 py-1.5 rounded-full bg-[#1D9BF0] text-white text-[12.5px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">${ui && ui.totpSetupOpen ? 'New Key' : 'Set Up'}</button>`
-                      }
-                    </div>
 
-                    ${showTotpBox ? `
-                      <div class="px-4 sm:px-5 pb-4 sm:pb-5 space-y-3">
-                        <div class="p-3.5 rounded-2xl bg-[#F2F3F5] dark:bg-[#16181C] flex items-center justify-between gap-3">
-                          <div class="min-w-0">
-                            <div id="shavlo-totp-live-code" class="font-mono text-[22px] font-extrabold tracking-[0.14em] tabular-nums">------</div>
-                            <div class="text-[11px] text-[#687684] dark:text-[#71767B] mt-0.5">${totp.enabled ? 'Current real-time code (RFC 6238)' : 'Live preview — add this key to Google Authenticator'}</div>
-                          </div>
-                          <div class="relative w-9 h-9 shrink-0">
-                            <svg class="w-9 h-9" viewBox="0 0 36 36">
-                              <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(120,120,128,0.22)" stroke-width="3"/>
-                              <circle id="shavlo-totp-ring" cx="18" cy="18" r="15" fill="none" stroke="#1D9BF0" stroke-width="3" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0" transform="rotate(-90 18 18)"/>
-                            </svg>
-                            <span id="shavlo-totp-sec" class="absolute inset-0 flex items-center justify-center text-[10.5px] font-extrabold tabular-nums">30</span>
-                          </div>
-                        </div>
+                      <div class="relative h-4 flex items-center" aria-hidden="true">
+                        <div class="w-full border-t-[1.5px] border-dashed border-black/[0.08] dark:border-white/[0.12]"></div>
+                        <span class="absolute -left-2 w-4 h-4 rounded-full bg-[#F4F5F7] dark:bg-[#000000] border border-black/[0.08] dark:border-white/[0.10]"></span>
+                        <span class="absolute -right-2 w-4 h-4 rounded-full bg-[#F4F5F7] dark:bg-[#000000] border border-black/[0.08] dark:border-white/[0.10]"></span>
+                      </div>
 
+                      <div class="px-4 sm:px-5 pt-2 pb-4 sm:pb-5 space-y-3.5">
                         ${!totp.enabled ? `
-                          <div class="p-3.5 rounded-2xl bg-[#F2F3F5] dark:bg-[#16181C] flex items-center gap-3.5">
-                            ${(totp.otpauthUri && typeof generateUpiQrDataUrl === 'function') ? `<img src="${generateUpiQrDataUrl(totp.otpauthUri)}" alt="Google Authenticator QR" class="w-[88px] h-[88px] rounded-xl bg-white p-1 shrink-0 border border-black/[0.08]" />` : ''}
-                            <div class="min-w-0 flex-1 space-y-1.5">
-                              <div class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#687684] dark:text-[#71767B]">Scan or Enter Key</div>
-                              <div class="flex items-center justify-between gap-2">
-                                <code class="text-[11.5px] font-mono font-bold break-all leading-tight">${escapeHtml(totp.secretB32)}</code>
-                                <button type="button" data-action="totp-copy-secret" class="px-2.5 py-1 rounded-full bg-[#FFFFFF] dark:bg-[#0B0B0D] text-[11px] font-bold shrink-0 active:scale-95 transition">Copy</button>
-                              </div>
-                              ${totp.otpauthUri ? `<a href="${escapeHtml(totp.otpauthUri)}" class="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#1D9BF0] hover:underline">Open in Google Authenticator ↗</a>` : ''}
+                          <div class="flex items-center gap-3.5">
+                            ${(totp.otpauthUri && typeof generateUpiQrDataUrl === 'function') ? `<img src="${generateUpiQrDataUrl(totp.otpauthUri)}" alt="Authenticator QR" class="w-[82px] h-[82px] rounded-[14px] bg-white p-1.5 shrink-0 border border-black/[0.06] shadow-[0_4px_12px_rgba(0,0,0,0.05)]" />` : ''}
+                            <div class="min-w-0 flex-1">
+                              <div class="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#687684] dark:text-[#8E929B] mb-1">Setup Key</div>
+                              <code class="block text-[12px] font-mono font-extrabold break-all leading-[1.35] text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(totp.secretB32)}</code>
+                              <button type="button" data-action="totp-copy-secret" class="mt-2 px-3 py-1 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] text-[11px] font-bold text-[#000000] dark:text-[#FFFFFF] hover:opacity-80 active:scale-95 transition">Copy Key</button>
                             </div>
                           </div>
 
                           <form id="shavlo-totp-verify-form" class="flex items-center gap-2" onsubmit="event.preventDefault(); const inp = document.getElementById('shavlo-totp-code-input'); if (inp) shavloTotpVerify(inp.value);">
-                            <input id="shavlo-totp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit code" oninput="const v=this.value.replace(/\D/g,''); if(v.length!==this.value.length) this.value=v; if(v.length===6) shavloTotpVerify(v);" class="flex-1 h-10 px-4 rounded-full bg-[#F2F3F5] dark:bg-[#16181C] text-[14px] font-bold tracking-[0.14em] tabular-nums outline-none border-0 text-[#000000] dark:text-[#FFFFFF]" />
-                            <button type="submit" class="h-10 px-4 rounded-full bg-[#000000] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#000000] text-[12.5px] font-bold shrink-0 active:scale-95 transition">Verify</button>
+                            <input id="shavlo-totp-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" oninput="const v=this.value.replace(/\D/g,''); if(v.length!==this.value.length) this.value=v; if(v.length===6) shavloTotpVerify(v);" class="flex-1 min-w-0 h-10 px-4 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] border border-black/[0.08] dark:border-white/[0.10] text-[14px] font-extrabold tracking-[0.2em] tabular-nums outline-none focus:border-[#0A0A0C] dark:focus:border-[#FFFFFF] text-[#000000] dark:text-[#FFFFFF]" />
+                            <button type="submit" class="h-10 px-5 rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0A0A0C] text-[12.5px] font-bold shrink-0 active:scale-95 transition">Verify</button>
                           </form>
                           ${ui && ui.totpError ? `<div class="text-[12px] font-semibold text-rose-600 dark:text-rose-400 px-1">${escapeHtml(ui.totpError)}</div>` : ''}
-                        ` : ''}
+                        ` : `
+                          <button type="button" data-action="totp-disable" class="w-full h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[12.5px] font-bold hover:opacity-85 active:scale-95 transition">Turn Off</button>
+                        `}
 
                         ${Array.isArray(totp.backupCodes) && totp.backupCodes.length ? `
-                          <div class="pt-1">
-                            <div class="text-[11px] font-bold uppercase tracking-[0.05em] text-[#687684] dark:text-[#71767B] mb-1.5">Backup Codes</div>
+                          <div>
+                            <div class="text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#687684] dark:text-[#8E929B] mb-2">Backup Codes</div>
                             <div class="grid grid-cols-2 gap-1.5">
-                              ${totp.backupCodes.map(c => `<div class="px-2.5 py-1.5 rounded-xl bg-[#F2F3F5] dark:bg-[#16181C] font-mono text-[11.5px] font-bold text-center">${escapeHtml(c)}</div>`).join('')}
+                              ${totp.backupCodes.map(c => `<div class="px-2.5 py-1.5 rounded-full bg-[#F5F6F8] dark:bg-[#17171C] font-mono text-[11px] font-bold text-center tabular-nums text-[#000000] dark:text-[#FFFFFF]">${escapeHtml(c)}</div>`).join('')}
                             </div>
                           </div>
                         ` : ''}
                       </div>
-                    ` : ''}
+                    ` : `
+                      <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="title-display text-[15px] font-bold tracking-[-0.015em] truncate">Google Authenticator</span>
+                          <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#F2F3F5] dark:bg-[#17171C] text-[#687684] dark:text-[#8E929B]">Off</span>
+                        </div>
+                        <button type="button" data-action="totp-enroll" class="px-4 py-1.5 rounded-full bg-[#0A0A0C] dark:bg-[#FFFFFF] text-[#FFFFFF] dark:text-[#0A0A0C] text-[12.5px] font-bold hover:opacity-90 active:scale-95 shrink-0 transition">Set Up</button>
+                      </div>
+                    `}
                   </div>
                 </section>
 
@@ -30147,6 +30321,7 @@ function renderConnectionsPage() {
           if (btn.dataset.nav === 'notifications' && state.activeNav !== 'notifications') ui._prevNav = state.activeNav || 'messages';
           ui.worldChatOpen = false;
           state.activeNav = btn.dataset.nav;
+          if (state.activeNav === 'messages' && window.innerWidth < 768) state.mobileView = 'list';
           window._tabSyncTs = window._tabSyncTs || {};
           const _nowSync = Date.now();
           const _canTabSync = (k) => {
@@ -30320,7 +30495,8 @@ function renderConnectionsPage() {
           if (suppressNextChatClick) { suppressNextChatClick = false; }
           if (ui.swipedChatId && ui.swipedChatId === rawCid) { ui.swipedChatId = null; render(); return; }
           if (ui.swipedChatId) { ui.swipedChatId = null; }
-          const _allMerged = (typeof getMergedChats === 'function') ? getMergedChats() : [];
+          let _allMerged = [];
+          try { _allMerged = (typeof getMergedChats === 'function') ? getMergedChats() : []; } catch (_) { _allMerged = Array.isArray(state && state.chats) ? state.chats : []; }
           const c = _allMerged.find(x => x && (x.id === rawCid || x.peerId === rawCid || x.vaultId === rawCid)) || null;
           const cid = (c && c.id) ? c.id : rawCid;
           if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
@@ -33441,15 +33617,28 @@ function renderConnectionsPage() {
             showToast('Chat cleared');
           } else {
             state.chats = state.chats.filter(x => x.id !== targetId);
-            if (state.selectedChatId === targetId) state.selectedChatId = (state.chats[0] && state.chats[0].id) || null;
+            if (state.selectedChatId === targetId) { state.selectedChatId = (state.chats[0] && state.chats[0].id) || null; state.mobileView = 'list'; }
             persistCurrentVault();
             showToast('Chat deleted');
           }
           ui.modal = null; ui.contextMenuChatId = null; render();
         } else if (action === 'peek-open-chat') {
           closeChatPeekSheet();
-          const cid = btn.dataset.id;
-          if (cid) selectChat(cid);
+          const rawCid = btn.dataset.id;
+          if (rawCid) {
+            if (typeof window.selectChat === 'function') {
+              window.selectChat(rawCid);
+            } else {
+              const _allM = (typeof getMergedChats === 'function') ? getMergedChats() : [];
+              const _found = _allM.find(x => x && (x.id === rawCid || x.peerId === rawCid || x.vaultId === rawCid)) || null;
+              const _cid = (_found && _found.id) ? _found.id : rawCid;
+              state.activeNav = 'messages';
+              state.selectedChatId = _cid;
+              state.mobileView = 'chat';
+              try { pinChatBottom(_cid); } catch (_) {}
+              render();
+            }
+          }
         } else if (action === 'peek-toggle-unread') {
           closeChatPeekSheet();
           const cid = btn.dataset.id;
@@ -33504,6 +33693,7 @@ function renderConnectionsPage() {
           if (net.peerChats && net.peerChats[cid]) { net.peerChats[cid] = []; saveNetwork(net, 'clear_chat'); }
           const sc = (state.chats || []).find(x => x && x.id === cid);
           if (sc) sc.messages = [];
+          if (state.selectedChatId === cid && window.innerWidth < 768) state.mobileView = 'list';
           persistCurrentVault();
           render();
           showToast('Chat cleared');
@@ -33514,7 +33704,7 @@ function renderConnectionsPage() {
             ensureSecurityDefaults();
             state.security.hiddenChatIds[targetId] = true;
             state.chats = (state.chats || []).filter(c => c.id !== targetId);
-            if (state.selectedChatId === targetId) state.selectedChatId = (state.chats[0] && state.chats[0].id) || null;
+            if (state.selectedChatId === targetId) { state.selectedChatId = (state.chats[0] && state.chats[0].id) || null; state.mobileView = 'list'; }
             persistCurrentVault();
             render();
             showToast('Chat deleted');
@@ -34180,6 +34370,15 @@ function renderConnectionsPage() {
             })(),
             bg: draft.bg || 'from-[#111827] via-[#09090C] to-[#1E1B4B]'
           };
+          if (videoFileToUpload) postObj._uploading = true;
+          const syncLivePost = (signal) => {
+            const liveNet = getNetwork();
+            liveNet.reels = Array.isArray(liveNet.reels) ? liveNet.reels : [];
+            const li = liveNet.reels.findIndex(r => r && r.id === postObj.id);
+            if (li >= 0) liveNet.reels[li] = Object.assign({}, liveNet.reels[li], postObj);
+            else liveNet.reels.unshift(Object.assign({}, postObj));
+            saveNetwork(liveNet, signal);
+          };
           const net = getNetwork();
           net.reels = Array.isArray(net.reels) ? net.reels : [];
           net.reels.unshift(postObj);
@@ -34200,15 +34399,15 @@ function renderConnectionsPage() {
                   }
                 }
                 postObj.photoUrl = postObj.photoUrls[0] || '';
-                saveNetwork(getNetwork(), 'social_cdn');
+                syncLivePost('social_cdn');
               } else if (postObj.photoUrl && postObj.photoUrl.startsWith('data:')) {
                 setUploadProgressUI('social', 5, 0, 0, 'uploading');
                 const cdn = await uploadMediaToSupabaseStorage(postObj.photoUrl, 'social', 'jpg', (pct, l, tot) => setUploadProgressUI('social', pct, l, tot, 'uploading'));
-                if (cdn && /^https?:/i.test(cdn)) { postObj.photoUrl = cdn; saveNetwork(getNetwork(), 'social_cdn'); }
+                if (cdn && /^https?:/i.test(cdn)) { postObj.photoUrl = cdn; syncLivePost('social_cdn'); }
               }
               if (musicFileToUpload && postObj.music) {
                 const mcdn = await uploadMediaToSupabaseStorage(musicFileToUpload, 'social', 'mp3');
-                if (mcdn && /^https?:/i.test(mcdn)) { postObj.music.audioUrl = mcdn; saveNetwork(getNetwork(), 'social_mcdn'); }
+                if (mcdn && /^https?:/i.test(mcdn)) { postObj.music.audioUrl = mcdn; syncLivePost('social_mcdn'); }
               }
               postObj._uploading = true;
               if (videoFileToUpload) {
@@ -34222,8 +34421,11 @@ function renderConnectionsPage() {
                 }
                 if (vcdn && /^https?:/i.test(vcdn)) {
                   postObj.videoUrl = vcdn;
-                  delete postObj._uploading;
-                  saveNetwork(getNetwork(), 'social_vcdn');
+                  postObj._uploading = false;
+                  syncLivePost('social_vcdn');
+                  if (state && state.activeNav === 'calls' && !ui.modal) {
+                    if (!patchActiveTabContainerInPlace()) render();
+                  }
                   showToast('Video live for all shavlo users');
                 } else {
                   delete postObj._uploading;
@@ -34233,7 +34435,7 @@ function renderConnectionsPage() {
               } else if (postObj.videoUrl && postObj.videoUrl.startsWith('data:')) {
                 setUploadProgressUI('social', 5, 0, 0, 'uploading');
                 const vcdn = await uploadMediaToSupabaseStorage(postObj.videoUrl, 'social', 'mp4', (pct, l, tot) => setUploadProgressUI('social', pct, l, tot, 'uploading'));
-                if (vcdn && /^https?:/i.test(vcdn)) { postObj.videoUrl = vcdn; saveNetwork(getNetwork(), 'social_vcdn'); }
+                if (vcdn && /^https?:/i.test(vcdn)) { postObj.videoUrl = vcdn; syncLivePost('social_vcdn'); }
                 delete postObj._uploading;
               } else {
                 delete postObj._uploading;
@@ -34246,8 +34448,8 @@ function renderConnectionsPage() {
               delete postObj._uploading;
               setUploadProgressUI('social', 0, 0, 0, 'hide');
             }
-            delete postObj._uploading;
-            saveNetwork(getNetwork(), 'social_vcdn_done');
+            postObj._uploading = false;
+            syncLivePost('social_vcdn_done');
             // Never broadcast/save ephemeral blob: URLs to remote DB, while keeping local preview alive in your feed
             const remotePostObj = (postObj.videoUrl && postObj.videoUrl.startsWith('blob:'))
               ? { ...postObj, videoUrl: '' }
@@ -35838,6 +36040,40 @@ function renderConnectionsPage() {
         const p = document.getElementById('chat-peek-portal');
         if (p) p.remove();
       }
+
+      window.selectChat = function(rawCid) {
+        if (!rawCid || !state) return;
+        let _allM = [];
+        try { _allM = (typeof getMergedChats === 'function') ? getMergedChats() : []; } catch (_) { _allM = Array.isArray(state && state.chats) ? state.chats : []; }
+        const c = _allM.find(x => x && (x.id === rawCid || x.peerId === rawCid || x.vaultId === rawCid)) || null;
+        const cid = (c && c.id) ? c.id : rawCid;
+        if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
+        window._dualTapChat = null;
+        clearTimeout(window._chatPeekLpTimer);
+        if (state.security && state.security.secretChatIds && state.security.secretChatIds[cid]) {
+          ui.pendingUnlockChatId = cid;
+          ui.secretPinError = '';
+          ui.modal = 'secretPin';
+          renderModal();
+          return;
+        }
+        ui.mistPickerOpen = false; ui.mistNext = false; ui.mist24h = false;
+        ui.msgFilterMenuOpen = false; ui.chatCallShelfOpen = false; ui.activeMsgMenuId = null;
+        ui.modal = null;
+        state.activeNav = 'messages';
+        state.selectedChatId = cid;
+        state.mobileView = 'chat';
+        try { pinChatBottom(cid); } catch (_) {}
+        if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
+        render();
+        setTimeout(() => {
+          if (!state || state.selectedChatId !== cid) return;
+          try { if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); } } catch (_) {}
+          try { if (typeof syncIntentStreamForRoom === 'function') syncIntentStreamForRoom(cid); } catch (_) {}
+          try { markPeerRoomRead(cid); } catch (_) {}
+          try { persistCurrentVault(); } catch (_) {}
+        }, 120);
+      };
 
       function openChatPeekSheet(chatId) {
         if (!state || !chatId) return;
