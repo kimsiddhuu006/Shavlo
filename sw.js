@@ -1,5 +1,5 @@
 // shavlo Service Worker — Offline Shell Cache + Rich Web Push + Quick Reply + Background Sync
-const CACHE_NAME = 'shavlo-shell-v1224';
+const CACHE_NAME = 'shavlo-shell-v1229';
 const MEDIA_CACHE = 'shavlo-media-cache-v1';
 const MAX_MEDIA_ITEMS = 50;
 const MEDIA_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours

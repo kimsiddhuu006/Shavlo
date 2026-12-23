@@ -1708,6 +1708,18 @@
       pointer-events: none;
       transition: opacity 160ms ease;
     }
+    #chats-scroll, #active-chat-main, #message-feed {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    #chats-scroll [data-chat-item] {
+      touch-action: pan-y;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #message-feed {
+      overflow-anchor: auto;
+      contain: layout paint style;
+    }
     #shavlo-slide-cam {
       position: fixed;
       inset: 0;
@@ -3778,9 +3790,72 @@
         }
       }
 
+      window._openChatDirect = function(rawCid, source) {
+        if (!rawCid || !state) return;
+        const nowOpen = Date.now();
+        if (window._lastChatOpenId === rawCid && (nowOpen - (window._lastChatOpenAt || 0)) < 320 && source !== 'force') return;
+        window._lastChatOpenId = rawCid;
+        window._lastChatOpenAt = nowOpen;
+        if (typeof suppressNextChatClick !== 'undefined' && suppressNextChatClick) { suppressNextChatClick = false; }
+        if (ui.swipedChatId && ui.swipedChatId === rawCid) { ui.swipedChatId = null; render(); return; }
+        if (ui.swipedChatId) { ui.swipedChatId = null; }
+        let _allMerged = [];
+        try { _allMerged = (typeof getMergedChats === 'function') ? getMergedChats() : []; } catch (_) { _allMerged = Array.isArray(state && state.chats) ? state.chats : []; }
+        const c = _allMerged.find(x => x && (x.id === rawCid || x.peerId === rawCid || x.vaultId === rawCid)) || null;
+        const cid = (c && c.id) ? c.id : rawCid;
+        if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
+        window._dualTapChat = null;
+        clearTimeout(window._chatPeekLpTimer);
+        try { if (ui.sketchActive) stopLiveSketch(); } catch (_) {}
+        ui.mistPickerOpen = false; ui.mistNext = false; ui.mist24h = false;
+        ui.msgFilterMenuOpen = false; ui.msgRequestsOpen = false; ui.chatCallShelfOpen = false; ui.activeMsgMenuId = null;
+        ui._returnToShelfNav = false; ui.worldChatOpen = false; ui.openPostMenuId = null;
+        ui.modal = null;
+        const _appElChat = document.getElementById('app');
+        if (_appElChat) { _appElChat.style.pointerEvents = ''; _appElChat.classList.remove('shavlo-drawer-pushed'); }
+        if (document.body) document.body.classList.remove('shavlo-drawer-open', 'scroll-fullscreen-active', 'dock-shrunk');
+        if (typeof window._setDockShrunk === 'function') window._setDockShrunk(false);
+        if (state.security && state.security.secretChatIds && state.security.secretChatIds[cid]) {
+          ui.pendingUnlockChatId = cid;
+          ui.secretPinError = '';
+          ui.modal = 'secretPin';
+          renderModal();
+          return;
+        }
+        state.activeNav = 'messages';
+        state.selectedChatId = cid;
+        state.mobileView = 'chat';
+        try { saveUiNavState(); } catch (_) {}
+        try { pinChatBottom(cid); } catch (_) {}
+        if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
+        render();
+        const _instantFeed = document.getElementById('message-feed');
+        if (_instantFeed) _instantFeed.scrollTop = _instantFeed.scrollHeight;
+        requestAnimationFrame(() => {
+          const f2 = document.getElementById('message-feed');
+          if (f2) f2.scrollTop = f2.scrollHeight;
+        });
+        setTimeout(() => {
+          if (!state || state.selectedChatId !== cid) return;
+          try { if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); } } catch (_) {}
+          try { if (typeof syncIntentStreamForRoom === 'function') syncIntentStreamForRoom(cid); } catch (_) {}
+          try { markPeerRoomRead(cid); } catch (_) {}
+          try { persistCurrentVault(); } catch (_) {}
+        }, 60);
+      };
+
       function patchChatsScrollInPlace() {
         const listEl = document.getElementById('chats-scroll');
         if (!listEl) return false;
+        if (window._chatTouchActive || (window._chatPointerDownAt && (Date.now() - window._chatPointerDownAt) < 420)) {
+          if (!window._deferredChatsPatchTimer) {
+            window._deferredChatsPatchTimer = setTimeout(() => {
+              window._deferredChatsPatchTimer = 0;
+              if (state && state.activeNav === 'messages') patchChatsScrollInPlace();
+            }, 200);
+          }
+          return true;
+        }
         const curItems = Array.from(listEl.querySelectorAll('[data-chat-item]'));
         const curIds = curItems.map(el => el.getAttribute('data-chat-item'));
         const tmp = document.createElement('div');
@@ -3850,6 +3925,50 @@
           return true;
         }
         const prevTop = listEl.scrollTop;
+        // Reorder/update chat row DOM nodes in place without wiping innerHTML (prevents avatar/status flicker & dropped taps)
+        const curWrapMap = new Map();
+        listEl.querySelectorAll('[data-chat-swipe-wrap]').forEach(w => {
+          const id = w.getAttribute('data-chat-swipe-wrap');
+          if (id) curWrapMap.set(id, w);
+        });
+        const nextWraps = Array.from(nextList.querySelectorAll('[data-chat-swipe-wrap]'));
+        if (nextWraps.length > 0 && curWrapMap.size > 0) {
+          const nextIdSet = new Set(nextWraps.map(w => w.getAttribute('data-chat-swipe-wrap')));
+          curWrapMap.forEach((w, id) => { if (!nextIdSet.has(id)) w.remove(); });
+          let anchor = curRail ? curRail.nextElementSibling : listEl.firstElementChild;
+          nextWraps.forEach((nw) => {
+            const id = nw.getAttribute('data-chat-swipe-wrap');
+            const existingW = curWrapMap.get(id);
+            if (existingW) {
+              ['data-chat-streak', 'data-chat-name', 'data-chat-time', 'data-chat-preview', 'data-chat-unread'].forEach(attr => {
+                const curNode = existingW.querySelector(`[${attr}="${id}"]`);
+                const nextNode = nw.querySelector(`[${attr}="${id}"]`);
+                if (curNode && nextNode) {
+                  if (curNode.className !== nextNode.className) curNode.className = nextNode.className;
+                  if (curNode.innerHTML !== nextNode.innerHTML) curNode.innerHTML = nextNode.innerHTML;
+                }
+              });
+              const curAv = existingW.querySelector(`[data-chat-av-wrap="${id}"]`);
+              const nextAv = nw.querySelector(`[data-chat-av-wrap="${id}"]`);
+              if (curAv && nextAv) {
+                const curUrl = (curAv.getAttribute('data-av-url') || '').trim();
+                const nextUrl = (nextAv.getAttribute('data-av-url') || '').trim();
+                if (curUrl !== nextUrl || !curAv.firstElementChild) {
+                  const avImgs = _snapshotLoadedImgs(curAv);
+                  curAv.setAttribute('data-av-url', nextUrl);
+                  curAv.innerHTML = nextAv.innerHTML;
+                  _restoreLoadedImgs(curAv, avImgs);
+                }
+              }
+              if (existingW !== anchor) listEl.insertBefore(existingW, anchor || null);
+              else anchor = anchor ? anchor.nextElementSibling : null;
+            } else {
+              listEl.insertBefore(nw, anchor || null);
+            }
+          });
+          listEl.scrollTop = prevTop;
+          return true;
+        }
         const listImgs = _snapshotLoadedImgs(listEl);
         listEl.innerHTML = nextList.innerHTML;
         _restoreLoadedImgs(listEl, listImgs);
@@ -3869,6 +3988,19 @@
       function _runSafeBackgroundRenderNow() {
         if (ui && ui.recordingVoice) return;
         if (ui && (ui.vaultLocked || ui.modal === 'secretPin' || ui.modal === 'seedPin' || ui.modal === 'forgotPinPhrase' || ui.modal === 'shavloVault')) return;
+        const openFeed = (state && state.activeNav === 'messages' && state.selectedChatId) ? document.getElementById('message-feed') : null;
+        if (openFeed && typeof getSelectedChat === 'function' && typeof patchMessageFeedInPlace === 'function') {
+          const activeChat = getSelectedChat();
+          if (activeChat) {
+            const rawMsgs = ui.inChatSearchQuery
+              ? (activeChat.messages || []).filter(m => String(m.text || m.title || m.note || m.question || '').toLowerCase().includes(ui.inChatSearchQuery.toLowerCase()))
+              : (activeChat.messages || []);
+            const filteredMsgs = (!ui.inChatSearchQuery && rawMsgs.length > 60) ? rawMsgs.slice(-60) : rawMsgs;
+            patchMessageFeedInPlace(openFeed, activeChat, filteredMsgs);
+            if (window.innerWidth >= 768) patchChatsScrollInPlace();
+            return;
+          }
+        }
         const ae = document.activeElement;
         if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
         if (document.body && document.body.classList.contains('shavlo-is-scrolling')) {
@@ -6067,7 +6199,7 @@
             const isHiddenDemo = (id) => _deletedSocialIds.has(id) || Boolean(state && state.security && state.security.hiddenSocialIds && state.security.hiddenSocialIds[id]);
             const localPending = existingReels.filter(r => r && r.id && !rows.some(x => x && x.id === r.id) && (
               (isDemoItem(r) && !isHiddenDemo(r.id)) ||
-              (r.authorId === activeVaultId && (r._uploading || (r.videoUrl && r.videoUrl.startsWith('blob:')) || (Date.now() - Number(r.createdAt || 0)) < 120000))
+              (r.authorId === activeVaultId && (r._uploading || r._uploadFailed || (r.videoUrl && r.videoUrl.startsWith('blob:')) || (Date.now() - Number(r.createdAt || 0)) < 300000))
             ));
             const mapped = rows.filter(row => row && row.id && !_deletedSocialIds.has(row.id)).map(row => {
               const p = (row && row.payload) ? row.payload : {};
@@ -8616,10 +8748,7 @@
           if (oldSeen) oldSeen.insertAdjacentHTML('beforebegin', _newBatchHtml);
           else feed.insertAdjacentHTML('beforeend', _newBatchHtml);
           if (wasNearBottom && _appendedNew) {
-            requestAnimationFrame(() => {
-              const f = document.getElementById('message-feed');
-              if (f) f.scrollTop = f.scrollHeight;
-            });
+            feed.scrollTop = feed.scrollHeight;
           }
         }
         const seenHtml = renderInstagramSeenRow(chat, filteredMsgs);
@@ -16169,17 +16298,30 @@
         clean = clean.replace(/\.(mov|m4v|3gp|3gpp|webm|ogv)(\?.*)?$/i, '.mp4$2');
         return clean;
       };
+      window._liveSessionBlobs = window._liveSessionBlobs || new Set();
+      window._safeRevokeVideoBlob = function(blobUrl) {
+        if (!blobUrl || !String(blobUrl).startsWith('blob:')) return;
+        try {
+          const n = (typeof getNetwork === 'function') ? getNetwork() : null;
+          const inFeed = n && Array.isArray(n.reels) && n.reels.some(r => r && r.videoUrl === blobUrl);
+          if (inFeed) return;
+        } catch (_) {}
+        try { window._liveSessionBlobs.delete(blobUrl); } catch (_) {}
+        try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+      };
       window.shavloMediaFallback = function(el) {
         if (!el || el.tagName !== 'VIDEO') return false;
         window._clearVideoWatchdog(el);
         const raw = String(el.getAttribute('src') || el.currentSrc || el.src || '').trim();
         if (!raw) return false;
-        const isDeadBlob = raw.startsWith('blob:');
+        const isBlob = raw.startsWith('blob:');
+        const isLiveSessionBlob = isBlob && window._liveSessionBlobs && window._liveSessionBlobs.has(raw);
+        const isDeadBlob = isBlob && !isLiveSessionBlob;
         const step = Number(el.dataset.retryStep || '0');
         let next = '';
         const origRaw = String((el.dataset && el.dataset.rawVid) || '').trim();
         const h264Alt = window._toH264Cloudinary(origRaw || raw);
-        if (!isDeadBlob) {
+        if (!isBlob) {
           if (step < 1 && raw.includes('f_mp4,vc_h264') && origRaw && origRaw !== raw) {
             next = origRaw.split('#')[0];
             el.dataset.retryStep = '1';
@@ -16215,10 +16357,16 @@
           const badge = document.createElement('button');
           badge.type = 'button';
           badge.setAttribute('data-vid-err', '1');
-          badge.className = 'absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/65 text-white px-4 text-center gap-1 cursor-pointer';
+          badge.className = 'absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/65 text-white px-4 text-center gap-1.5 cursor-pointer';
           let hostHint = '';
+          if (isLiveSessionBlob) {
+            badge.innerHTML = '<span class="w-6 h-6 rounded-full border-2 border-white/25 border-t-white animate-spin mb-1"></span><span class="text-[13px] font-bold">Processing video…</span><span class="text-[11px] text-white/75">Preparing playable copy</span>';
+            badge.onclick = function(ev) { ev.stopPropagation(); ev.preventDefault(); };
+            parent.appendChild(badge);
+            return false;
+          }
           if (isDeadBlob) {
-            hostHint = 'Local preview expired — re-upload video';
+            hostHint = 'Tap to restore & upload video';
           } else {
             try { hostHint = new URL(raw).hostname; } catch (_) { hostHint = 'check connection'; }
           }
@@ -16228,7 +16376,12 @@
           badge.onclick = function(ev) {
             ev.stopPropagation();
             ev.preventDefault();
-            if (isDeadBlob) return;
+            if (isDeadBlob) {
+              if (typeof window._shavloRestorePendingVideos === 'function') {
+                window._shavloRestorePendingVideos(true);
+              }
+              return;
+            }
             badge.remove();
             const loader = parent.querySelector('[data-vid-loader]');
             if (loader) loader.style.display = '';
@@ -17575,9 +17728,20 @@
         const net = getNetwork();
         const isSelf = !targetProfile || !targetProfile.vaultId || targetProfile.vaultId === activeVaultId;
         const pId = isSelf ? activeVaultId : (targetProfile.vaultId || targetProfile.friendCode || '');
+        if (pId && typeof window._shavloSyncProfileVideos === 'function') {
+          window._shavloSyncProfileVideos(pId);
+        }
         const myFriendsCount = (net.friendships || []).filter(f => f && Array.isArray(f.users) && f.users.includes(pId)).length;
         const _selfNameLow = String(((state && state.userProfile && state.userProfile.name) || '')).trim().toLowerCase();
-        const myReels = (Array.isArray(net.reels) ? net.reels : []).filter(r => r && (isSelf ? (!r.authorId || r.authorId === pId || (_selfNameLow && String(r.authorName || '').trim().toLowerCase() === _selfNameLow)) : r.authorId === pId));
+        const _pIdLow = String(pId || '').trim().toLowerCase();
+        const _targetNameLow = String((targetProfile && targetProfile.name) || '').trim().toLowerCase();
+        const myReels = (Array.isArray(net.reels) ? net.reels : []).filter(r => {
+          if (!r) return false;
+          const rAid = String(r.authorId || '').trim().toLowerCase();
+          const rName = String(r.authorName || '').trim().toLowerCase();
+          if (isSelf) return !rAid || rAid === _pIdLow || (_selfNameLow && rName === _selfNameLow);
+          return (_pIdLow && rAid === _pIdLow) || (_targetNameLow && rName === _targetNameLow && !rAid);
+        });
         const myStatuses = getActiveStatuses().filter(s => s && s.authorId === pId);
         const vaultPhotos = isSelf && (state.security && Array.isArray(state.security.shavloVaultItems)) ? state.security.shavloVaultItems : [];
         const allGridItems = [
@@ -17888,10 +18052,11 @@
                             return `
                               <div ${isVid ? `data-action="open-video-feed" data-id="${escapeHtml(r.id)}"` : (imgSrc ? `data-action="view-media" data-kind="photo" data-url="${escapeHtml(imgSrc)}"` : `data-action="open-video-feed" data-id="${escapeHtml(r.id)}"`)} class="relative ${tileAspect} rounded-[26px] sm:rounded-[28px] bg-[#F2F3F5] dark:bg-[#141519] border-0 ring-0 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.50)] overflow-hidden cursor-pointer group active:scale-[0.97] transition-all duration-200">
                                 ${isVid ? `
-                                  <video data-raw-vid="${escapeHtml(r.videoUrl)}" ${fastVideoPosterUrl(r.videoUrl) ? `poster="${escapeHtml(fastVideoPosterUrl(r.videoUrl))}"` : ''} src="${vidSrc}" muted loop playsinline webkit-playsinline preload="auto" disableRemotePlayback disablePictureInPicture onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" class="w-full h-full object-cover bg-black pointer-events-none group-hover:scale-[1.03] transition-transform duration-300"></video>
+                                  <video data-raw-vid="${escapeHtml(r.videoUrl)}" ${fastVideoPosterUrl(r.videoUrl) ? `poster="${escapeHtml(fastVideoPosterUrl(r.videoUrl))}"` : ''} src="${vidSrc}" muted loop playsinline webkit-playsinline preload="metadata" disableRemotePlayback disablePictureInPicture onloadedmetadata="try{if(this.currentTime===0&&!String(this.getAttribute('src')||'').includes('#'))this.currentTime=0.01;}catch(_){}" onerror="if(window.shavloMediaFallback)window.shavloMediaFallback(this);" class="w-full h-full object-cover bg-black pointer-events-none group-hover:scale-[1.03] transition-transform duration-300"></video>
                                   <span class="pointer-events-none absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/50 backdrop-blur-md text-white flex items-center justify-center shadow-sm">
                                     <svg class="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                                   </span>
+                                  ${r._uploading ? `<span class="pointer-events-none absolute bottom-2 left-2 right-2 text-center px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white text-[10px] font-bold">Saving…</span>` : ''}
                                 ` : imgSrc ? `
                                   <img src="${escapeHtml(imgSrc)}" alt="" loading="lazy" decoding="sync" class="w-full h-full object-cover pointer-events-none group-hover:scale-[1.03] transition-transform duration-300" />
                                   ${hasMulti ? `
@@ -31051,48 +31216,9 @@ function renderConnectionsPage() {
           }
         } else if (action === 'select-chat') {
           const rawCid = btn.dataset.id || btn.getAttribute('data-chat-item') || '';
-          if (!rawCid) return;
-          if (suppressNextChatClick) { suppressNextChatClick = false; }
-          if (ui.swipedChatId && ui.swipedChatId === rawCid) { ui.swipedChatId = null; render(); return; }
-          if (ui.swipedChatId) { ui.swipedChatId = null; }
-          let _allMerged = [];
-          try { _allMerged = (typeof getMergedChats === 'function') ? getMergedChats() : []; } catch (_) { _allMerged = Array.isArray(state && state.chats) ? state.chats : []; }
-          const c = _allMerged.find(x => x && (x.id === rawCid || x.peerId === rawCid || x.vaultId === rawCid)) || null;
-          const cid = (c && c.id) ? c.id : rawCid;
-          if (window._dualTapChat && window._dualTapChat.timer) clearTimeout(window._dualTapChat.timer);
-          window._dualTapChat = null;
-          clearTimeout(window._chatPeekLpTimer);
-          try { if (ui.sketchActive) stopLiveSketch(); } catch (_) {}
-          ui.mistPickerOpen = false; ui.mistNext = false; ui.mist24h = false;
-          ui.msgFilterMenuOpen = false; ui.msgRequestsOpen = false; ui.chatCallShelfOpen = false; ui.activeMsgMenuId = null;
-          ui._returnToShelfNav = false; ui.worldChatOpen = false; ui.openPostMenuId = null;
-          ui.modal = null;
-          const _appElChat = document.getElementById('app');
-          if (_appElChat) { _appElChat.style.pointerEvents = ''; _appElChat.classList.remove('shavlo-drawer-pushed'); }
-          if (document.body) document.body.classList.remove('shavlo-drawer-open', 'scroll-fullscreen-active', 'dock-shrunk');
-          if (typeof window._setDockShrunk === 'function') window._setDockShrunk(false);
-          if (state.security && state.security.secretChatIds && state.security.secretChatIds[cid]) {
-            ui.pendingUnlockChatId = cid;
-            ui.secretPinError = '';
-            ui.modal = 'secretPin';
-            renderModal();
-            return;
+          if (rawCid && typeof window._openChatDirect === 'function') {
+            window._openChatDirect(rawCid, 'click');
           }
-          state.activeNav = 'messages';
-          state.selectedChatId = cid;
-          state.mobileView = 'chat';
-          try { saveUiNavState(); } catch (_) {}
-          try { pinChatBottom(cid); } catch (_) {}
-          if (c) { c.unread = 0; state.lastSeenChatAt = state.lastSeenChatAt || {}; state.lastSeenChatAt[cid] = Date.now(); }
-          render();
-          try { scrollToBottom(false); } catch (_) {}
-          setTimeout(() => {
-            if (!state || state.selectedChatId !== cid) return;
-            try { if (c && c.isPeer) { markRoomRead(c.id); deriveRoomAesKey(c.id); subscribeRoomChannel(c.id); } } catch (_) {}
-            try { if (typeof syncIntentStreamForRoom === 'function') syncIntentStreamForRoom(cid); } catch (_) {}
-            try { markPeerRoomRead(cid); } catch (_) {}
-            try { persistCurrentVault(); } catch (_) {}
-          }, 120);
           return;
         } else if (false) {
           state.selectedChatId = btn.dataset.id;
@@ -32141,7 +32267,7 @@ function renderConnectionsPage() {
           }
         } else if (action === 'clear-social-media') {
           if (ui.socialDraft) {
-            if (ui.socialDraft.videoPreviewUrl) { try { URL.revokeObjectURL(ui.socialDraft.videoPreviewUrl); } catch (_) {} }
+            if (ui.socialDraft.videoPreviewUrl && window._safeRevokeVideoBlob) window._safeRevokeVideoBlob(ui.socialDraft.videoPreviewUrl);
             ui.socialDraft.photoUrls = [];
             ui.socialDraft.photoUrl = '';
             ui.socialDraft.videoUrl = '';
@@ -32158,7 +32284,7 @@ function renderConnectionsPage() {
           });
           renderModal();
         } else if (action === 'cancel-social-composer') {
-          if (ui.socialDraft && ui.socialDraft.videoPreviewUrl) { try { URL.revokeObjectURL(ui.socialDraft.videoPreviewUrl); } catch (_) {} }
+          if (ui.socialDraft && ui.socialDraft.videoPreviewUrl && window._safeRevokeVideoBlob) window._safeRevokeVideoBlob(ui.socialDraft.videoPreviewUrl);
           ui.socialDraft = {
             caption: '',
             photoUrl: '',
@@ -34951,7 +35077,15 @@ function renderConnectionsPage() {
             })(),
             bg: draft.bg || 'from-[#111827] via-[#09090C] to-[#1E1B4B]'
           };
-          if (videoFileToUpload) postObj._uploading = true;
+          if (videoFileToUpload) {
+            postObj._uploading = true;
+            if (window._shavloVideoIDB && window._shavloVideoIDB.put) {
+              window._shavloVideoIDB.put(postObj.id, videoFileToUpload).catch(() => {});
+            }
+          }
+          if (postObj.videoUrl && String(postObj.videoUrl).startsWith('blob:') && window._liveSessionBlobs) {
+            window._liveSessionBlobs.add(postObj.videoUrl);
+          }
           const syncLivePost = (signal) => {
             const liveNet = getNetwork();
             liveNet.reels = Array.isArray(liveNet.reels) ? liveNet.reels : [];
@@ -35017,8 +35151,11 @@ function renderConnectionsPage() {
                   showToast('Video live for all shavlo users');
                 } else {
                   delete postObj._uploading;
+                  postObj._uploadFailed = true;
+                  postObj._uploadErr = window._lastUploadErr || 'Upload failed';
+                  if (postObj.videoUrl && window._liveSessionBlobs) window._liveSessionBlobs.delete(postObj.videoUrl);
                   setUploadProgressUI('social', 0, 0, 0, 'hide');
-                  showToast('Posted locally — cloud video upload failed' + (window._lastUploadErr ? ': ' + window._lastUploadErr : ''));
+                  showToast('Video upload failed' + (window._lastUploadErr ? ': ' + window._lastUploadErr : ' — try a smaller MP4'));
                 }
               } else if (postObj.videoUrl && postObj.videoUrl.startsWith('data:')) {
                 setUploadProgressUI('social', 5, 0, 0, 'uploading');
@@ -35050,7 +35187,7 @@ function renderConnectionsPage() {
                 try { supaRealtimeChan.send({ type: 'broadcast', event: 'social_post_fast', payload: remotePostObj }); } catch (_) {}
               }
               sendRoomBroadcast('shavlo_global', 'social_post_fast', remotePostObj);
-              await supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
+              const supaRes = await supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
                 id: remotePostObj.id,
                 author_id: activeVaultId,
                 author_name: remotePostObj.authorName,
@@ -35059,6 +35196,9 @@ function renderConnectionsPage() {
                 payload: Object.assign({}, remotePostObj, { isReel: Boolean(remotePostObj.isReel || (postObj.videoUrl && !postObj.photoUrl)), showInFeed: true }),
                 created_at: remotePostObj.createdAt || Date.now()
               });
+              if (hasCloudVideo && supaRes && window._shavloVideoIDB && window._shavloVideoIDB.del) {
+                window._shavloVideoIDB.del(postObj.id).catch(() => {});
+              }
             }
             if (state && (state.activeNav === 'calls' || state.activeNav === 'scroll' || state.activeNav === 'you') && !ui.modal) render();
           })();
@@ -36064,7 +36204,9 @@ function renderConnectionsPage() {
           const file = e.target.files[0];
           e.target.value = '';
           const localBlobUrl = URL.createObjectURL(file);
-          const reelId = 'reel_' + Date.now();
+          if (window._liveSessionBlobs) window._liveSessionBlobs.add(localBlobUrl);
+          const nowReel = Date.now();
+          const reelId = 'reel_' + nowReel;
           const reelObj = {
             id: reelId,
             authorId: activeVaultId,
@@ -36073,24 +36215,76 @@ function renderConnectionsPage() {
             avatarUrl: (state && state.userProfile && state.userProfile.avatarUrl) || '',
             caption: file.name ? file.name.replace(/\.[^.]+$/, '') : 'New Reel',
             videoUrl: localBlobUrl,
+            isReel: true,
+            showInFeed: true,
+            createdAt: nowReel,
             _uploading: true,
             likes: 0,
+            likedBy: [],
             likedByMe: false,
+            comments: [],
             bg: 'from-[#09090C] to-[#1E1B4B]'
           };
+          if (window._shavloVideoIDB && window._shavloVideoIDB.put) {
+            window._shavloVideoIDB.put(reelId, file).catch(() => {});
+          }
           const net = getNetwork();
           net.reels = Array.isArray(net.reels) ? net.reels : [];
           net.reels.unshift(reelObj);
           saveNetwork(net, 'reel_posted');
           render();
-          showToast('Reel posted — finishing upload...');
-          uploadMediaToSupabaseStorage(file, 'reels', 'mp4').then((cdn) => {
+          showToast('Reel posted — saving permanently...');
+          uploadMediaToSupabaseStorage(file, 'reels', 'mp4').then(async (cdn) => {
+            const liveNet = getNetwork();
+            liveNet.reels = Array.isArray(liveNet.reels) ? liveNet.reels : [];
+            const ri = liveNet.reels.findIndex(x => x && x.id === reelId);
             if (cdn && /^https?:/i.test(cdn)) {
-              reelObj.videoUrl = cdn;
-              delete reelObj._uploading;
-              saveNetwork(getNetwork(), 'reel_cdn');
+              const savedObj = Object.assign({}, (ri >= 0 ? liveNet.reels[ri] : reelObj), {
+                videoUrl: cdn,
+                isReel: true,
+                showInFeed: true,
+                createdAt: nowReel,
+                _uploading: false,
+                _uploadFailed: false,
+                _uploadErr: ''
+              });
+              if (ri >= 0) liveNet.reels[ri] = savedObj;
+              else liveNet.reels.unshift(savedObj);
+              saveNetwork(liveNet, 'reel_cdn');
+              try {
+                if (typeof supaRealtimeChan !== 'undefined' && supaRealtimeChan) {
+                  supaRealtimeChan.send({ type: 'broadcast', event: 'social_post_fast', payload: savedObj });
+                }
+                if (typeof sendRoomBroadcast === 'function') {
+                  sendRoomBroadcast('shavlo_global', 'social_post_fast', savedObj);
+                }
+                const savedDb = await supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
+                  id: savedObj.id,
+                  author_id: activeVaultId,
+                  author_name: savedObj.authorName,
+                  is_reel: true,
+                  show_in_feed: true,
+                  payload: savedObj,
+                  created_at: nowReel
+                });
+                if (savedDb && window._shavloVideoIDB && window._shavloVideoIDB.del) {
+                  window._shavloVideoIDB.del(reelId).catch(() => {});
+                }
+              } catch (_) {}
               render();
-              showToast('Reel live for all shavlo users');
+              if (typeof window._shavloPlayVisibleFeedVideos === 'function') setTimeout(window._shavloPlayVisibleFeedVideos, 80);
+              showToast('Reel saved permanently to your profile');
+            } else {
+              if (ri >= 0) {
+                liveNet.reels[ri] = Object.assign({}, liveNet.reels[ri], {
+                  _uploading: false,
+                  _uploadFailed: true,
+                  _uploadErr: window._lastUploadErr || 'Upload failed'
+                });
+                saveNetwork(liveNet, 'reel_cdn_fail');
+              }
+              render();
+              showToast('Reel upload failed' + (window._lastUploadErr ? ': ' + window._lastUploadErr : ' — saved locally for retry'));
             }
           }).catch(() => {});
         } else if (e.target && e.target.id === 'library-pdf-input' && e.target.files && e.target.files[0]) {
@@ -36163,7 +36357,7 @@ function renderConnectionsPage() {
               const dur = await window._getVideoFileDuration(f);
               const attachReelVideo = (trimRes) => {
                 if (!ui.socialDraft) return;
-                if (ui.socialDraft.videoPreviewUrl) { try { URL.revokeObjectURL(ui.socialDraft.videoPreviewUrl); } catch (_) {} }
+                if (ui.socialDraft.videoPreviewUrl && window._safeRevokeVideoBlob) window._safeRevokeVideoBlob(ui.socialDraft.videoPreviewUrl);
                 const preToken = 'pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
                 ui.socialDraft.trimStart = trimRes ? trimRes.trimStart : 0;
                 ui.socialDraft.trimEnd = trimRes ? trimRes.trimEnd : 0;
@@ -36171,6 +36365,7 @@ function renderConnectionsPage() {
               ui.socialDraft.videoFile = f;
               ui.socialDraft.videoFileName = f.name || '';
               ui.socialDraft.videoUrl = URL.createObjectURL(f);
+              if (window._liveSessionBlobs) window._liveSessionBlobs.add(ui.socialDraft.videoUrl);
             ui.socialDraft.videoPreviewUrl = ui.socialDraft.videoUrl;
             ui.socialDraft.photoUrl = '';
             ui.socialDraft._preuploadToken = preToken;
@@ -36902,11 +37097,18 @@ function renderConnectionsPage() {
           }, 380);
         } else if (item && !ui.modal && !ui.activeStatusId && !ui.activeCall && !ui.vaultLocked) {
           const cid = item.dataset.chatItem;
+          window._chatTouchActive = true;
+          window._chatPointerDownAt = Date.now();
+          window._chatTapCid = cid;
+          window._chatTapStartAt = Date.now();
+          window._chatTapMoved = false;
           window._chatPeekLpTimer = setTimeout(() => {
+            if (!window._chatTouchActive) return;
+            window._chatTapCid = '';
             suppressNextChatClick = true;
             setTimeout(() => { suppressNextChatClick = false; }, 350);
             openChatPeekSheet(cid);
-          }, 380);
+          }, 520);
         }
       }, { passive: true });
       document.addEventListener('touchmove', (e) => {
@@ -36915,6 +37117,7 @@ function renderConnectionsPage() {
           const dy = e.touches[0].clientY - touchStartY;
           if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
             clearTimeout(lpTimer); clearTimeout(window._chatPeekLpTimer);
+            window._chatTapMoved = true;
           }
           if (edgeBackCandidate) {
             if (!edgeBackActive) {
@@ -36937,10 +37140,10 @@ function renderConnectionsPage() {
           }
           if (swipingChatEl) {
             if (!swipingChatDirLocked) {
-              if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+              if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
                 swipingChatEl = null;
                 swipingChatId = null;
-              } else if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+              } else if (Math.abs(dx) > 12 && Math.abs(dx) >= Math.abs(dy)) {
                 swipingChatDirLocked = 'x';
                 if (ui.swipedChatId && ui.swipedChatId !== swipingChatId) {
                   const prevEl = document.querySelector(`[data-chat-item="${ui.swipedChatId}"]`);
@@ -37054,10 +37257,16 @@ function renderConnectionsPage() {
             mainChat.style.boxShadow = '';
           }
         }
+        const _tapCid = window._chatTapCid || '';
+        const _tapElapsed = Date.now() - (window._chatTapStartAt || 0);
+        const _cleanChatTap = Boolean(_tapCid && !window._chatTapMoved && _tapElapsed < 480 && !ui.modal && !ui.activeCall && !ui.vaultLocked);
+        window._chatTouchActive = false;
+        window._chatTapCid = '';
+        window._chatTapMoved = false;
         if (swipingChatEl) {
           const el = swipingChatEl;
           const cid = swipingChatId;
-          const moved = swipingChatDirLocked === 'x' && Math.abs(swipingChatCurrentX - swipingChatBaseX) > 10;
+          const moved = swipingChatDirLocked === 'x' && Math.abs(swipingChatCurrentX - swipingChatBaseX) > 16;
           const finalX = swipingChatCurrentX;
           swipingChatEl = null;
           swipingChatId = null;
@@ -37078,6 +37287,10 @@ function renderConnectionsPage() {
             }
             return;
           }
+        }
+        if (_cleanChatTap && typeof window._openChatDirect === 'function') {
+          window._openChatDirect(_tapCid, 'touchend');
+          return;
         }
         if (swipingMsgEl) {
           const el = swipingMsgEl;
@@ -40175,6 +40388,243 @@ function renderConnectionsPage() {
       streamGen++;
       stopStream(true);
     }
+  });
+})();
+</script>
+<script>
+(function initShavloPermanentVideos() {
+  const DB_NAME = 'shavlo_video_blobs_v1';
+  const STORE_NAME = 'videos';
+  let dbPromise = null;
+  const _restoringIds = new Set();
+  const _profileSyncAt = {};
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    dbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+    return dbPromise;
+  }
+
+  window._shavloVideoIDB = {
+    async put(id, blob) {
+      if (!id || !blob) return false;
+      const db = await openDb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(blob, String(id));
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (_) { resolve(false); }
+      });
+    },
+    async get(id) {
+      if (!id) return null;
+      const db = await openDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(String(id));
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+    },
+    async del(id) {
+      if (!id) return false;
+      const db = await openDb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(String(id));
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (_) { resolve(false); }
+      });
+    }
+  };
+
+  window._shavloRestorePendingVideos = async function (manualTap) {
+    try {
+      if (typeof getNetwork !== 'function' || typeof saveNetwork !== 'function') return;
+      const net = getNetwork();
+      const reels = Array.isArray(net.reels) ? net.reels : [];
+      const pending = reels.filter(r => r && r.id && (
+        (r.videoUrl && String(r.videoUrl).startsWith('blob:')) ||
+        r._uploadFailed
+      ));
+      let restoredAny = false;
+      for (const p of pending) {
+        if (_restoringIds.has(p.id)) continue;
+        const isLive = p.videoUrl && window._liveSessionBlobs && window._liveSessionBlobs.has(p.videoUrl);
+        if (isLive && !p._uploadFailed && !manualTap) continue;
+        const blob = await window._shavloVideoIDB.get(p.id);
+        if (!blob) {
+          if (manualTap && typeof showToast === 'function') {
+            showToast('No local backup found — please re-upload this video');
+          }
+          continue;
+        }
+        _restoringIds.add(p.id);
+        const freshUrl = URL.createObjectURL(blob);
+        window._liveSessionBlobs = window._liveSessionBlobs || new Set();
+        window._liveSessionBlobs.add(freshUrl);
+        const liveNet = getNetwork();
+        const li = (liveNet.reels || []).findIndex(x => x && x.id === p.id);
+        if (li >= 0) {
+          liveNet.reels[li] = Object.assign({}, liveNet.reels[li], {
+            videoUrl: freshUrl,
+            _uploading: true,
+            _uploadFailed: false,
+            _uploadErr: ''
+          });
+          saveNetwork(liveNet, 'video_idb_restore');
+          restoredAny = true;
+        }
+        if (typeof uploadMediaToSupabaseStorage === 'function') {
+          uploadMediaToSupabaseStorage(blob, 'social', 'mp4').then(async (vcdn) => {
+            if (vcdn && /^https?:/i.test(vcdn)) {
+              const n2 = getNetwork();
+              const idx = (n2.reels || []).findIndex(x => x && x.id === p.id);
+              if (idx >= 0) {
+                const updated = Object.assign({}, n2.reels[idx], {
+                  videoUrl: vcdn,
+                  _uploading: false,
+                  _uploadFailed: false,
+                  _uploadErr: '',
+                  showInFeed: true,
+                  isReel: Boolean(n2.reels[idx].isReel || !n2.reels[idx].photoUrl)
+                });
+                n2.reels[idx] = updated;
+                saveNetwork(n2, 'video_idb_cloud_done');
+                try {
+                  if (typeof supaRealtimeChan !== 'undefined' && supaRealtimeChan) {
+                    supaRealtimeChan.send({ type: 'broadcast', event: 'social_post_fast', payload: updated });
+                  }
+                  if (typeof sendRoomBroadcast === 'function') {
+                    sendRoomBroadcast('shavlo_global', 'social_post_fast', updated);
+                  }
+                  if (typeof supaWriteReliable === 'function') {
+                    const saved = await supaWriteReliable('shavlo_social_posts', 'POST', '?on_conflict=id', {
+                      id: updated.id,
+                      author_id: updated.authorId || (typeof activeVaultId !== 'undefined' ? activeVaultId : ''),
+                      author_name: updated.authorName || 'Creator',
+                      is_reel: Boolean(updated.isReel || !updated.photoUrl),
+                      show_in_feed: true,
+                      payload: updated,
+                      created_at: updated.createdAt || Date.now()
+                    });
+                    if (saved) await window._shavloVideoIDB.del(p.id);
+                  }
+                } catch (_) {}
+                if (typeof showToast === 'function') showToast('Video saved permanently to your profile');
+                if (typeof render === 'function') render();
+              }
+            } else {
+              const n3 = getNetwork();
+              const idx3 = (n3.reels || []).findIndex(x => x && x.id === p.id);
+              if (idx3 >= 0) {
+                n3.reels[idx3] = Object.assign({}, n3.reels[idx3], {
+                  _uploading: false,
+                  _uploadFailed: true,
+                  _uploadErr: window._lastUploadErr || 'Upload failed'
+                });
+                saveNetwork(n3, 'video_idb_cloud_fail');
+              }
+            }
+          }).catch(() => {}).finally(() => {
+            _restoringIds.delete(p.id);
+          });
+        } else {
+          _restoringIds.delete(p.id);
+        }
+      }
+      if (restoredAny && typeof render === 'function') render();
+    } catch (_) {}
+  };
+
+  window._shavloSyncProfileVideos = async function (authorId) {
+    try {
+      if (!authorId || typeof supaFetch !== 'function' || typeof getSupaCfg !== 'function' || !getSupaCfg()) return;
+      const now = Date.now();
+      if (_profileSyncAt[authorId] && now - _profileSyncAt[authorId] < 20000) return;
+      _profileSyncAt[authorId] = now;
+      const rows = await supaFetch(
+        'shavlo_social_posts',
+        'GET',
+        '?select=id,author_id,author_name,payload,created_at,is_reel,show_in_feed&author_id=eq.' +
+          encodeURIComponent(authorId) +
+          '&order=created_at.desc&limit=500'
+      ).catch(() => null);
+      if (!Array.isArray(rows) || !rows.length) return;
+      const net = getNetwork();
+      const existing = Array.isArray(net.reels) ? net.reels : [];
+      const byId = new Map(existing.filter(r => r && r.id).map(r => [r.id, r]));
+      let changed = false;
+      rows.forEach((row) => {
+        if (!row || !row.id) return;
+        if (typeof _deletedSocialIds !== 'undefined' && _deletedSocialIds.has(row.id)) return;
+        const p = row.payload || {};
+        const prev = byId.get(row.id);
+        const cloudVid = p.videoUrl && /^https?:/i.test(p.videoUrl) ? p.videoUrl : '';
+        if (prev) {
+          if (cloudVid && prev.videoUrl !== cloudVid) {
+            byId.set(row.id, Object.assign({}, prev, p, {
+              id: row.id,
+              authorId: row.author_id || p.authorId || prev.authorId || '',
+              authorName: row.author_name || p.authorName || prev.authorName || 'Creator',
+              createdAt: Number(row.created_at || p.createdAt || prev.createdAt || Date.now()),
+              videoUrl: cloudVid,
+              isReel: Boolean(p.isReel || row.is_reel || !p.photoUrl),
+              showInFeed: true,
+              _uploading: false,
+              _uploadFailed: false
+            }));
+            changed = true;
+          }
+        } else {
+          byId.set(row.id, Object.assign({}, p, {
+            id: row.id,
+            authorId: row.author_id || p.authorId || '',
+            authorName: row.author_name || p.authorName || 'Creator',
+            createdAt: Number(row.created_at || p.createdAt || Date.now()),
+            videoUrl: p.videoUrl || '',
+            isReel: Boolean(p.isReel || row.is_reel || (p.videoUrl && !p.photoUrl)),
+            showInFeed: true
+          }));
+          changed = true;
+        }
+      });
+      if (changed) {
+        net.reels = Array.from(byId.values()).sort((a, b) => Number((b && b.createdAt) || 0) - Number((a && a.createdAt) || 0));
+        saveNetwork(net, 'profile_video_sync');
+        if (typeof state !== 'undefined' && state && (state.activeNav === 'you' || (typeof ui !== 'undefined' && ui && (ui.modal === 'igProfile' || ui.modal === 'scannedUserProfile')))) {
+          if (typeof render === 'function') render();
+          if (typeof ui !== 'undefined' && ui && (ui.modal === 'igProfile' || ui.modal === 'scannedUserProfile') && typeof renderModal === 'function') renderModal();
+        }
+      }
+    } catch (_) {}
+  };
+
+  setTimeout(() => { window._shavloRestorePendingVideos(false); }, 1800);
+  window.addEventListener('online', () => {
+    setTimeout(() => { window._shavloRestorePendingVideos(false); }, 800);
   });
 })();
 </script>
