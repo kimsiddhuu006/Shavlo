@@ -2600,7 +2600,7 @@
         networkCache = net;
         clearTimeout(netSaveTimer);
         netSaveTimer = setTimeout(() => {
-          try { localStorage.setItem(NETWORK_KEY, JSON.stringify(networkCache)); } catch (e) { /* ignore */ }
+          try { localStorage.setItem(NETWORK_KEY, JSON.stringify(networkCache)); } catch (e) { try { console.warn('[shavlo] localStorage quota hit; using IndexedDB', e && e.message); } catch (_) {} }
           try { shavloIDB.set(NETWORK_KEY, networkCache); } catch (e) {}
           if (liveChannel) {
             try { liveChannel.postMessage({ type: signalType || 'network_sync', ts: Date.now() }); } catch (e) { /* ignore */ }
@@ -4752,6 +4752,7 @@
             uploadMime = 'image/jpeg';
             ext = 'jpg';
           }
+          let _cldErrMsg = '';
           try {
             const cldUrl = await uploadBlobToCloudinary(blob, safeFolder, onProgress, false);
             if (cldUrl) {
@@ -4762,7 +4763,9 @@
               } catch (_) {}
               return cldUrl;
             }
-          } catch (_) {}
+          } catch (cldErr) {
+            _cldErrMsg = (cldErr && cldErr.message) ? cldErr.message : (window._lastUploadErr || 'Cloudinary failed');
+          }
           if (!cfg) return typeof dataUrlOrFile === 'string' ? dataUrlOrFile : '';
           const objPath = `${safeFolder}/${activeVaultId || 'anon'}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
           const sendOnce = (mimeType) => new Promise((resolve, reject) => {
@@ -4789,7 +4792,7 @@
                   const ej = safeJsonParse(xhr.responseText || '{}');
                   if (ej && (ej.message || ej.error)) sMsg = 'Storage ' + xhr.status + ': ' + (ej.message || ej.error);
                 } catch (_) {}
-                window._lastUploadErr = sMsg;
+                window._lastUploadErr = _cldErrMsg ? (_cldErrMsg + ' | ' + sMsg) : sMsg;
                 const err = new Error(sMsg);
                 err.status = xhr.status;
                 reject(err);
@@ -5578,16 +5581,34 @@
       }
 
       function supaWriteReliable(table, method, query, body) {
-        if (!getSupaCfg()) return Promise.resolve(false);
+        if (!getSupaCfg()) {
+          window._lastSupaWriteErr = 'Supabase not configured';
+          return Promise.resolve(false);
+        }
+        window._lastSupaWriteErr = '';
         return supaFetch(table, method, query, body).then(() => {
           if (table === 'shavlo_messages' && method === 'POST' && body && body.room_id && body.id) {
             setPeerMsgStatusInPlace(body.room_id, body.id, 'sent');
           }
-        }).catch(() => {
+          return true;
+        }).catch((err) => {
+          const msg = (err && err.message) ? String(err.message) : 'Write failed';
+          if (table === 'shavlo_social_posts' && method === 'POST' && body && ('is_reel' in body || 'show_in_feed' in body) && /HTTP 400/.test(msg)) {
+            const leanBody = Object.assign({}, body);
+            delete leanBody.is_reel;
+            delete leanBody.show_in_feed;
+            return supaFetch(table, method, query, leanBody).then(() => true).catch((err2) => {
+              window._lastSupaWriteErr = (err2 && err2.message) ? String(err2.message) : msg;
+              enqueueOutbox({ table, method, query, body: leanBody });
+              return false;
+            });
+          }
+          window._lastSupaWriteErr = msg;
           if (table === 'shavlo_messages' && method === 'POST' && body && body.room_id && body.id) {
             setPeerMsgStatusInPlace(body.room_id, body.id, 'offline');
           }
           enqueueOutbox({ table, method, query, body });
+          return false;
         });
       }
 
@@ -6178,7 +6199,7 @@
             }).catch(() => {});
           }
           const [rows, seenRows] = await Promise.all([
-            supaFetch('shavlo_social_posts', 'GET', `?select=id,author_id,author_name,payload,created_at,is_reel,show_in_feed&order=created_at.desc&limit=${batchLimit}`).catch(() => null),
+            supaFetch('shavlo_social_posts', 'GET', `?select=id,author_id,author_name,payload,created_at,is_reel,show_in_feed&order=created_at.desc&limit=${batchLimit}`).catch(() => supaFetch('shavlo_social_posts', 'GET', `?select=id,author_id,author_name,payload,created_at&order=created_at.desc&limit=${batchLimit}`).catch(() => null)),
             supaFetch('shavlo_social_views', 'GET', `?viewer_id=eq.${encodeURIComponent(activeVaultId)}&select=post_id,viewed_at&limit=500`).catch(() => null)
           ]);
           if (Array.isArray(seenRows) && state) {
@@ -16284,8 +16305,15 @@
           el._wdTimer = 0;
           if (!el.isConnected || el.readyState >= 2) return;
           if (el.dataset.wantPlay !== '1') return;
+          // Don't abort a video that is actively downloading frames over a slower connection
+          if (el.networkState === 2 && !el._wdExtended) {
+            el._wdExtended = true;
+            window._armVideoWatchdog(el);
+            return;
+          }
+          el._wdExtended = false;
           if (typeof window.shavloMediaFallback === 'function') window.shavloMediaFallback(el);
-        }, 3800);
+        }, 8000);
       };
       window._clearVideoWatchdog = function(el) {
         if (el && el._wdTimer) { clearTimeout(el._wdTimer); el._wdTimer = 0; }
@@ -16422,13 +16450,11 @@
           s = s.replace('/video/upload/f_auto,q_auto/', '/video/upload/');
         }
         if (s.startsWith('blob:') || s.startsWith('data:') || s.includes('#')) return s;
-        // Stream MP4 directly for instant start; only transcode non-MP4 containers on Cloudinary
+        // Serve mobile-friendly H.264 MP4 with faststart & capped 720p bitrate for smooth feed playback
         if (!forThumb && s.includes('res.cloudinary.com') && s.includes('/video/upload/') && /\/video\/upload\/v\d+\//.test(s)) {
           let clean = s.split('#')[0];
-          if (/\.(mov|m4v|3gp|3gpp|webm|ogv)(\?.*)?$/i.test(clean)) {
-            clean = clean.replace('/video/upload/', '/video/upload/f_mp4,vc_h264,q_auto/');
-            clean = clean.replace(/\.(mov|m4v|3gp|3gpp|webm|ogv)(\?.*)?$/i, '.mp4$2');
-          }
+          clean = clean.replace('/video/upload/', '/video/upload/f_mp4,vc_h264,q_auto:good,w_720,c_limit/');
+          clean = clean.replace(/\.(mov|m4v|3gp|3gpp|webm|ogv)(\?.*)?$/i, '.mp4$2');
           return clean;
         }
         return (forThumb && /^https?:/i.test(s)) ? (s + '#t=0.001') : s;
@@ -17498,7 +17524,7 @@
                         ${hasMedia ? `<div data-wide-media-row class="mt-2 -ml-[48px] sm:-ml-[46px] flex items-stretch gap-1.5"><div class="flex-1 min-w-0">` : ''}
                         ${r.videoUrl ? `
                           <div data-action="open-video-feed" data-id="${escapeHtml(r.id)}" style="-webkit-touch-callout:none; user-select:none;" oncontextmenu="return false;" ontouchstart="onInlineVidPressStart(this, event)" ontouchmove="onInlineVidPressMove(this, event)" ontouchend="onInlineVidPressEnd(this)" ontouchcancel="onInlineVidPressEnd(this)" onmousedown="onInlineVidPressStart(this, event)" onmouseup="onInlineVidPressEnd(this)" onmouseleave="onInlineVidPressEnd(this)" class="shavlo-video-frame shavlo-media-tile relative aspect-[5/6] rounded-[18px] overflow-hidden bg-black border-0 outline-none shadow-none cursor-pointer group">
-                            <video data-feed-inline-video data-raw-vid="${escapeHtml(r.videoUrl)}" ${fastVideoPosterUrl(r.videoUrl) ? `poster="${escapeHtml(fastVideoPosterUrl(r.videoUrl))}"` : ''} controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 12 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || r.authorId === activeVaultId || (Date.now() - Number(r.createdAt || 0) < 900000)) ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto" autoplay` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="metadata" autoplay`} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="if(this.dataset.wantPlay==='1'&&this.paused&&!this._playPending){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onloadeddata="window._clearVideoWatchdog(this);window._hideVidLoader(this);" oncanplay="window._clearVideoWatchdog(this);window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused&&!this._playPending){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="window._clearVideoWatchdog(this);window._hideVidLoader(this);const ph=this.parentElement&&this.parentElement.querySelector('[data-vid-play-hint]');if(ph)ph.remove();const er=this.parentElement&&this.parentElement.querySelector('[data-vid-err]');if(er)er.remove();" ontimeupdate="window._clearVideoWatchdog(this);window._hideVidLoader(this);const ph=this.parentElement&&this.parentElement.querySelector('[data-vid-play-hint]');if(ph)ph.remove();" onwaiting="if(window._armVideoWatchdog)window._armVideoWatchdog(this);" onerror="if(window.shavloMediaFallback&&window.shavloMediaFallback(this))return;window._hideVidLoader(this);" class="w-full h-full object-cover bg-black block pointer-events-none"></video>
+                            <video data-feed-inline-video data-raw-vid="${escapeHtml(r.videoUrl)}" ${fastVideoPosterUrl(r.videoUrl) ? `poster="${escapeHtml(fastVideoPosterUrl(r.videoUrl))}"` : ''} controlsList="nodownload nofullscreen noremoteplayback" disableRemotePlayback disablePictureInPicture ${(postIdx < 2 || r._uploading || String(r.videoUrl || '').startsWith('blob:') || (r.authorId === activeVaultId && (Date.now() - Number(r.createdAt || 0) < 900000))) ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="auto"` : (postIdx < 8 ? `src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="metadata"` : `data-src="${escapeHtml(fastVideoUrl(r.videoUrl))}" preload="none"`)} muted defaultMuted loop playsinline webkit-playsinline onloadedmetadata="if(this.dataset.wantPlay==='1'&&this.paused&&!this._playPending){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onloadeddata="window._clearVideoWatchdog(this);window._hideVidLoader(this);" oncanplay="window._clearVideoWatchdog(this);window._hideVidLoader(this);if(this.dataset.wantPlay==='1'&&this.paused&&!this._playPending){this.muted=true;this.defaultMuted=true;this.play().catch(()=>{});}" onplaying="window._clearVideoWatchdog(this);window._hideVidLoader(this);const ph=this.parentElement&&this.parentElement.querySelector('[data-vid-play-hint]');if(ph)ph.remove();const er=this.parentElement&&this.parentElement.querySelector('[data-vid-err]');if(er)er.remove();" ontimeupdate="window._clearVideoWatchdog(this);window._hideVidLoader(this);const ph=this.parentElement&&this.parentElement.querySelector('[data-vid-play-hint]');if(ph)ph.remove();" onwaiting="if(window._armVideoWatchdog)window._armVideoWatchdog(this);" onerror="if(window.shavloMediaFallback&&window.shavloMediaFallback(this))return;window._hideVidLoader(this);" class="w-full h-full object-cover bg-black block pointer-events-none"></video>
                             <div data-vid-loader class="pointer-events-none absolute inset-0 flex items-center justify-center bg-transparent">
                               <span class="w-7 h-7 rounded-full border-2 border-white/25 border-t-white animate-spin"></span>
                             </div>
@@ -35198,6 +35224,8 @@ function renderConnectionsPage() {
               });
               if (hasCloudVideo && supaRes && window._shavloVideoIDB && window._shavloVideoIDB.del) {
                 window._shavloVideoIDB.del(postObj.id).catch(() => {});
+              } else if (hasCloudVideo && !supaRes && typeof showToast === 'function') {
+                showToast('Video uploaded, but DB save failed: ' + (window._lastSupaWriteErr || 'check Supabase SQL'));
               }
             }
             if (state && (state.activeNav === 'calls' || state.activeNav === 'scroll' || state.activeNav === 'you') && !ui.modal) render();
@@ -36270,10 +36298,17 @@ function renderConnectionsPage() {
                 if (savedDb && window._shavloVideoIDB && window._shavloVideoIDB.del) {
                   window._shavloVideoIDB.del(reelId).catch(() => {});
                 }
-              } catch (_) {}
-              render();
-              if (typeof window._shavloPlayVisibleFeedVideos === 'function') setTimeout(window._shavloPlayVisibleFeedVideos, 80);
-              showToast('Reel saved permanently to your profile');
+                render();
+                if (typeof window._shavloPlayVisibleFeedVideos === 'function') setTimeout(window._shavloPlayVisibleFeedVideos, 80);
+                if (savedDb) {
+                  showToast('Reel saved permanently to your profile');
+                } else {
+                  showToast('Reel uploaded, but DB save failed: ' + (window._lastSupaWriteErr || 'check Supabase SQL'));
+                }
+              } catch (_) {
+                render();
+                showToast('Reel uploaded, but DB save failed');
+              }
             } else {
               if (ri >= 0) {
                 liveNet.reels[ri] = Object.assign({}, liveNet.reels[ri], {
@@ -40530,10 +40565,14 @@ function renderConnectionsPage() {
                       payload: updated,
                       created_at: updated.createdAt || Date.now()
                     });
-                    if (saved) await window._shavloVideoIDB.del(p.id);
+                    if (saved) {
+                      await window._shavloVideoIDB.del(p.id);
+                      if (typeof showToast === 'function') showToast('Video saved permanently to your profile');
+                    } else if (typeof showToast === 'function') {
+                      showToast('Video uploaded, but DB save failed: ' + (window._lastSupaWriteErr || 'check Supabase SQL'));
+                    }
                   }
                 } catch (_) {}
-                if (typeof showToast === 'function') showToast('Video saved permanently to your profile');
                 if (typeof render === 'function') render();
               }
             } else {
